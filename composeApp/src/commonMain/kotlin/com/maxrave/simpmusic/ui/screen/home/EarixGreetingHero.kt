@@ -14,7 +14,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,12 +46,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
+import com.maxrave.simpmusic.expect.ui.layerBackdrop
+import com.maxrave.simpmusic.expect.ui.rememberBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberReducedMotionEnabled
+import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassStyle
+import com.maxrave.simpmusic.ui.component.liquidglass.earixLiquidGlass
 import com.maxrave.simpmusic.ui.theme.typo
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -83,9 +82,10 @@ import kotlin.math.sin
  * padding stay identical for every greeting, and only the ambient effect behind the text — plus a
  * small accent shift — changes, so the card reads as a single recognisable feature.
  *
- * The backdrop is genuine: the aura box is recorded as a haze source and the card samples that
- * source through [hazeEffect], which is the same blur pipeline the top app bars in this app use.
- * They are siblings, never nested, so the source never records the glass it feeds.
+ * The card is Earix Liquid Glass (see `EarixLiquidGlass`): the nebula and the greeting's ambient
+ * visual are recorded into a backdrop layer, and the card samples those recorded pixels through
+ * blur, lens refraction and chromatic dispersion. Source and glass are siblings, never nested, so
+ * the source never records the glass it feeds.
  */
 private enum class GreetingVisual {
     /** Find your next feeling. — soft purple glow. */
@@ -167,6 +167,19 @@ private val EarixGreetings =
 
 private val HeroShape = RoundedCornerShape(26.dp)
 private val HeroHeight = 168.dp
+
+// The hero's glass recipe. Blur is deliberately light: the ambient visual sits in the recorded
+// source layer, so heavy frost would erase what the lens is meant to bend.
+private val HeroGlassStyle =
+    LiquidGlassStyle.Earix.copy(
+        shape = HeroShape,
+        blurRadius = 10.dp,
+        refractionHeight = 16.dp,
+        refractionAmount = 14.dp,
+        dispersion = 0.55f,
+        tint = Color(0x8C160A2A),
+        tintSecondary = Color(0xC20C0518),
+    )
 private const val GreetingRotationMillis = 7_000L
 private const val ReducedMotionRotationMillis = 10_000L
 
@@ -190,7 +203,30 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
         onStopOrDispose { job.cancel() }
     }
 
-    val hazeState = rememberHazeState(blurEnabled = true)
+    // The recorded layer the glass samples. `rememberBackdrop` paints a base colour and then the
+    // source box's content into it, so the shader sees real pixels rather than an empty layer.
+    val backdrop = rememberBackdrop(Color(0xFF140A27))
+
+    // Ambient motion is generated at the SOURCE, so what the lens bends and disperses is a moving
+    // image — that is what makes the refraction read as glass rather than a static tint.
+    val progress =
+        if (reducedMotion) {
+            0.35f
+        } else {
+            val ambient = rememberInfiniteTransition(label = "earix-greeting-ambient")
+            val animated by
+                ambient.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec =
+                        infiniteRepeatable(
+                            animation = tween(durationMillis = 14_000, easing = LinearEasing),
+                            repeatMode = RepeatMode.Restart,
+                        ),
+                    label = "earix-greeting-progress",
+                )
+            animated
+        }
 
     Box(
         modifier =
@@ -199,53 +235,30 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
                 .padding(horizontal = 20.dp)
                 .height(HeroHeight),
     ) {
-        // Backdrop SOURCE. Painted as a deep-violet nebula so the glass has real colour and
-        // texture to refract even where the wallpaper behind the list is flat.
+        // Backdrop SOURCE: deep-violet nebula plus the per-greeting ambient visual. Drawn first,
+        // as a sibling of the glass — never as its child, or the layer would record the glass.
         Box(
             modifier =
                 Modifier
                     .matchParentSize()
                     .clip(HeroShape)
-                    .hazeSource(hazeState),
+                    .layerBackdrop(backdrop),
         ) {
             Canvas(Modifier.matchParentSize()) {
                 drawHeroAura(greeting.accent)
             }
+            Canvas(Modifier.matchParentSize()) {
+                drawGreetingVisual(greeting.visual, progress, greeting.accent)
+            }
         }
 
-        // The glass itself: a SIBLING of the source, never a child of it.
+        // The glass: real backdrop sampling with blur, lens refraction, chromatic dispersion at
+        // the rim and a specular edge (see EarixLiquidGlass).
         Box(
             modifier =
                 Modifier
                     .matchParentSize()
-                    .clip(HeroShape)
-                    .hazeEffect(hazeState) {
-                        blurEnabled = true
-                        blurRadius = 28.dp
-                        backgroundColor = Color(0xFF120722)
-                        tints = listOf(HazeTint(Color(0xFF1B0B33).copy(alpha = 0.55f)))
-                    }
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                Color(0xB3160A2A),
-                                Color(0x991E0B38),
-                                Color(0xC20C0518),
-                            ),
-                        ),
-                    )
-                    .border(
-                        width = 1.dp,
-                        brush =
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(0x8CA855F7),
-                                    Color(0x33FFFFFF),
-                                    Color(0x4D7C3AED),
-                                ),
-                            ),
-                        shape = HeroShape,
-                    ),
+                    .earixLiquidGlass(backdrop, HeroGlassStyle),
         ) {
             // Soft top reflection: a single pale wash fading out, the way light sits on glass.
             Box(
@@ -260,29 +273,6 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
                             ),
                         ),
             )
-
-            // Per-greeting ambient visual, drawn under the text and kept low-contrast.
-            val progress =
-                if (reducedMotion) {
-                    0.35f
-                } else {
-                    val ambient = rememberInfiniteTransition(label = "earix-greeting-ambient")
-                    val animated by
-                        ambient.animateFloat(
-                            initialValue = 0f,
-                            targetValue = 1f,
-                            animationSpec =
-                                infiniteRepeatable(
-                                    animation = tween(durationMillis = 14_000, easing = LinearEasing),
-                                    repeatMode = RepeatMode.Restart,
-                                ),
-                            label = "earix-greeting-progress",
-                        )
-                    animated
-                }
-            Canvas(Modifier.matchParentSize()) {
-                drawGreetingVisual(greeting.visual, progress, greeting.accent)
-            }
 
             AnimatedContent(
                 targetState = index,
