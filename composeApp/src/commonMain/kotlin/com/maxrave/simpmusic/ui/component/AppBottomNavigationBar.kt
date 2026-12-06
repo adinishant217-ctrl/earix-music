@@ -55,6 +55,7 @@ import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.earix_background
 import simpmusic.composeapp.generated.resources.home
 import simpmusic.composeapp.generated.resources.library
+import simpmusic.composeapp.generated.resources.search
 import kotlin.reflect.KClass
 
 private val EarixPurple = Color(0xFFA855F7)
