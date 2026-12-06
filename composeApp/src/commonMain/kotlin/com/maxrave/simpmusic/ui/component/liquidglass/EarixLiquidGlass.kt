@@ -185,14 +185,14 @@ fun Modifier.earixLiquidGlass(
 
 /** Rounded-rect corner radii for the current shape, in px, clockwise from the top-left. */
 private fun BackdropEffectScope.cornerRadii(): FloatArray {
-    val size = size
-    val maxRadius = size.minDimension / 2f
-    val shape = shape as? CornerBasedShape ?: return FloatArray(4) { maxRadius }
+    val bounds = size
+    val maxRadius = bounds.minDimension / 2f
+    val rounded = shape as? CornerBasedShape ?: return FloatArray(4) { maxRadius }
     val isLtr = layoutDirection == LayoutDirection.Ltr
-    val topLeft = if (isLtr) shape.topStart.toPx(size, this) else shape.topEnd.toPx(size, this)
-    val topRight = if (isLtr) shape.topEnd.toPx(size, this) else shape.topStart.toPx(size, this)
-    val bottomRight = if (isLtr) shape.bottomEnd.toPx(size, this) else shape.bottomStart.toPx(size, this)
-    val bottomLeft = if (isLtr) shape.bottomStart.toPx(size, this) else shape.bottomEnd.toPx(size, this)
+    val topLeft = if (isLtr) rounded.topStart.toPx(bounds, this) else rounded.topEnd.toPx(bounds, this)
+    val topRight = if (isLtr) rounded.topEnd.toPx(bounds, this) else rounded.topStart.toPx(bounds, this)
+    val bottomRight = if (isLtr) rounded.bottomEnd.toPx(bounds, this) else rounded.bottomStart.toPx(bounds, this)
+    val bottomLeft = if (isLtr) rounded.bottomStart.toPx(bounds, this) else rounded.bottomEnd.toPx(bounds, this)
     return floatArrayOf(
         topLeft.fastCoerceAtMost(maxRadius),
         topRight.fastCoerceAtMost(maxRadius),
@@ -217,7 +217,7 @@ private fun BackdropEffectScope.earixRefraction(
     if (!isRuntimeShaderSupported()) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
 
-    val cornerRadii = cornerRadii()
+    val radii = cornerRadii()
     // lens() subtracts its refraction height from the blur padding it inherits; do the same so the
     // blurred layer is not padded more than the shader needs.
     if (padding > 0f) {
@@ -232,7 +232,7 @@ private fun BackdropEffectScope.earixRefraction(
     ) {
         setFloatUniform("size", size.width, size.height)
         setFloatUniform("offset", offset, offset)
-        setFloatUniform("cornerRadii", cornerRadii)
+        setFloatUniform("cornerRadii", radii)
         setFloatUniform("refractionHeight", refractionHeight)
         setFloatUniform("refractionAmount", -refractionAmount)
         setFloatUniform("dispersion", dispersion.coerceIn(0f, 1f))
