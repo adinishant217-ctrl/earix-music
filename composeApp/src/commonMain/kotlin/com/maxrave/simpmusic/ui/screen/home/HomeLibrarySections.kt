@@ -54,7 +54,6 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.domain.data.entities.ArtistEntity
 import com.maxrave.domain.data.entities.LocalPlaylistEntity
-import com.maxrave.domain.extension.now
 import com.maxrave.domain.repository.ArtistRepository
 import com.maxrave.domain.utils.LocalResource
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
@@ -68,7 +67,6 @@ import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.theme.fontFamily
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LibraryViewModel
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -77,10 +75,6 @@ import simpmusic.composeapp.generated.resources.add_artist
 import simpmusic.composeapp.generated.resources.add_playlist
 import simpmusic.composeapp.generated.resources.cancel
 import simpmusic.composeapp.generated.resources.create
-import simpmusic.composeapp.generated.resources.good_afternoon
-import simpmusic.composeapp.generated.resources.good_evening
-import simpmusic.composeapp.generated.resources.good_morning
-import simpmusic.composeapp.generated.resources.good_night
 import simpmusic.composeapp.generated.resources.home_your_favorite_artists
 import simpmusic.composeapp.generated.resources.home_your_playlists
 import simpmusic.composeapp.generated.resources.playlist_name
@@ -132,42 +126,6 @@ fun AppBrandingTitle() {
         },
         fontFamily = fontFamily(),
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-    )
-}
-
-@Composable
-fun HomeGreeting() {
-    var hour by remember { mutableStateOf(now().time.hour) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(60_000L)
-            hour = now().time.hour
-        }
-    }
-    val greeting = when (hour) {
-        in 5..11 -> stringResource(Res.string.good_morning)
-        in 12..16 -> stringResource(Res.string.good_afternoon)
-        in 17..21 -> stringResource(Res.string.good_evening)
-        else -> stringResource(Res.string.good_night)
-    }
-    val parts = greeting.split(" ", limit = 2)
-    val firstWord = parts.getOrElse(0) { greeting }
-    val secondWord = parts.getOrElse(1) { "" }
-    Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Bold)) {
-                append(firstWord)
-            }
-            if (secondWord.isNotEmpty()) {
-                append(" ")
-                withStyle(SpanStyle(color = EarixPurple, fontWeight = FontWeight.Bold)) {
-                    append(secondWord)
-                }
-            }
-        },
-        fontSize = 28.sp,
-        style = typo().titleLarge,
-        modifier = Modifier.padding(horizontal = 20.dp),
     )
 }
 

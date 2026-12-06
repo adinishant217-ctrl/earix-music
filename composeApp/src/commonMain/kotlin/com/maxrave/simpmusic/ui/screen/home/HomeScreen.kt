@@ -125,7 +125,7 @@ fun HomeScreen(
                     AppBrandingTitle()
                 }
                 item {
-                    HomeGreeting()
+                    EarixGreetingHero()
                 }
                 item {
                     YourPlaylistsSection(navController = navController)
