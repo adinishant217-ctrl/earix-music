@@ -13,12 +13,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.poppins_bold
 import simpmusic.composeapp.generated.resources.poppins_medium
+import simpmusic.composeapp.generated.resources.poppins_regular
 
 @Composable
 fun fontFamily(): FontFamily =
     FontFamily(
-        Font(Res.font.poppins_medium, FontWeight.Normal, FontStyle.Normal),
+        // Centralized Poppins family with explicit weights so headings, titles,
+        // body text and labels each resolve to the closest available weight
+        // instead of everything collapsing to a single "medium" file.
+        Font(Res.font.poppins_regular, FontWeight.Light),
+        Font(Res.font.poppins_regular, FontWeight.Normal),
+        Font(Res.font.poppins_medium, FontWeight.Medium),
+        Font(Res.font.poppins_medium, FontWeight.SemiBold),
+        Font(Res.font.poppins_bold, FontWeight.Bold),
+        Font(Res.font.poppins_bold, FontWeight.ExtraBold),
+        Font(Res.font.poppins_bold, FontWeight.Black),
     )
 
 /**
@@ -43,13 +54,16 @@ fun typo(
     val typo =
         Typography(
             /***
-             * This typo().is use for the title of the Playlist, Artist, Song, Album, etc. in Home, Mood, Genre, Playlist, etc.
+             * Centralized premium typography for Earix. Poppins is kept as the single family,
+             * with explicit weights, balanced letter spacing and comfortable line heights.
              */
             titleSmall =
                 TextStyle(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.2.sp,
+                    lineHeight = 18.sp,
                     color = titleColor,
                 ),
             titleMedium =
@@ -57,6 +71,8 @@ fun typo(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.1.sp,
+                    lineHeight = 24.sp,
                     color = titleColor,
                 ),
             titleLarge =
@@ -64,6 +80,8 @@ fun typo(
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.0.sp,
+                    lineHeight = 32.sp,
                     color = titleColor,
                 ),
             bodySmall =
@@ -71,6 +89,8 @@ fun typo(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.2.sp,
+                    lineHeight = 16.sp,
                     color = bodyColor,
                 ),
             bodyMedium =
@@ -78,6 +98,8 @@ fun typo(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.1.sp,
+                    lineHeight = 20.sp,
                     color = bodyColor,
                 ),
             bodyLarge =
@@ -85,6 +107,8 @@ fun typo(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.0.sp,
+                    lineHeight = 26.sp,
                     color = bodyColor,
                 ),
             displayLarge =
@@ -92,6 +116,8 @@ fun typo(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.0.sp,
+                    lineHeight = 28.sp,
                     color = bodyColor,
                 ),
             headlineMedium =
@@ -99,6 +125,8 @@ fun typo(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.0.sp,
+                    lineHeight = 28.sp,
                     color = bodyColor,
                 ),
             headlineLarge =
@@ -106,6 +134,8 @@ fun typo(
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.0.sp,
+                    lineHeight = 30.sp,
                     color = bodyColor,
                 ),
             labelMedium =
@@ -113,6 +143,8 @@ fun typo(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.2.sp,
+                    lineHeight = 22.sp,
                     color = bodyColor,
                 ),
             labelSmall =
@@ -120,9 +152,10 @@ fun typo(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = fontFamily,
+                    letterSpacing = 0.2.sp,
+                    lineHeight = 20.sp,
                     color = bodyColor,
                 ),
-            // ...
         )
     return typo
 }

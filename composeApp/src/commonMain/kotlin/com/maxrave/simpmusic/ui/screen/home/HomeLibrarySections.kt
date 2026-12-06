@@ -65,6 +65,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestinatio
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.LocalPlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
+import com.maxrave.simpmusic.ui.theme.fontFamily
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LibraryViewModel
 import kotlinx.coroutines.delay
@@ -104,12 +105,32 @@ private fun Modifier.homeCard(onClick: () -> Unit): Modifier =
 
 @Composable
 fun AppBrandingTitle() {
+    // Premium Earix wordmark: "ƎΛRI" in bold display lettering with a noticeably
+    // smaller, baseline-aligned trailing "x".
     Text(
-        text = "\u018E\u039BRIX",
-        color = Color.White,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        letterSpacing = 2.sp,
+        text = buildAnnotatedString {
+            withStyle(
+                SpanStyle(
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 28.sp,
+                    letterSpacing = 2.sp,
+                ),
+            ) {
+                append("\u018E\u039BRI")
+            }
+            withStyle(
+                SpanStyle(
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    letterSpacing = 0.sp,
+                ),
+            ) {
+                append("x")
+            }
+        },
+        fontFamily = fontFamily(),
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
     )
 }
