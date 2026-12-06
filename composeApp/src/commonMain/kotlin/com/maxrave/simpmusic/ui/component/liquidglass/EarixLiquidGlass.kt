@@ -94,7 +94,7 @@ data class LiquidGlassStyle(
             blurRadius = 1.dp,
             alpha = 0.9f,
             style =
-                HighlightStyle.Default.copy(
+                HighlightStyle.Default(
                     color = Color.White.copy(alpha = 0.55f),
                     angle = 55f,
                     falloff = 1.3f,
@@ -148,7 +148,7 @@ fun Modifier.earixLiquidGlass(
         if (tier == LiquidGlassTier.Full) {
             style.highlight
         } else {
-            style.highlight.copy(style = HighlightStyle.Plain.copy(color = Color.White.copy(alpha = 0.30f)))
+            style.highlight.copy(style = HighlightStyle.Plain(color = Color.White.copy(alpha = 0.30f)))
         }
 
     return this
