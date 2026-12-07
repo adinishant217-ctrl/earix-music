@@ -1,6 +1,11 @@
 package com.maxrave.simpmusic.ui.screen.home
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -53,7 +58,6 @@ import simpmusic.composeapp.generated.resources.greeting_your_sound_support
 import simpmusic.composeapp.generated.resources.greeting_your_universe
 import simpmusic.composeapp.generated.resources.greeting_your_universe_support
 
-// FIXED: Using StringResource instead of Int
 private data class EarixGreeting(val title: StringResource, val support: StringResource)
 
 private val EarixGreetings = listOf(
@@ -109,6 +113,7 @@ fun EarixGreetingHero(hazeState: HazeState, modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Here is the new animated visualizer
             AudioVisualizerIcon()
             Spacer(modifier = Modifier.width(20.dp))
             
@@ -164,17 +169,43 @@ fun EarixGreetingHero(hazeState: HazeState, modifier: Modifier = Modifier) {
 
 @Composable
 fun AudioVisualizerIcon() {
+    // This creates the continuous bouncing animation
+    val infiniteTransition = rememberInfiniteTransition(label = "audioVisualizer")
+
+    // Each bar has a different speed and max height to make it look like a wave
+    val bar1 by infiniteTransition.animateFloat(
+        initialValue = 8f, targetValue = 24f,
+        animationSpec = infiniteRepeatable(tween(450, easing = LinearEasing), RepeatMode.Reverse), label = "bar1"
+    )
+    val bar2 by infiniteTransition.animateFloat(
+        initialValue = 16f, targetValue = 32f,
+        animationSpec = infiniteRepeatable(tween(600, easing = LinearEasing), RepeatMode.Reverse), label = "bar2"
+    )
+    val bar3 by infiniteTransition.animateFloat(
+        initialValue = 10f, targetValue = 28f,
+        animationSpec = infiniteRepeatable(tween(500, easing = LinearEasing), RepeatMode.Reverse), label = "bar3"
+    )
+    val bar4 by infiniteTransition.animateFloat(
+        initialValue = 20f, targetValue = 32f,
+        animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse), label = "bar4"
+    )
+    val bar5 by infiniteTransition.animateFloat(
+        initialValue = 12f, targetValue = 22f,
+        animationSpec = infiniteRepeatable(tween(550, easing = LinearEasing), RepeatMode.Reverse), label = "bar5"
+    )
+
+    val barHeights = listOf(bar1, bar2, bar3, bar4, bar5)
+
     Row(
-        modifier = Modifier.height(32.dp),
+        modifier = Modifier.height(32.dp), // Fixed container height
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val heights = listOf(12.dp, 24.dp, 16.dp, 32.dp, 20.dp)
-        heights.forEach { h ->
+        barHeights.forEach { animatedHeight ->
             Box(
                 modifier = Modifier
                     .width(3.dp)
-                    .height(h)
+                    .height(animatedHeight.dp) // The height is now animated!
                     .clip(RoundedCornerShape(1.5.dp))
                     .background(Color(0xFFA855F7))
             )
