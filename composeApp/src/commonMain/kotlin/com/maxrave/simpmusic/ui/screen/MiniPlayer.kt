@@ -61,20 +61,17 @@ fun MiniPlayer(
 ) {
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     
+    // RESTORED: Use id instead of videoId
     val mediaItem = nowPlayingData?.mediaItem
-    if (mediaItem == null || mediaItem.videoId == "EMPTY") return
+    if (mediaItem == null || mediaItem.id == "EMPTY") return
 
-    // Get the actual Media3 player instance to ensure playback works
-    val player = sharedViewModel.mediaServiceHandler?.player
-    
-    // Safely read the live state from the player
-    val isPlaying = player?.isPlaying == true
-    val currentPosition = player?.currentPosition ?: 0L
-    val duration = player?.duration ?: 0L
+    // RESTORED: Direct extraction from nowPlayingData
+    val isPlaying = nowPlayingData?.isPlaying == true
+    val currentPosition = nowPlayingData?.currentPosition ?: 0L
+    val duration = nowPlayingData?.duration ?: 0L
 
     val hazeState = remember { HazeState() }
 
-    // Entrance Animation (Slide up from bottom with spring)
     var isVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { isVisible = true }
 
@@ -104,7 +101,7 @@ fun MiniPlayer(
             // --- TOP ROW ---
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(
-                    targetState = mediaItem.thumbnail,
+                    targetState = mediaItem.thumbnailUrl, // RESTORED: thumbnailUrl
                     transitionSpec = {
                         (fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))) togetherWith
                                 fadeOut(tween(300))
@@ -167,7 +164,7 @@ fun MiniPlayer(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // --- MIDDLE ROW: Progress ---
+            // --- MIDDLE ROW ---
             val progress = if (duration > 0) currentPosition.toFloat() / duration.toFloat() else 0f
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,7 +176,7 @@ fun MiniPlayer(
                 Spacer(modifier = Modifier.width(8.dp))
                 Slider(
                     value = progress,
-                    onValueChange = { player?.seekTo((it * duration).toLong()) }, // REAL SEEK TO
+                    onValueChange = { sharedViewModel.seekTo((it * duration).toLong()) }, // RESTORED
                     modifier = Modifier.weight(1f).height(16.dp),
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
@@ -197,14 +194,14 @@ fun MiniPlayer(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // --- BOTTOM ROW: Controls ---
+            // --- BOTTOM ROW ---
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { player?.seekToPreviousMediaItem() }, // REAL PREV
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playPrevious() }, // RESTORED
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -214,14 +211,13 @@ fun MiniPlayer(
                     )
                 }
 
-                // Prominent circular play/pause
                 Box(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.1f))
                         .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                        .clickable { player?.playWhenReady = !isPlaying }, // REAL PLAY/PAUSE
+                        .clickable { sharedViewModel.togglePlayPause() }, // RESTORED
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -232,7 +228,7 @@ fun MiniPlayer(
                 }
 
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { player?.seekToNextMediaItem() }, // REAL NEXT
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playNext() }, // RESTORED
                     contentAlignment = Alignment.Center
                 ) {
                     Image(

@@ -60,7 +60,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.common.LibraryChipType
-import com.maxrave.domain.data.entities.RecentlyType
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
@@ -83,7 +82,6 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.chrisbanes.haze.rememberHazeState
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -246,15 +244,14 @@ fun LibraryScreen(
                                         modifier = Modifier.size(20.dp).clickable { navController.navigate(RecentlySongsDestination) }
                                     )
                                 }
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(16.dp))
                                 
+                                // FIXED: It's a List<SongEntity>, no RecentlyType needed
                                 val songs = recentlyAdded.data ?: emptyList()
                                 if (songs.isNotEmpty()) {
-                                    val item = songs.first()
-                                    if (item is RecentlyType.Song) {
-                                        RecentlyAddedSongRow(item.song, hazeState) { 
-                                            // Handle play song
-                                        }
+                                    val item = songs.first() 
+                                    RecentlyAddedSongRow(item, hazeState) { 
+                                        // Handle play song
                                     }
                                 }
                             }
