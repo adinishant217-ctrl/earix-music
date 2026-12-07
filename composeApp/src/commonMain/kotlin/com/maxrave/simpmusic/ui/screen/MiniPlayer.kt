@@ -62,12 +62,15 @@ fun MiniPlayer(
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     
     val mediaItem = nowPlayingData?.mediaItem
-    if (mediaItem == null || mediaItem.id == "EMPTY") return
+    if (mediaItem == null || mediaItem.videoId == "EMPTY") return
 
-    // Safely extract state from nowPlayingData
-    val isPlaying = nowPlayingData?.isPlaying == true
-    val currentPosition = nowPlayingData?.currentPosition ?: 0L
-    val duration = nowPlayingData?.duration ?: 0L
+    // Get the actual Media3 player instance to ensure playback works
+    val player = sharedViewModel.mediaServiceHandler?.player
+    
+    // Safely read the live state from the player
+    val isPlaying = player?.isPlaying == true
+    val currentPosition = player?.currentPosition ?: 0L
+    val duration = player?.duration ?: 0L
 
     val hazeState = remember { HazeState() }
 
@@ -93,16 +96,15 @@ fun MiniPlayer(
                 .shadow(16.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(RoundedCornerShape(24.dp))
                 .hazeEffect(state = hazeState)
-                .background(Color(0xFF141118).copy(alpha = 0.85f)) // Deep dark glass
+                .background(Color(0xFF141118).copy(alpha = 0.85f))
                 .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.2f), Color.Transparent)), RoundedCornerShape(24.dp))
                 .clickable { onClick() }
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            // --- TOP ROW: Art, Metadata, Icon ---
+            // --- TOP ROW ---
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Crossfade and scale animation for the Artwork
                 AnimatedContent(
-                    targetState = mediaItem.thumbnailUrl,
+                    targetState = mediaItem.thumbnail,
                     transitionSpec = {
                         (fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))) togetherWith
                                 fadeOut(tween(300))
@@ -121,7 +123,6 @@ fun MiniPlayer(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Text Fade & Slide Animation
                 AnimatedContent(
                     targetState = mediaItem.title,
                     transitionSpec = {
@@ -149,7 +150,6 @@ fun MiniPlayer(
                     }
                 }
 
-                // Small subtle purple icon on the right
                 Box(
                     modifier = Modifier
                         .size(32.dp)
@@ -179,7 +179,7 @@ fun MiniPlayer(
                 Spacer(modifier = Modifier.width(8.dp))
                 Slider(
                     value = progress,
-                    onValueChange = { sharedViewModel.seekTo((it * duration).toLong()) },
+                    onValueChange = { player?.seekTo((it * duration).toLong()) }, // REAL SEEK TO
                     modifier = Modifier.weight(1f).height(16.dp),
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
@@ -204,7 +204,7 @@ fun MiniPlayer(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playPrevious() },
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { player?.seekToPreviousMediaItem() }, // REAL PREV
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -221,7 +221,7 @@ fun MiniPlayer(
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.1f))
                         .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                        .clickable { sharedViewModel.togglePlayPause() },
+                        .clickable { player?.playWhenReady = !isPlaying }, // REAL PLAY/PAUSE
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -232,7 +232,7 @@ fun MiniPlayer(
                 }
 
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playNext() },
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { player?.seekToNextMediaItem() }, // REAL NEXT
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -246,7 +246,6 @@ fun MiniPlayer(
     }
 }
 
-// Helper for time formatting
 private fun formatTime(ms: Long): String {
     val totalSec = ms / 1000
     val min = totalSec / 60
