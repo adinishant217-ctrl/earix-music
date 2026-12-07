@@ -60,6 +60,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.common.LibraryChipType
+import com.maxrave.domain.data.entities.RecentlyType
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
@@ -184,22 +185,34 @@ fun LibraryScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    // USING YOUR CUSTOM ICON HERE
-                                    LibraryCategoryButton("Favorite", Res.drawable.ic_heart, hazeState, Modifier.weight(1f)) {
-                                        viewModel.setCurrentScreen(LibraryChipType.FAVORITE_PLAYLIST)
-                                    }
-                                    LibraryCategoryButton("Followed", SimpIcons.PeopleAlt, hazeState, Modifier.weight(1f)) {
-                                        viewModel.setCurrentScreen(LibraryChipType.YOUTUBE_MUSIC_PLAYLIST)
-                                    }
+                                    LibraryCategoryButton(
+                                        title = "Favorite",
+                                        iconContent = { Image(painterResource(Res.drawable.ic_heart), null, Modifier.size(22.dp)) },
+                                        hazeState = hazeState,
+                                        modifier = Modifier.weight(1f)
+                                    ) { viewModel.setCurrentScreen(LibraryChipType.FAVORITE_PLAYLIST) }
+
+                                    LibraryCategoryButton(
+                                        title = "Followed",
+                                        iconContent = { Icon(SimpIcons.PeopleAlt, null, tint = Color.White, modifier = Modifier.size(22.dp)) },
+                                        hazeState = hazeState,
+                                        modifier = Modifier.weight(1f)
+                                    ) { viewModel.setCurrentScreen(LibraryChipType.YOUTUBE_MUSIC_PLAYLIST) }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    LibraryCategoryButton("Most Played", SimpIcons.History, hazeState, Modifier.weight(1f)) {
-                                        // Navigate to Most Played logic here
-                                    }
-                                    // USING YOUR CUSTOM ICON HERE
-                                    LibraryCategoryButton("Downloaded", Res.drawable.ic_download, hazeState, Modifier.weight(1f)) {
-                                        viewModel.setCurrentScreen(LibraryChipType.DOWNLOADED_PLAYLIST)
-                                    }
+                                    LibraryCategoryButton(
+                                        title = "Most Played",
+                                        iconContent = { Icon(SimpIcons.History, null, tint = Color.White, modifier = Modifier.size(22.dp)) },
+                                        hazeState = hazeState,
+                                        modifier = Modifier.weight(1f)
+                                    ) { /* Navigate to Most Played logic here */ }
+
+                                    LibraryCategoryButton(
+                                        title = "Downloaded",
+                                        iconContent = { Image(painterResource(Res.drawable.ic_download), null, Modifier.size(22.dp)) },
+                                        hazeState = hazeState,
+                                        modifier = Modifier.weight(1f)
+                                    ) { viewModel.setCurrentScreen(LibraryChipType.DOWNLOADED_PLAYLIST) }
                                 }
                             }
                         }
@@ -233,15 +246,16 @@ fun LibraryScreen(
                                         modifier = Modifier.size(20.dp).clickable { navController.navigate(RecentlySongsDestination) }
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(Modifier.height(16.dp))
                                 
-                                // FIXED: Using SongEntity directly
                                 val songs = recentlyAdded.data ?: emptyList()
                                 if (songs.isNotEmpty()) {
                                     val item = songs.first()
-                                    RecentlyAddedSongRow(item, hazeState, onClick = {
-                                        // Handle play song
-                                    })
+                                    if (item is RecentlyType.Song) {
+                                        RecentlyAddedSongRow(item.song, hazeState) { 
+                                            // Handle play song
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -337,11 +351,10 @@ fun GlassIconButton(hazeState: HazeState, icon: ImageVector, onClick: () -> Unit
     }
 }
 
-// Changed signature to take DrawableResource for the PNGs
 @Composable
 fun LibraryCategoryButton(
     title: String,
-    iconRes: DrawableResource,
+    iconContent: @Composable () -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
@@ -364,21 +377,15 @@ fun LibraryCategoryButton(
                 .background(Brush.radialGradient(listOf(Color(0xFFA855F7).copy(alpha = 0.6f), Color(0xFFA855F7).copy(alpha = 0.1f)))),
             contentAlignment = Alignment.Center
         ) {
-            // Using Image for the PNG
-            Image(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp)
-            )
+            iconContent()
         }
         Spacer(modifier = Modifier.width(10.dp))
         Text(text = title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-// Fixed to take SongEntity
 @Composable
-fun RecentlyAddedSongRow(item: SongEntity, hazeState: HazeState, onClick: () -> Unit) {
+fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
@@ -391,7 +398,7 @@ fun RecentlyAddedSongRow(item: SongEntity, hazeState: HazeState, onClick: () -> 
                 .padding(2.dp)
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(LocalPlatformContext.current).data(item.thumbnail).crossfade(true).build(),
+                model = ImageRequest.Builder(LocalPlatformContext.current).data(song.thumbnail).crossfade(true).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
@@ -401,9 +408,9 @@ fun RecentlyAddedSongRow(item: SongEntity, hazeState: HazeState, onClick: () -> 
         Spacer(modifier = Modifier.width(16.dp))
         
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = item.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = song.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = item.artists.joinToString { it.name }, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = song.artists.joinToString { it.name }, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         
         Box(
@@ -415,7 +422,6 @@ fun RecentlyAddedSongRow(item: SongEntity, hazeState: HazeState, onClick: () -> 
                 .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            // Using your custom 3-dot image
             Image(
                 painter = painterResource(Res.drawable.ic_more),
                 contentDescription = "Options",

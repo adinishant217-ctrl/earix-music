@@ -59,14 +59,15 @@ fun MiniPlayer(
     onClose: () -> Unit,
     sharedViewModel: SharedViewModel = koinInject()
 ) {
-    // Standard SimpMusic State Management
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
-    val isPlaying by sharedViewModel.isPlaying.collectAsStateWithLifecycle()
-    val currentPosition by sharedViewModel.currentPosition.collectAsStateWithLifecycle()
-    val duration by sharedViewModel.duration.collectAsStateWithLifecycle()
-
+    
     val mediaItem = nowPlayingData?.mediaItem
     if (mediaItem == null || mediaItem.id == "EMPTY") return
+
+    // Safely extract state from nowPlayingData
+    val isPlaying = nowPlayingData?.isPlaying == true
+    val currentPosition = nowPlayingData?.currentPosition ?: 0L
+    val duration = nowPlayingData?.duration ?: 0L
 
     val hazeState = remember { HazeState() }
 
@@ -203,7 +204,7 @@ fun MiniPlayer(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.previousTrack() },
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playPrevious() },
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -231,7 +232,7 @@ fun MiniPlayer(
                 }
 
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.nextTrack() },
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playNext() },
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
