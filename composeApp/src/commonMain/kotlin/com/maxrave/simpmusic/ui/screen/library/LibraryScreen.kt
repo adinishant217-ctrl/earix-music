@@ -60,7 +60,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.common.LibraryChipType
-import com.maxrave.domain.data.entities.RecentlyType
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
@@ -247,14 +246,12 @@ fun LibraryScreen(
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))
                                 
-                                // FIXED: Extracting the SongEntity from RecentlyType
+                                // FIXED: Use SongEntity directly, no RecentlyType wrapper
                                 val songs = recentlyAdded.data ?: emptyList()
                                 if (songs.isNotEmpty()) {
                                     val item = songs.first() 
-                                    if (item is RecentlyType.Song) {
-                                        RecentlyAddedSongRow(item.song, hazeState) { 
-                                            // Handle play song
-                                        }
+                                    RecentlyAddedSongRow(item, hazeState) { 
+                                        // Handle play song
                                     }
                                 }
                             }
