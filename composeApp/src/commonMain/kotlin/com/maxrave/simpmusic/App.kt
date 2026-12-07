@@ -346,7 +346,7 @@ fun App(
                                 modifier = Modifier
                                     .imePadding()
                                     .fillMaxWidth()
-                                    .padding(horizontal = 36.dp, vertical = 8.dp) // <--- CHANGED HERE
+                                    .padding(horizontal = 20.dp, vertical = 8.dp) // <--- CHANGED HERE
                             ) {
                                 AnimatedVisibility(
                                     isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
