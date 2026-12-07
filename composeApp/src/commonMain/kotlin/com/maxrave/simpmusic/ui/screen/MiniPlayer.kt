@@ -61,14 +61,15 @@ fun MiniPlayer(
 ) {
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     
-    // RESTORED: Use id instead of videoId
+    // Using the exact properties from your MediaServiceHandler
     val mediaItem = nowPlayingData?.mediaItem
-    if (mediaItem == null || mediaItem.id == "EMPTY") return
+    if (mediaItem == null || mediaItem.videoId == "EMPTY") return
 
-    // RESTORED: Direct extraction from nowPlayingData
-    val isPlaying = nowPlayingData?.isPlaying == true
-    val currentPosition = nowPlayingData?.currentPosition ?: 0L
-    val duration = nowPlayingData?.duration ?: 0L
+    val player = sharedViewModel.mediaPlayer
+    
+    val isPlaying = player?.isPlaying == true
+    val currentPosition = player?.currentPosition ?: 0L
+    val duration = player?.duration ?: 0L
 
     val hazeState = remember { HazeState() }
 
@@ -101,7 +102,7 @@ fun MiniPlayer(
             // --- TOP ROW ---
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(
-                    targetState = mediaItem.thumbnailUrl, // RESTORED: thumbnailUrl
+                    targetState = mediaItem.thumbnail, // FIXED: thumbnail
                     transitionSpec = {
                         (fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))) togetherWith
                                 fadeOut(tween(300))
@@ -138,7 +139,7 @@ fun MiniPlayer(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = mediaItem.artists?.joinToString { it.name } ?: "Unknown Artist",
+                            text = mediaItem.artistName, // FIXED: artistName
                             color = Color.White.copy(alpha = 0.6f),
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -168,15 +169,11 @@ fun MiniPlayer(
             val progress = if (duration > 0) currentPosition.toFloat() / duration.toFloat() else 0f
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = formatTime(currentPosition),
-                    color = Color.White.copy(alpha = 0.5f),
-                    fontSize = 10.sp
-                )
+                Text(text = formatTime(currentPosition), color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
                 Spacer(modifier = Modifier.width(8.dp))
                 Slider(
                     value = progress,
-                    onValueChange = { sharedViewModel.seekTo((it * duration).toLong()) }, // RESTORED
+                    onValueChange = { player?.seekTo((it * duration).toLong()) }, // FIXED
                     modifier = Modifier.weight(1f).height(16.dp),
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
@@ -185,11 +182,7 @@ fun MiniPlayer(
                     )
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = formatTime(duration),
-                    color = Color.White.copy(alpha = 0.5f),
-                    fontSize = 10.sp
-                )
+                Text(text = formatTime(duration), color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -201,14 +194,10 @@ fun MiniPlayer(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playPrevious() }, // RESTORED
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { player?.seekToPreviousMediaItem() }, // FIXED
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(Res.drawable.ic_prev),
-                        contentDescription = "Previous",
-                        modifier = Modifier.size(24.dp)
-                    )
+                    Image(painter = painterResource(Res.drawable.ic_prev), contentDescription = "Previous", modifier = Modifier.size(24.dp))
                 }
 
                 Box(
@@ -217,7 +206,7 @@ fun MiniPlayer(
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.1f))
                         .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                        .clickable { sharedViewModel.togglePlayPause() }, // RESTORED
+                        .clickable { if (isPlaying) player?.pause() else player?.play() }, // FIXED
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -228,14 +217,10 @@ fun MiniPlayer(
                 }
 
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playNext() }, // RESTORED
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { player?.seekToNextMediaItem() }, // FIXED
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(Res.drawable.ic_next),
-                        contentDescription = "Next",
-                        modifier = Modifier.size(24.dp)
-                    )
+                    Image(painter = painterResource(Res.drawable.ic_next), contentDescription = "Next", modifier = Modifier.size(24.dp))
                 }
             }
         }
