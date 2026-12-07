@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -36,10 +38,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
 import com.maxrave.simpmusic.expect.ui.rememberReducedMotionEnabled
 import com.maxrave.simpmusic.ui.theme.typo
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -91,7 +93,7 @@ private const val ReducedMotionRotationMillis = 10_000L
 
 @Composable
 fun EarixGreetingHero(
-    backdrop: com.maxrave.simpmusic.expect.ui.PlatformBackdrop,
+    hazeState: HazeState, // Changed to HazeState
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotionEnabled()
@@ -114,87 +116,85 @@ fun EarixGreetingHero(
             modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .height(HeroHeight),
+                .height(HeroHeight)
+                .clip(HeroShape)
+                // REAL FROSTED GLASS (Using Haze)
+                .hazeChild(
+                    state = hazeState,
+                    shape = HeroShape
+                )
+                // Specular rim (3D light reflection)
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.85f),
+                            Color.White.copy(alpha = 0.18f),
+                            Color.Transparent
+                        )
+                    ),
+                    shape = HeroShape
+                )
     ) {
-        // REAL GLASS: No lens(), only blur. This stops the crash.
-        Box(
+        AnimatedContent(
+            targetState = index,
             modifier =
                 Modifier
-                    .matchParentSize()
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { HeroShape },
-                        effects = {
-                            blur(radius = 24f.dp.toPx())
-                        },
-                        highlight = null,
-                        shadow = null,
-                        onDrawSurface = {
-                            // 5% white tint so it acts like glass, not a solid box
-                            drawRect(Color.White.copy(alpha = 0.05f))
-                        },
-                    ),
-        ) {
-            AnimatedContent(
-                targetState = index,
-                modifier =
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
-                transitionSpec = {
-                    if (reducedMotion) {
-                        fadeIn(tween(220)) togetherWith fadeOut(tween(180))
-                    } else {
-                        (fadeIn(tween(620)) + slideInVertically(tween(620)) { height -> height / 14 }) togetherWith
-                            (fadeOut(tween(320)) + slideOutVertically(tween(320)) { height -> -height / 18 })
-                    }
-                },
-                contentAlignment = Alignment.CenterStart,
-                label = "earix-greeting",
-            ) { target ->
-                val item = EarixGreetings[target]
-                Column(verticalArrangement = Arrangement.Center) {
-                    Text(
-                        text = stringResource(item.title),
-                        style = typo().titleLarge.copy(fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.1).sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(item.support),
-                        style = typo().bodyMedium.copy(fontSize = 11.5f.sp, lineHeight = 15.sp),
-                        color = Color(0xFFD3C6E8),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+            transitionSpec = {
+                if (reducedMotion) {
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+                } else {
+                    (fadeIn(tween(620)) + slideInVertically(tween(620)) { height -> height / 14 }) togetherWith
+                        (fadeOut(tween(320)) + slideOutVertically(tween(320)) { height -> -height / 18 })
                 }
-            }
-
-            // Specular rim: 3D light reflection on the edge
-            Canvas(Modifier.matchParentSize()) {
-                val inset = 0.5.dp.toPx()
-                drawRoundRect(
-                    brush =
-                        Brush.linearGradient(
-                            colorStops =
-                                arrayOf(
-                                    0f to Color.White.copy(alpha = 0.85f),
-                                    0.35f to Color.White.copy(alpha = 0.18f),
-                                    1f to Color.Transparent,
-                                ),
-                            start = Offset.Zero,
-                            end = Offset(size.width, size.height),
-                        ),
-                    topLeft = Offset(inset, inset),
-                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
-                    cornerRadius = CornerRadius(HeroCornerRadiusDp.dp.toPx() - inset),
-                    style = Stroke(width = 1.dp.toPx()),
+            },
+            contentAlignment = Alignment.CenterStart,
+            label = "earix-greeting",
+        ) { target ->
+            val item = EarixGreetings[target]
+            Column(verticalArrangement = Arrangement.Center) {
+                Text(
+                    text = stringResource(item.title),
+                    style = typo().titleLarge.copy(fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.1).sp),
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(item.support),
+                    style = typo().bodyMedium.copy(fontSize = 11.5f.sp, lineHeight = 15.sp),
+                    color = Color(0xFFD3C6E8),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+
+        // 3D Rim Light
+        Canvas(Modifier.matchParentSize()) {
+            val inset = 0.5.dp.toPx()
+            drawRoundRect(
+                brush =
+                    Brush.linearGradient(
+                        colorStops =
+                            arrayOf(
+                                0f to Color.White.copy(alpha = 0.85f),
+                                0.35f to Color.White.copy(alpha = 0.18f),
+                                1f to Color.Transparent,
+                            ),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
+                    ),
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                cornerRadius = CornerRadius(HeroCornerRadiusDp.dp.toPx() - inset),
+                style = Stroke(width = 1.dp.toPx()),
+            )
         }
     }
 }
