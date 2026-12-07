@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.screen.home
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -35,8 +40,11 @@ import com.maxrave.simpmusic.viewModel.SharedViewModel
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.rememberHazeState
+import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.earix_background
 
 @OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -57,12 +65,10 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
-    // The isolated liquid-glass verification screen.
     var showLiquidGlassShowcase by rememberSaveable {
         mutableStateOf(false)
     }
 
-    // Haze State for the glass effect
     val hazeState = rememberHazeState(blurEnabled = true)
 
     LaunchedEffect(scrollState) {
@@ -79,7 +85,6 @@ fun HomeScreen(
     LaunchedEffect(key1 = reloadDestination) {
         if (reloadDestination == HomeDestination::class) {
             if (scrollState.firstVisibleItemIndex > 1) {
-                Logger.w("HomeScreen", "scrollState.firstVisibleItemIndex: ${scrollState.firstVisibleItemIndex}")
                 scrollState.animateScrollToItem(0)
             }
             sharedViewModel.reloadDestinationDone()
@@ -87,7 +92,6 @@ fun HomeScreen(
     }
     
     LaunchedEffect(openAppTime, shareLyricsPermissions) {
-        Logger.w("HomeScreen", "openAppTime: $openAppTime, shareLyricsPermissions: $shareLyricsPermissions")
         if ((openAppTime == 1 || openAppTime % 15 == 0) && openAppTime <= 60 && !shareLyricsPermissions) {
             showRequestShareLyricsPermissions = true
         } else {
@@ -97,58 +101,72 @@ fun HomeScreen(
 
     if (showRequestShareLyricsPermissions) {
         ShareSavedLyricsDialog(
-            onDismissRequest = {
-                showRequestShareLyricsPermissions = false
-            },
-            onConfirm = { contributor ->
-                sharedViewModel.onDoneRequestingShareLyrics(
-                    contributor,
-                )
-            },
+            onDismissRequest = { showRequestShareLyricsPermissions = false },
+            onConfirm = { contributor -> sharedViewModel.onDoneRequestingShareLyrics(contributor) },
         )
     }
 
     Box {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            // 1. The New Animated Aurora Background (Replaces the static image)
-            EarixAuroraBackground(
-                modifier = Modifier.matchParentSize()
-            )
+        Box(modifier = Modifier.fillMaxSize()) {
             
-            // 2. The Haze Source captures the animated background
-            Box(
-                modifier = Modifier.hazeSource(hazeState),
-            ) {
-                LazyColumn(
-                    state = scrollState,
-                    verticalArrangement = Arrangement.spacedBy(32.dp),
-                ) {
-                    item {
-                        Spacer(
-                            Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(top = 16.dp),
+            // Background Layer
+            Box(modifier = Modifier.matchParentSize().hazeSource(hazeState)) {
+                Image(
+                    painter = painterResource(Res.drawable.earix_background),
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.8f,
+                )
+                EarixAuroraBackground(
+                    modifier = Modifier.matchParentSize()
+                )
+                
+                // VIGNETTE: Darkens the edges so the UI pops
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = 0.6f), // Dark at top
+                                    Color.Transparent,              // Clear in middle
+                                    Color.Black.copy(alpha = 0.8f)  // Dark at bottom
+                                )
+                            )
                         )
-                    }
-                    item {
-                        AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
-                    }
-                    item {
-                        // 3. Pass the hazeState to the Hero Card for the glass blur
-                        EarixGreetingHero(hazeState = hazeState)
-                    }
-                    item {
-                        YourPlaylistsSection(navController = navController)
-                    }
-                    item {
-                        YourFavoriteArtistsSection(navController = navController)
-                    }
-                    item {
-                        EndOfPage()
-                    }
+                )
+            }
+            
+            // UI Layer
+            LazyColumn(
+                state = scrollState,
+                verticalArrangement = Arrangement.spacedBy(32.dp),
+            ) {
+                item {
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(top = 16.dp),
+                    )
+                }
+                item {
+                    AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
+                }
+                item {
+                    EarixGreetingHero(hazeState = hazeState)
+                }
+                item {
+                    // TODO: Next, we will turn this into glass!
+                    YourPlaylistsSection(navController = navController)
+                }
+                item {
+                    // TODO: Next, we will turn this into glass!
+                    YourFavoriteArtistsSection(navController = navController)
+                }
+                item {
+                    EndOfPage()
                 }
             }
         }

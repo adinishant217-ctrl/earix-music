@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,12 +28,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -117,19 +121,22 @@ fun EarixGreetingHero(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .height(HeroHeight)
-                .clip(HeroShape) // Shape is applied here!
-                // REAL FROSTED GLASS (Using Haze)
-                .hazeChild(
-                    state = hazeState
-                    // Removed 'shape = HeroShape' to fix the build error
+                .shadow( // Added soft drop shadow for depth
+                    elevation = 8.dp,
+                    shape = HeroShape,
+                    ambientColor = Color.Black.copy(alpha = 0.5f),
+                    spotColor = Color.Black.copy(alpha = 0.5f)
                 )
-                // Specular rim (3D light reflection)
+                .clip(HeroShape)
+                .hazeChild(state = hazeState)
+                // Added a subtle white glass tint (8%)
+                .background(Color.White.copy(alpha = 0.08f))
                 .border(
                     width = 1.dp,
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.85f),
-                            Color.White.copy(alpha = 0.18f),
+                            Color.White.copy(alpha = 0.9f),
+                            Color.White.copy(alpha = 0.2f),
                             Color.Transparent
                         )
                     ),
@@ -158,7 +165,17 @@ fun EarixGreetingHero(
             Column(verticalArrangement = Arrangement.Center) {
                 Text(
                     text = stringResource(item.title),
-                    style = typo().titleLarge.copy(fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.1).sp),
+                    style = typo().titleLarge.copy(
+                        fontSize = 22.sp,
+                        lineHeight = 27.sp,
+                        letterSpacing = (-0.1).sp,
+                        // Added text shadow so it doesn't get lost in the background
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.4f),
+                            offset = Offset(0f, 2f),
+                            blurRadius = 6f
+                        )
+                    ),
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 2,
@@ -167,15 +184,22 @@ fun EarixGreetingHero(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = stringResource(item.support),
-                    style = typo().bodyMedium.copy(fontSize = 11.5f.sp, lineHeight = 15.sp),
-                    color = Color(0xFFD3C6E8),
+                    style = typo().bodyMedium.copy(
+                        fontSize = 11.5f.sp, 
+                        lineHeight = 15.sp,
+                        shadow = Shadow(
+                            color = Color.Black.copy(alpha = 0.3f),
+                            offset = Offset(0f, 1f),
+                            blurRadius = 4f
+                        )
+                    ),
+                    color = Color(0xFFE2D9F3), // Slightly brighter text
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
 
-        // 3D Rim Light
         Canvas(Modifier.matchParentSize()) {
             val inset = 0.5.dp.toPx()
             drawRoundRect(
@@ -183,8 +207,8 @@ fun EarixGreetingHero(
                     Brush.linearGradient(
                         colorStops =
                             arrayOf(
-                                0f to Color.White.copy(alpha = 0.85f),
-                                0.35f to Color.White.copy(alpha = 0.18f),
+                                0f to Color.White.copy(alpha = 0.9f),
+                                0.35f to Color.White.copy(alpha = 0.2f),
                                 1f to Color.Transparent,
                             ),
                         start = Offset.Zero,
