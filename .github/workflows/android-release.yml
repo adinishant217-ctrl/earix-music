@@ -71,3 +71,4 @@ jobs:
           files: androidApp/build/outputs/apk/debug/androidApp-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
