@@ -93,7 +93,7 @@ private const val ReducedMotionRotationMillis = 10_000L
 
 @Composable
 fun EarixGreetingHero(
-    hazeState: HazeState, // Changed to HazeState
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotionEnabled()
@@ -117,11 +117,11 @@ fun EarixGreetingHero(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .height(HeroHeight)
-                .clip(HeroShape)
+                .clip(HeroShape) // Shape is applied here!
                 // REAL FROSTED GLASS (Using Haze)
                 .hazeChild(
-                    state = hazeState,
-                    shape = HeroShape
+                    state = hazeState
+                    // Removed 'shape = HeroShape' to fix the build error
                 )
                 // Specular rim (3D light reflection)
                 .border(
