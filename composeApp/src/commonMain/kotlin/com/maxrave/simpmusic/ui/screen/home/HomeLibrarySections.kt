@@ -36,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -69,6 +71,8 @@ import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.theme.fontFamily
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LibraryViewModel
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeChild
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -84,58 +88,53 @@ import simpmusic.composeapp.generated.resources.song
 import simpmusic.composeapp.generated.resources.songs
 
 private val EarixPurple = Color(0xFFA855F7)
-private val EarixMuted = Color(0xFFB0A5C0)
 private val CardSize = 72.dp
-private val CardShape = RoundedCornerShape(12.dp)
-private val CardBg = Color(0x26A855F7)
-private val CardBorder = Color(0x4DA855F7)
+private val CardShape = RoundedCornerShape(16.dp) // Slightly rounder for glass
 private val VinylIconSize = 32.dp
 
-private fun Modifier.homeCard(onClick: () -> Unit): Modifier =
+// NEW PREMIUM GLASS MODIFIER
+private fun Modifier.homeGlassCard(hazeState: HazeState, onClick: () -> Unit): Modifier =
     Modifier
         .size(CardSize)
+        .shadow(
+            elevation = 6.dp,
+            shape = CardShape,
+            ambientColor = Color.Black.copy(alpha = 0.3f),
+            spotColor = Color.Black.copy(alpha = 0.3f)
+        )
         .clip(CardShape)
-        .background(CardBg)
-        .border(1.dp, CardBorder, CardShape)
+        .hazeChild(state = hazeState) // The real backdrop blur
+        .background(Color.White.copy(alpha = 0.08f)) // Subtle glass tint
+        .border(
+            width = 1.dp,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.7f),
+                    Color.White.copy(alpha = 0.1f),
+                    Color.Transparent
+                )
+            ),
+            shape = CardShape
+        )
         .clickable(onClick = onClick)
 
 @Composable
 fun AppBrandingTitle(onLongPress: () -> Unit = {}) {
-    // Premium Earix wordmark: "ƎΛRI" in bold display lettering with a noticeably
-    // smaller, baseline-aligned trailing "x".
     Text(
         text = buildAnnotatedString {
-            withStyle(
-                SpanStyle(
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp,
-                    letterSpacing = 2.sp,
-                ),
-            ) {
+            withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = 2.sp)) {
                 append("\u018E\u039BRI")
             }
-            withStyle(
-                SpanStyle(
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    letterSpacing = 0.sp,
-                ),
-            ) {
+            withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 0.sp)) {
                 append("x")
             }
         },
         fontFamily = fontFamily(),
-        modifier =
-            Modifier
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-                // Long-press opens the isolated liquid-glass verification screen. Deliberate and
-                // hidden: it is a diagnostic, not a product entry point, so it must not add a
-                // destination to the navigation graph.
-                .pointerInput(Unit) {
-                    detectTapGestures(onLongPress = { onLongPress() })
-                },
+        modifier = Modifier
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .pointerInput(Unit) {
+                detectTapGestures(onLongPress = { onLongPress() })
+            },
     )
 }
 
@@ -145,19 +144,17 @@ private fun SectionHeader(
     onChevronClick: () -> Unit = {},
 ) {
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier =
-                Modifier
-                    .width(4.dp)
-                    .height(24.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(EarixPurple),
+            modifier = Modifier
+                .width(4.dp)
+                .height(24.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(EarixPurple),
         )
         Spacer(Modifier.width(10.dp))
         Text(
@@ -172,10 +169,9 @@ private fun SectionHeader(
             imageVector = SimpIcons.ArrowForwardIos,
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.6f),
-            modifier =
-                Modifier
-                    .size(24.dp)
-                    .clickable(onClick = onChevronClick),
+            modifier = Modifier
+                .size(24.dp)
+                .clickable(onClick = onChevronClick),
         )
     }
 }
@@ -183,6 +179,7 @@ private fun SectionHeader(
 @Composable
 fun YourPlaylistsSection(
     navController: NavController,
+    hazeState: HazeState, // Added HazeState
     libraryViewModel: LibraryViewModel = koinViewModel(),
 ) {
     val playlistsResource by libraryViewModel.yourLocalPlaylist.collectAsStateWithLifecycle()
@@ -203,13 +200,9 @@ fun YourPlaylistsSection(
         contentPadding = PaddingValues(horizontal = 20.dp),
     ) {
         item(key = "add_playlist") {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    modifier =
-                        Modifier
-                            .homeCard(onClick = { showCreateDialog = true }),
+                    modifier = Modifier.homeGlassCard(hazeState, onClick = { showCreateDialog = true }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -222,7 +215,7 @@ fun YourPlaylistsSection(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = stringResource(Res.string.add_playlist),
-                    color = Color.White,
+                    color = Color.White.copy(alpha = 0.8f),
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
                 )
@@ -231,6 +224,7 @@ fun YourPlaylistsSection(
         items(playlists, key = { it.id }) { playlist ->
             PlaylistCard(
                 playlist = playlist,
+                hazeState = hazeState, // Pass HazeState
                 onClick = { navController.navigate(LocalPlaylistDestination(playlist.id)) },
             )
         }
@@ -250,41 +244,33 @@ fun YourPlaylistsSection(
 @Composable
 private fun PlaylistCard(
     playlist: LocalPlaylistEntity,
+    hazeState: HazeState, // Added HazeState
     onClick: () -> Unit,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier =
-                Modifier
-                    .homeCard(onClick = onClick),
+            modifier = Modifier.homeGlassCard(hazeState, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             if (playlist.thumbnail != null) {
-                // Built once per thumbnail: the builder allocates on every call,
-                // and this card recomposes on every playlist-list emission.
                 val platformContext = LocalPlatformContext.current
-                val artModel =
-                    remember(playlist.thumbnail) {
-                        ImageRequest
-                            .Builder(platformContext)
-                            .data(playlist.thumbnail)
-                            .diskCachePolicy(CachePolicy.ENABLED)
-                            .diskCacheKey(playlist.thumbnail)
-                            .crossfade(true)
-                            .build()
-                    }
+                val artModel = remember(playlist.thumbnail) {
+                    ImageRequest.Builder(platformContext)
+                        .data(playlist.thumbnail)
+                        .diskCachePolicy(CachePolicy.ENABLED)
+                        .diskCacheKey(playlist.thumbnail)
+                        .crossfade(true)
+                        .build()
+                }
                 AsyncImage(
                     model = artModel,
                     contentDescription = null,
                     placeholder = rememberHolderPainter(),
                     error = rememberHolderPainter(),
                     contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier
-                            .size(CardSize - 4.dp)
-                            .clip(RoundedCornerShape(10.dp)),
+                    modifier = Modifier
+                        .size(CardSize - 4.dp)
+                        .clip(RoundedCornerShape(14.dp)),
                 )
             } else {
                 Icon(
@@ -298,7 +284,7 @@ private fun PlaylistCard(
         Spacer(Modifier.height(6.dp))
         Text(
             text = playlist.title,
-            color = Color.White,
+            color = Color.White.copy(alpha = 0.8f),
             fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -345,6 +331,7 @@ private fun CreatePlaylistDialog(
 @Composable
 fun YourFavoriteArtistsSection(
     navController: NavController,
+    hazeState: HazeState, // Added HazeState
     artistRepository: ArtistRepository = koinInject(),
 ) {
     val followedArtists by artistRepository.getFollowedArtists().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -359,15 +346,9 @@ fun YourFavoriteArtistsSection(
         contentPadding = PaddingValues(horizontal = 20.dp),
     ) {
         item(key = "add_artist") {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    modifier =
-                        Modifier
-                            .homeCard(onClick = {
-                                navController.navigate(SearchDestination)
-                            }),
+                    modifier = Modifier.homeGlassCard(hazeState, onClick = { navController.navigate(SearchDestination) }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -380,7 +361,7 @@ fun YourFavoriteArtistsSection(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = stringResource(Res.string.add_artist),
-                    color = Color.White,
+                    color = Color.White.copy(alpha = 0.8f),
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
                 )
@@ -389,6 +370,7 @@ fun YourFavoriteArtistsSection(
         items(followedArtists, key = { it.channelId }) { artist ->
             ArtistCard(
                 artist = artist,
+                hazeState = hazeState, // Pass HazeState
                 onClick = { navController.navigate(ArtistDestination(artist.channelId)) },
             )
         }
@@ -398,39 +380,33 @@ fun YourFavoriteArtistsSection(
 @Composable
 private fun ArtistCard(
     artist: ArtistEntity,
+    hazeState: HazeState, // Added HazeState
     onClick: () -> Unit,
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier =
-                Modifier
-                    .homeCard(onClick = onClick),
+            modifier = Modifier.homeGlassCard(hazeState, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             if (artist.thumbnails != null) {
                 val platformContext = LocalPlatformContext.current
-                val artModel =
-                    remember(artist.thumbnails) {
-                        ImageRequest
-                            .Builder(platformContext)
-                            .data(artist.thumbnails)
-                            .diskCachePolicy(CachePolicy.ENABLED)
-                            .diskCacheKey(artist.thumbnails)
-                            .crossfade(true)
-                            .build()
-                    }
+                val artModel = remember(artist.thumbnails) {
+                    ImageRequest.Builder(platformContext)
+                        .data(artist.thumbnails)
+                        .diskCachePolicy(CachePolicy.ENABLED)
+                        .diskCacheKey(artist.thumbnails)
+                        .crossfade(true)
+                        .build()
+                }
                 AsyncImage(
                     model = artModel,
                     contentDescription = null,
                     placeholder = rememberHolderPainter(),
                     error = rememberHolderPainter(),
                     contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier
-                            .size(CardSize - 4.dp)
-                            .clip(CircleShape),
+                    modifier = Modifier
+                        .size(CardSize - 4.dp)
+                        .clip(CircleShape),
                 )
             } else {
                 Icon(
@@ -444,7 +420,7 @@ private fun ArtistCard(
         Spacer(Modifier.height(6.dp))
         Text(
             text = artist.name,
-            color = Color.White,
+            color = Color.White.copy(alpha = 0.8f),
             fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
