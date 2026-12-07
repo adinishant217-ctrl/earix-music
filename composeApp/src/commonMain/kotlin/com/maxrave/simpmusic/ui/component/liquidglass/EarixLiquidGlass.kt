@@ -69,9 +69,11 @@ fun liquidGlassTier(): LiquidGlassTier =
  * @param blurRadius frost strength of the backdrop.
  * @param refractionHeight how far in from the edge the lens bends the backdrop. This is the
  *   visible "thickness" of the glass rim.
- * @param refractionAmount how far backdrop pixels are displaced at the rim.
- * @param magnification multiplier on [refractionAmount]: >1 pulls more of the backdrop towards the
- *   rim, which reads as the surface being slightly magnified.
+ * @param refractionAmount how far backdrop pixels are displaced at the rim. This is the single
+ *   strongest visual cue of glass: too small and the surface is indistinguishable from a tint.
+ * @param magnification 0..1 weight of the second, radial pull term inside the rim band. This is
+ *   what reads as the slab being slightly magnified rather than only bevelled; 0 keeps the bend
+ *   purely perpendicular to the edge.
  * @param dispersion 0..1 chromatic split intensity at the rim. 0 disables the seven-sample path
  *   entirely (one sample, no extra texture fetches).
  */
@@ -81,7 +83,7 @@ data class LiquidGlassStyle(
     val blurRadius: Dp = 18.dp,
     val refractionHeight: Dp = 14.dp,
     val refractionAmount: Dp = 16.dp,
-    val magnification: Float = 1f,
+    val magnification: Float = 0.35f,
     val dispersion: Float = 0.6f,
     val tint: Color = Color(0x8C160A2A),
     val tintSecondary: Color = Color(0xC20C0518),
@@ -166,7 +168,8 @@ fun Modifier.earixLiquidGlass(
                 if (tier == LiquidGlassTier.Full) {
                     earixRefraction(
                         refractionHeight = style.refractionHeight.toPx(),
-                        refractionAmount = style.refractionAmount.toPx() * style.magnification,
+                        refractionAmount = style.refractionAmount.toPx(),
+                        magnification = style.magnification.coerceIn(0f, 1f),
                         dispersion = style.dispersion,
                     )
                 }
@@ -212,6 +215,7 @@ private fun BackdropEffectScope.cornerRadii(): FloatArray {
 private fun BackdropEffectScope.earixRefraction(
     refractionHeight: Float,
     refractionAmount: Float,
+    magnification: Float,
     dispersion: Float,
 ) {
     if (!isRuntimeShaderSupported()) return
@@ -235,6 +239,7 @@ private fun BackdropEffectScope.earixRefraction(
         setFloatUniform("cornerRadii", radii)
         setFloatUniform("refractionHeight", refractionHeight)
         setFloatUniform("refractionAmount", -refractionAmount)
+        setFloatUniform("magnification", magnification)
         setFloatUniform("dispersion", dispersion.coerceIn(0f, 1f))
     }
 }
@@ -251,6 +256,7 @@ uniform float2 offset;
 uniform float4 cornerRadii;
 uniform float refractionHeight;
 uniform float refractionAmount;
+uniform float magnification;
 uniform float dispersion;
 
 float radiusAt(float2 coord, float4 radii) {
@@ -297,7 +303,7 @@ half4 main(float2 coord) {
 
     float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
-    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + 0.35 * normalize(centeredCoord));
+    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + magnification * normalize(centeredCoord));
 
     float2 refractedCoord = coord + d * grad;
     if (dispersion <= 0.001) {

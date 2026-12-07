@@ -26,6 +26,7 @@ import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ShareSavedLyricsDialog
+import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassShowcase
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
@@ -53,6 +54,12 @@ fun HomeScreen(
     val shareLyricsPermissions by sharedViewModel.shareSavedLyrics.collectAsStateWithLifecycle()
 
     var showRequestShareLyricsPermissions by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    // The isolated liquid-glass verification screen. Held here rather than in the nav graph so it
+    // adds no destination and cannot be reached by normal navigation.
+    var showLiquidGlassShowcase by rememberSaveable {
         mutableStateOf(false)
     }
 
@@ -122,7 +129,7 @@ fun HomeScreen(
                     )
                 }
                 item {
-                    AppBrandingTitle()
+                    AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
                 }
                 item {
                     EarixGreetingHero()
@@ -137,6 +144,10 @@ fun HomeScreen(
                     EndOfPage()
                 }
             }
+        }
+
+        if (showLiquidGlassShowcase) {
+            LiquidGlassShowcase(onClose = { showLiquidGlassShowcase = false })
         }
     }
 }

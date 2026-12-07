@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -98,7 +100,7 @@ private fun Modifier.homeCard(onClick: () -> Unit): Modifier =
         .clickable(onClick = onClick)
 
 @Composable
-fun AppBrandingTitle() {
+fun AppBrandingTitle(onLongPress: () -> Unit = {}) {
     // Premium Earix wordmark: "ƎΛRI" in bold display lettering with a noticeably
     // smaller, baseline-aligned trailing "x".
     Text(
@@ -125,7 +127,15 @@ fun AppBrandingTitle() {
             }
         },
         fontFamily = fontFamily(),
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier =
+            Modifier
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+                // Long-press opens the isolated liquid-glass verification screen. Deliberate and
+                // hidden: it is a diagnostic, not a product entry point, so it must not add a
+                // destination to the navigation graph.
+                .pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { onLongPress() })
+                },
     )
 }
 
