@@ -2,8 +2,6 @@ package com.maxrave.simpmusic.ui.screen.library
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,7 +61,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.common.LibraryChipType
-import com.maxrave.domain.data.entities.RecentlyType
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
@@ -101,6 +103,7 @@ fun LibraryScreen(
     onScrolling: (onTop: Boolean) -> Unit = {},
 ) {
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
 
     val monthlyRecaps by viewModel.monthlyRecaps.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlayingVideoId.collectAsStateWithLifecycle()
@@ -146,6 +149,14 @@ fun LibraryScreen(
         }
     }
 
+    // FIXED: Replaced invalid .copy() with a manually constructed PaddingValues
+    val dynamicPadding = PaddingValues(
+        start = innerPadding.calculateStartPadding(layoutDirection),
+        top = topAppBarHeight,
+        end = innerPadding.calculateEndPadding(layoutDirection),
+        bottom = innerPadding.calculateBottomPadding()
+    )
+
     Box(modifier = Modifier.fillMaxSize()) {
         Crossfade(
             modifier = Modifier.hazeSource(hazeState),
@@ -162,7 +173,7 @@ fun LibraryScreen(
                             }
                     }
                     LazyColumn(
-                        contentPadding = innerPadding.copy(top = topAppBarHeight),
+                        contentPadding = dynamicPadding,
                         state = state,
                     ) {
                         // --- 4 CATEGORY BUTTONS GRID ---
@@ -172,7 +183,7 @@ fun LibraryScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    LibraryCategoryButton("Favorite", SimpIcons.Favorite, hazeState, Modifier.weight(1f)) {
+                                    LibraryCategoryButton("Favorite", Icons.Default.Favorite, hazeState, Modifier.weight(1f)) {
                                         viewModel.setCurrentScreen(LibraryChipType.FAVORITE_PLAYLIST)
                                     }
                                     LibraryCategoryButton("Followed", SimpIcons.PeopleAlt, hazeState, Modifier.weight(1f)) {
@@ -183,7 +194,7 @@ fun LibraryScreen(
                                     LibraryCategoryButton("Most Played", SimpIcons.History, hazeState, Modifier.weight(1f)) {
                                         // Navigate to Most Played logic here
                                     }
-                                    LibraryCategoryButton("Downloaded", SimpIcons.Download, hazeState, Modifier.weight(1f)) {
+                                    LibraryCategoryButton("Downloaded", Icons.Default.Download, hazeState, Modifier.weight(1f)) {
                                         viewModel.setCurrentScreen(LibraryChipType.DOWNLOADED_PLAYLIST)
                                     }
                                 }
@@ -205,7 +216,7 @@ fun LibraryScreen(
                                             .clip(RoundedCornerShape(2.dp))
                                             .background(Color(0xFFA855F7))
                                     )
-                                    Spacer(Modifier.width(10.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Text(
                                         text = "Recently Added",
                                         color = Color.White,
@@ -222,6 +233,7 @@ fun LibraryScreen(
                                 }
                                 Spacer(Modifier.height(16.dp))
                                 
+                                // FIXED: Using standard SongEntity instead of hallucinated RecentlyType
                                 val songs = recentlyAdded.data ?: emptyList()
                                 if (songs.isNotEmpty()) {
                                     val item = songs.first()
@@ -236,26 +248,26 @@ fun LibraryScreen(
                 }
 
                 LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> {
-                    GridLibraryPlaylist(navController, innerPadding.copy(top = topAppBarHeight), youTubePlaylist, emptyText = Res.string.no_YouTube_playlists, onScrolling = onScrolling) { viewModel.getYouTubePlaylist() }
+                    GridLibraryPlaylist(navController, dynamicPadding, youTubePlaylist, emptyText = Res.string.no_YouTube_playlists, onScrolling = onScrolling) { viewModel.getYouTubePlaylist() }
                 }
                 LibraryChipType.YOUTUBE_MIX_FOR_YOU -> Unit
                 LibraryChipType.LOCAL_PLAYLIST -> {
-                    GridLibraryPlaylist(navController, innerPadding.copy(top = topAppBarHeight), yourLocalPlaylist, onScrolling = onScrolling, emptyText = Res.string.no_playlists_added, createNewPlaylist = { showAddSheet = true }) { viewModel.getLocalPlaylist() }
+                    GridLibraryPlaylist(navController, dynamicPadding, yourLocalPlaylist, onScrolling = onScrolling, emptyText = Res.string.no_playlists_added, createNewPlaylist = { showAddSheet = true }) { viewModel.getLocalPlaylist() }
                 }
                 LibraryChipType.FAVORITE_PLAYLIST -> {
-                    GridLibraryPlaylist(navController, innerPadding.copy(top = topAppBarHeight), favoritePlaylist, emptyText = Res.string.no_favorite_playlists, onScrolling = onScrolling) { viewModel.getPlaylistFavorite() }
+                    GridLibraryPlaylist(navController, dynamicPadding, favoritePlaylist, emptyText = Res.string.no_favorite_playlists, onScrolling = onScrolling) { viewModel.getPlaylistFavorite() }
                 }
                 LibraryChipType.DOWNLOADED_PLAYLIST -> {
-                    GridLibraryPlaylist(navController, innerPadding.copy(top = topAppBarHeight), downloadedPlaylist, emptyText = Res.string.no_playlists_downloaded, onScrolling = onScrolling) { viewModel.getDownloadedPlaylist() }
+                    GridLibraryPlaylist(navController, dynamicPadding, downloadedPlaylist, emptyText = Res.string.no_playlists_downloaded, onScrolling = onScrolling) { viewModel.getDownloadedPlaylist() }
                 }
                 LibraryChipType.FAVORITE_PODCAST -> {
-                    GridLibraryPlaylist(navController, innerPadding.copy(top = topAppBarHeight), favoritePodcasts, emptyText = Res.string.no_favorite_podcasts, onScrolling = onScrolling) { viewModel.getFavoritePodcasts() }
+                    GridLibraryPlaylist(navController, dynamicPadding, favoritePodcasts, emptyText = Res.string.no_favorite_podcasts, onScrolling = onScrolling) { viewModel.getFavoritePodcasts() }
                 }
                 LibraryChipType.CHART -> {
-                    GridLibraryPlaylist(navController, innerPadding.copy(top = topAppBarHeight), chartPlaylists, emptyText = Res.string.no_charts_found, onScrolling = onScrolling) { viewModel.getChartPlaylists() }
+                    GridLibraryPlaylist(navController, dynamicPadding, chartPlaylists, emptyText = Res.string.no_charts_found, onScrolling = onScrolling) { viewModel.getChartPlaylists() }
                 }
                 LibraryChipType.WRAPPED -> {
-                    LibraryWrappedTab(navController = navController, contentPadding = innerPadding.copy(top = topAppBarHeight), recaps = monthlyRecaps, onScrolling = onScrolling) { viewModel.getMonthlyRecaps() }
+                    LibraryWrappedTab(navController = navController, contentPadding = dynamicPadding, recaps = monthlyRecaps, onScrolling = onScrolling) { viewModel.getMonthlyRecaps() }
                 }
             }
         }
@@ -358,13 +370,7 @@ fun LibraryCategoryButton(
 }
 
 @Composable
-fun RecentlyAddedSongRow(item: RecentlyType, hazeState: HazeState, onClick: () -> Unit) {
-    // SAFE EXTRACTION: Handles the type mismatch by checking if it's a Song
-    val song = when (item) {
-        is RecentlyType.Song -> item.song
-        else -> return // Don't show if it's not a song (e.g., playlist)
-    }
-
+fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
@@ -403,7 +409,7 @@ fun RecentlyAddedSongRow(item: RecentlyType, hazeState: HazeState, onClick: () -
                 .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = SimpIcons.MoreVert, contentDescription = "Options", tint = Color.White)
+            Icon(imageVector = Icons.Default.MoreVert, contentDescription = "Options", tint = Color.White)
         }
     }
 }
