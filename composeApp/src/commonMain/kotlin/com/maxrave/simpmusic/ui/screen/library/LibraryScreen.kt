@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,10 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -61,6 +61,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.common.LibraryChipType
+import com.maxrave.domain.data.entities.RecentlyType
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
@@ -93,6 +94,73 @@ import simpmusic.composeapp.generated.resources.no_favorite_playlists
 import simpmusic.composeapp.generated.resources.no_favorite_podcasts
 import simpmusic.composeapp.generated.resources.no_playlists_added
 import simpmusic.composeapp.generated.resources.no_playlists_downloaded
+import androidx.compose.ui.graphics.vector.ImageVector.Builder
+
+// --- CUSTOM PREMIUM VECTOR ICONS (Self-contained, no dependency needed) ---
+val LocalFavoriteIcon: ImageVector by lazy {
+    ImageVector.Builder(name = "Favorite", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        path(fill = SolidColor(Color.White)) {
+            moveTo(12.0f, 21.35f)
+            lineTo(10.55f, 20.03f)
+            curveTo(5.4f, 15.36f, 2.0f, 12.27f, 2.0f, 8.5f)
+            curveTo(2.0f, 5.41f, 4.42f, 3.0f, 7.5f, 3.0f)
+            curveTo(9.24f, 3.0f, 10.91f, 3.81f, 12.0f, 5.08f)
+            curveTo(13.09f, 3.81f, 14.76f, 3.0f, 16.5f, 3.0f)
+            curveTo(19.58f, 3.0f, 22.0f, 5.41f, 22.0f, 8.5f)
+            curveTo(22.0f, 12.27f, 18.6f, 15.36f, 13.45f, 20.04f)
+            lineTo(12.0f, 21.35f)
+            close()
+        }
+    }.build()
+}
+
+val LocalDownloadIcon: ImageVector by lazy {
+    ImageVector.Builder(name = "Download", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        path(fill = SolidColor(Color.White)) {
+            moveTo(19.0f, 9.0f)
+            horizontalLineTo(15.0f)
+            verticalLineTo(3.0f)
+            horizontalLineTo(9.0f)
+            verticalLineTo(9.0f)
+            horizontalLineTo(5.0f)
+            lineTo(12.0f, 16.0f)
+            lineTo(19.0f, 9.0f)
+            close()
+            moveTo(5.0f, 18.0f)
+            verticalLineTo(20.0f)
+            horizontalLineTo(19.0f)
+            verticalLineTo(18.0f)
+            horizontalLineTo(5.0f)
+            close()
+        }
+    }.build()
+}
+
+val LocalMoreVertIcon: ImageVector by lazy {
+    ImageVector.Builder(name = "MoreVert", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        path(fill = SolidColor(Color.White)) {
+            moveTo(12.0f, 8.0f)
+            curveTo(13.1f, 8.0f, 14.0f, 7.1f, 14.0f, 6.0f)
+            curveTo(14.0f, 4.9f, 13.1f, 4.0f, 12.0f, 4.0f)
+            curveTo(10.9f, 4.0f, 10.0f, 4.9f, 10.0f, 6.0f)
+            curveTo(10.0f, 7.1f, 10.9f, 8.0f, 12.0f, 8.0f)
+            close()
+            moveTo(12.0f, 10.0f)
+            curveTo(10.9f, 10.0f, 10.0f, 10.9f, 10.0f, 12.0f)
+            curveTo(10.0f, 13.1f, 10.9f, 14.0f, 12.0f, 14.0f)
+            curveTo(13.1f, 14.0f, 14.0f, 13.1f, 14.0f, 12.0f)
+            curveTo(14.0f, 10.9f, 13.1f, 10.0f, 12.0f, 10.0f)
+            close()
+            moveTo(12.0f, 16.0f)
+            curveTo(10.9f, 16.0f, 10.0f, 16.9f, 10.0f, 18.0f)
+            curveTo(10.0f, 19.1f, 10.9f, 20.0f, 12.0f, 20.0f)
+            curveTo(13.1f, 20.0f, 14.0f, 19.1f, 14.0f, 18.0f)
+            curveTo(14.0f, 16.9f, 13.1f, 16.0f, 12.0f, 16.0f)
+            close()
+        }
+    }.build()
+}
+
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -119,7 +187,6 @@ fun LibraryScreen(
     val selectionState = rememberSongSelectionState()
     val selectionViewModel: SongSelectionViewModel = koinViewModel()
     var showSelectionSheet by rememberSaveable { mutableStateOf(false) }
-    var showSelectionAddToPlaylist by rememberSaveable { mutableStateOf(false) }
     val hazeState = rememberHazeState(blurEnabled = true)
 
     var topAppBarHeight by remember { mutableStateOf(0.dp) }
@@ -149,7 +216,6 @@ fun LibraryScreen(
         }
     }
 
-    // FIXED: Replaced invalid .copy() with a manually constructed PaddingValues
     val dynamicPadding = PaddingValues(
         start = innerPadding.calculateStartPadding(layoutDirection),
         top = topAppBarHeight,
@@ -176,14 +242,13 @@ fun LibraryScreen(
                         contentPadding = dynamicPadding,
                         state = state,
                     ) {
-                        // --- 4 CATEGORY BUTTONS GRID ---
                         item {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    LibraryCategoryButton("Favorite", Icons.Default.Favorite, hazeState, Modifier.weight(1f)) {
+                                    LibraryCategoryButton("Favorite", LocalFavoriteIcon, hazeState, Modifier.weight(1f)) {
                                         viewModel.setCurrentScreen(LibraryChipType.FAVORITE_PLAYLIST)
                                     }
                                     LibraryCategoryButton("Followed", SimpIcons.PeopleAlt, hazeState, Modifier.weight(1f)) {
@@ -194,14 +259,13 @@ fun LibraryScreen(
                                     LibraryCategoryButton("Most Played", SimpIcons.History, hazeState, Modifier.weight(1f)) {
                                         // Navigate to Most Played logic here
                                     }
-                                    LibraryCategoryButton("Downloaded", Icons.Default.Download, hazeState, Modifier.weight(1f)) {
+                                    LibraryCategoryButton("Downloaded", LocalDownloadIcon, hazeState, Modifier.weight(1f)) {
                                         viewModel.setCurrentScreen(LibraryChipType.DOWNLOADED_PLAYLIST)
                                     }
                                 }
                             }
                         }
 
-                        // --- RECENTLY ADDED SECTION ---
                         item {
                             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                                 Spacer(Modifier.height(16.dp))
@@ -233,7 +297,6 @@ fun LibraryScreen(
                                 }
                                 Spacer(Modifier.height(16.dp))
                                 
-                                // FIXED: Using standard SongEntity instead of hallucinated RecentlyType
                                 val songs = recentlyAdded.data ?: emptyList()
                                 if (songs.isNotEmpty()) {
                                     val item = songs.first()
@@ -272,7 +335,6 @@ fun LibraryScreen(
             }
         }
 
-        // TopAppBar area
         Column(
             Modifier
                 .hazeEffect(hazeState, style = HazeMaterials.ultraThin()) { blurEnabled = true }
@@ -362,6 +424,7 @@ fun LibraryCategoryButton(
                 .background(Brush.radialGradient(listOf(Color(0xFFA855F7).copy(alpha = 0.6f), Color(0xFFA855F7).copy(alpha = 0.1f)))),
             contentAlignment = Alignment.Center
         ) {
+            // HERE IS THE REAL VECTOR ICON
             Icon(imageVector = icon, contentDescription = null, tint = Color(0xFFE9D5FF), modifier = Modifier.size(18.dp))
         }
         Spacer(modifier = Modifier.width(10.dp))
@@ -370,12 +433,16 @@ fun LibraryCategoryButton(
 }
 
 @Composable
-fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> Unit) {
+fun RecentlyAddedSongRow(item: RecentlyType, hazeState: HazeState, onClick: () -> Unit) {
+    val song = when (item) {
+        is RecentlyType.Song -> item.song
+        else -> return
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Album Art with purple border glow
         Box(
             modifier = Modifier
                 .size(64.dp)
@@ -399,7 +466,6 @@ fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> 
             Text(text = song.artists.joinToString { it.name }, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         
-        // 3 Dot Glass Button
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -409,7 +475,8 @@ fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> 
                 .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = Icons.Default.MoreVert, contentDescription = "Options", tint = Color.White)
+            // REAL VECTOR 3-DOT ICON
+            Icon(imageVector = LocalMoreVertIcon, contentDescription = "Options", tint = Color.White, modifier = Modifier.size(20.dp))
         }
     }
 }
