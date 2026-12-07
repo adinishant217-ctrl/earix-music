@@ -71,16 +71,42 @@ import simpmusic.composeapp.generated.resources.home_your_playlists
 import simpmusic.composeapp.generated.resources.playlist_name
 
 private val EarixPurple = Color(0xFFA855F7)
-private val CardSize = 76.dp // Slightly larger to match reference
-private val CardShape = RoundedCornerShape(22.dp) // Puffier corners
+private val CardSize = 76.dp
+private val CardShape = RoundedCornerShape(22.dp)
 private val VinylIconSize = 32.dp
+
+// --- GLOWING LOGO IMPLEMENTATION ---
+@Composable
+fun AppBrandingTitle(onLongPress: () -> Unit = {}) {
+    // Purple to White Gradient Brush for the "shining" effect
+    val logoGradient = Brush.linearGradient(
+        colors = listOf(
+            Color(0xFFC084FC), // Light purple
+            Color.White,       // White shine in middle
+            Color(0xFFA855F7)  // Deep purple
+        )
+    )
+
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 30.sp, letterSpacing = 2.sp)) { append("\u018E\u039BRI") }
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp, letterSpacing = 0.sp)) { append("x") }
+        },
+        style = androidx.compose.ui.text.TextStyle(brush = logoGradient), // Applying the gradient
+        fontFamily = fontFamily(),
+        modifier = Modifier
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { onLongPress() }) }
+            // This adds the subtle glow behind the text
+            .shadow(elevation = 8.dp, shape = RoundedCornerShape(8.dp), ambientColor = EarixPurple, spotColor = EarixPurple)
+    )
+}
 
 @Composable
 private fun Modifier.homeGlassCard(hazeState: HazeState, onClick: () -> Unit): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     
-    // Spring physics for the "puffy" press effect
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
@@ -89,33 +115,18 @@ private fun Modifier.homeGlassCard(hazeState: HazeState, onClick: () -> Unit): M
     
     return this.size(CardSize)
         .scale(scale)
-        // Deep drop shadow for the floating effect
-        .shadow(
-            elevation = if (isPressed) 4.dp else 12.dp, 
-            shape = CardShape, 
-            ambientColor = Color.Black.copy(alpha = 0.8f), 
-            spotColor = Color.Black.copy(alpha = 0.8f)
-        )
+        .shadow(12.dp, CardShape, ambientColor = Color.Black.copy(alpha = 0.6f), spotColor = Color.Black.copy(alpha = 0.6f))
         .clip(CardShape)
         .hazeChild(state = hazeState)
-        // Dark gradient tint inside the card
         .background(
             Brush.verticalGradient(
-                colors = listOf(
-                    Color.Black.copy(alpha = 0.15f),
-                    Color.Black.copy(alpha = 0.4f)
-                )
+                colors = listOf(Color(0xFF1A1A24).copy(alpha = 0.5f), Color.Black.copy(alpha = 0.8f))
             )
         )
-        // Metallic Warm Rim Light (Matches the Hero Card)
         .border(
             width = 1.dp, 
             brush = Brush.linearGradient(
-                colors = listOf(
-                    Color(0xFFE5D0B2).copy(alpha = 0.6f), // Warm beige top-left
-                    Color.White.copy(alpha = 0.1f),      // Faint middle
-                    Color.Transparent
-                )
+                colors = listOf(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.05f), Color.Transparent)
             ), 
             shape = CardShape
         )
@@ -123,21 +134,9 @@ private fun Modifier.homeGlassCard(hazeState: HazeState, onClick: () -> Unit): M
 }
 
 @Composable
-fun AppBrandingTitle(onLongPress: () -> Unit = {}) {
-    Text(
-        text = buildAnnotatedString {
-            withStyle(SpanStyle(Color.White, fontWeight = FontWeight.Bold, fontSize = 28.sp, letterSpacing = 2.sp)) { append("\u018E\u039BRI") }
-            withStyle(SpanStyle(Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = 0.sp)) { append("x") }
-        },
-        fontFamily = fontFamily(),
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).pointerInput(Unit) { detectTapGestures(onLongPress = { onLongPress() }) },
-    )
-}
-
-@Composable
-private fun SectionHeader(title: String, accentColor: Color = EarixPurple, onChevronClick: () -> Unit = {}) {
+private fun SectionHeader(title: String, onChevronClick: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(4.dp).height(24.dp).clip(RoundedCornerShape(2.dp)).background(accentColor))
+        Box(Modifier.width(4.dp).height(24.dp).clip(RoundedCornerShape(2.dp)).background(EarixPurple))
         Spacer(Modifier.width(10.dp))
         Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, style = typo().titleMedium, modifier = Modifier.weight(1f))
         Icon(SimpIcons.ArrowForwardIos, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(24.dp).clickable(onClick = onChevronClick))
@@ -157,8 +156,7 @@ fun YourPlaylistsSection(navController: NavController, hazeState: HazeState, lib
         item("add_playlist") {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.homeGlassCard(hazeState, onClick = { showCreateDialog = true }), contentAlignment = Alignment.Center) {
-                    // A warm-tinted icon to match the metallic rim
-                    Icon(SimpIcons.LibraryMusic, null, tint = Color(0xFFE5D0B2), modifier = Modifier.size(VinylIconSize))
+                    Icon(SimpIcons.LibraryMusic, null, tint = Color.White, modifier = Modifier.size(VinylIconSize))
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(Res.string.add_playlist), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
@@ -205,14 +203,13 @@ private fun CreatePlaylistDialog(onDismiss: () -> Unit, onConfirm: (String) -> U
 @Composable
 fun YourFavoriteArtistsSection(navController: NavController, hazeState: HazeState, artistRepository: ArtistRepository = koinInject()) {
     val followedArtists by artistRepository.getFollowedArtists().collectAsStateWithLifecycle(initialValue = emptyList())
-    // Using the gold color from the reference image for the Artists section
-    SectionHeader(stringResource(Res.string.home_your_favorite_artists), accentColor = Color(0xFFE5D0B2), onChevronClick = { navController.navigate(LibraryDestination) })
+    SectionHeader(stringResource(Res.string.home_your_favorite_artists), onChevronClick = { navController.navigate(LibraryDestination) })
     Spacer(Modifier.height(12.dp))
     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
         item("add_artist") {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.homeGlassCard(hazeState, onClick = { navController.navigate(SearchDestination) }), contentAlignment = Alignment.Center) {
-                    Icon(SimpIcons.LibraryMusic, null, tint = Color(0xFFE5D0B2), modifier = Modifier.size(VinylIconSize))
+                    Icon(SimpIcons.LibraryMusic, null, tint = Color.White, modifier = Modifier.size(VinylIconSize))
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(Res.string.add_artist), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)

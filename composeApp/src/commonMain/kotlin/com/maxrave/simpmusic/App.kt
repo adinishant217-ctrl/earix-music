@@ -161,8 +161,10 @@ fun App(
 
     val isTranslucentBottomBar by viewModel.getTranslucentBottomBar().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val isLiquidGlassEnabled by viewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
+    
     val isLocalTrackingEnabled by viewModel.getLocalTrackingEnabled().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val showAnalyticsTab = isLocalTrackingEnabled == TRUE
+
     val isYouTubeLoggedIn by viewModel.getYouTubeLoggedIn().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val showMixForYouTab = isYouTubeLoggedIn == TRUE
 
@@ -339,23 +341,23 @@ fun App(
                             enter = fadeIn() + slideInHorizontally(),
                             exit = fadeOut(),
                         ) {
-                            // ---------------------------------------------------------
-                            // UPDATED FLOATING GLASS DOCK (Compact & Dark)
-                            // ---------------------------------------------------------
+                            // ----------------------------------------------------------------------
+                            // THE FLOATING DARK GLASS DOCK
+                            // ----------------------------------------------------------------------
                             Column(
                                 modifier = Modifier
                                     .imePadding()
                                     .fillMaxWidth()
-                                    .padding(horizontal = 32.dp, vertical = 16.dp) // Narrower width to float
-                                    .clip(RoundedCornerShape(50.dp)) // Full pill shape
+                                    .padding(horizontal = 20.dp, vertical = 16.dp) // Makes it float and narrow
+                                    .clip(RoundedCornerShape(50.dp)) // Perfect pill shape
                                     .hazeEffect(state = hazeState)
-                                    .background(Color.Black.copy(alpha = 0.35f)) // Dark glass
+                                    .background(Color.Black.copy(alpha = 0.5f)) // Dark glass tint
                                     .border(
                                         width = 1.dp,
                                         brush = Brush.linearGradient(
                                             colors = listOf(
-                                                Color(0xFFE5D0B2).copy(alpha = 0.5f), // Warm metallic rim
-                                                Color.White.copy(alpha = 0.1f),
+                                                Color.White.copy(alpha = 0.3f), // Silver rim
+                                                Color.White.copy(alpha = 0.05f),
                                                 Color.Transparent
                                             )
                                         ),
@@ -394,7 +396,7 @@ fun App(
                                 } else {
                                     AppBottomNavigationBar(
                                         navController = navController,
-                                        isTranslucentBackground = true,
+                                        isTranslucentBackground = true, // Must be true so it doesn't draw a solid box
                                         showAnalyticsTab = showAnalyticsTab,
                                         showMixForYouTab = showMixForYouTab,
                                     ) { klass -> viewModel.reloadDestination(klass) }
