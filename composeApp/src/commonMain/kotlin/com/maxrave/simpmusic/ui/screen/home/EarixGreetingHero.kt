@@ -87,9 +87,9 @@ private val EarixGreetings =
         EarixGreeting(GreetingVisual.Discovery, Color(0xFFA78BFA), Res.string.greeting_keep_discovering, Res.string.greeting_keep_discovering_support),
     )
 
-private val HeroShape = RoundedCornerShape(22.dp)
-private const val HeroCornerRadiusDp = 22
-private val HeroHeight = 132.dp
+private val HeroShape = RoundedCornerShape(26.dp)
+private const val HeroCornerRadiusDp = 26
+private val HeroHeight = 140.dp
 
 private const val GreetingRotationMillis = 7_000L
 private const val ReducedMotionRotationMillis = 10_000L
@@ -121,20 +121,22 @@ fun EarixGreetingHero(
                 .padding(horizontal = 20.dp)
                 .height(HeroHeight)
                 .shadow( 
-                    elevation = 8.dp,
+                    elevation = 12.dp,
                     shape = HeroShape,
-                    ambientColor = Color.Black.copy(alpha = 0.5f),
-                    spotColor = Color.Black.copy(alpha = 0.5f)
+                    ambientColor = Color.Black.copy(alpha = 0.6f),
+                    spotColor = Color.Black.copy(alpha = 0.6f)
                 )
                 .clip(HeroShape)
                 .hazeChild(state = hazeState)
-                .background(Color.White.copy(alpha = 0.08f))
+                // DARK GLASS TINT (Like the reference image)
+                .background(Color.Black.copy(alpha = 0.25f))
                 .border(
                     width = 1.dp,
+                    // Metallic rim light (Gold/Beige/Grey mix)
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.9f),
-                            Color.White.copy(alpha = 0.2f),
+                            Color(0xFFE5D0B2), // Warm beige
+                            Color(0xFF5A525E), // Dark grey
                             Color.Transparent
                         )
                     ),
@@ -147,7 +149,7 @@ fun EarixGreetingHero(
                 Modifier
                     .align(Alignment.CenterStart)
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
             transitionSpec = {
                 if (reducedMotion) {
                     fadeIn(tween(220)) togetherWith fadeOut(tween(180))
@@ -164,14 +166,9 @@ fun EarixGreetingHero(
                 Text(
                     text = stringResource(item.title),
                     style = typo().titleLarge.copy(
-                        fontSize = 22.sp,
-                        lineHeight = 27.sp,
-                        letterSpacing = (-0.1).sp,
-                        shadow = Shadow(
-                            color = Color.Black.copy(alpha = 0.4f),
-                            offset = Offset(0f, 2f),
-                            blurRadius = 6f
-                        )
+                        fontSize = 24.sp,
+                        lineHeight = 30.sp,
+                        letterSpacing = (-0.2).sp,
                     ),
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -182,15 +179,10 @@ fun EarixGreetingHero(
                 Text(
                     text = stringResource(item.support),
                     style = typo().bodyMedium.copy(
-                        fontSize = 11.5f.sp, 
-                        lineHeight = 15.sp,
-                        shadow = Shadow(
-                            color = Color.Black.copy(alpha = 0.3f),
-                            offset = Offset(0f, 1f),
-                            blurRadius = 4f
-                        )
+                        fontSize = 12.sp, 
+                        lineHeight = 16.sp,
                     ),
-                    color = Color(0xFFE2D9F3),
+                    color = Color(0xFFE0E0E0),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -202,9 +194,12 @@ fun EarixGreetingHero(
             drawRoundRect(
                 brush =
                     Brush.linearGradient(
-                        0f to Color.White.copy(alpha = 0.9f),
-                        0.35f to Color.White.copy(alpha = 0.2f),
-                        1f to Color.Transparent,
+                        colorStops =
+                            arrayOf(
+                                0f to Color(0xFFE5D0B2).copy(alpha = 0.8f), // Top-left metallic shine
+                                0.35f to Color.White.copy(alpha = 0.1f),
+                                1f to Color.Transparent,
+                            ),
                         start = Offset.Zero,
                         end = Offset(size.width, size.height),
                     ),

@@ -3,7 +3,6 @@ package com.maxrave.simpmusic.ui.screen.home
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,25 +71,54 @@ import simpmusic.composeapp.generated.resources.home_your_playlists
 import simpmusic.composeapp.generated.resources.playlist_name
 
 private val EarixPurple = Color(0xFFA855F7)
-private val CardSize = 72.dp
-private val CardShape = RoundedCornerShape(16.dp)
+private val CardSize = 76.dp // Slightly larger to match reference
+private val CardShape = RoundedCornerShape(22.dp) // Puffier corners
 private val VinylIconSize = 32.dp
 
 @Composable
 private fun Modifier.homeGlassCard(hazeState: HazeState, onClick: () -> Unit): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    
+    // Spring physics for the "puffy" press effect
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "cardPress"
     )
-    return this.size(CardSize).scale(scale)
-        .shadow(if (isPressed) 2.dp else 6.dp, CardShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+    
+    return this.size(CardSize)
+        .scale(scale)
+        // Deep drop shadow for the floating effect
+        .shadow(
+            elevation = if (isPressed) 4.dp else 12.dp, 
+            shape = CardShape, 
+            ambientColor = Color.Black.copy(alpha = 0.8f), 
+            spotColor = Color.Black.copy(alpha = 0.8f)
+        )
         .clip(CardShape)
         .hazeChild(state = hazeState)
-        .background(Color.White.copy(alpha = 0.08f))
-        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.1f), Color.Transparent)), CardShape)
+        // Dark gradient tint inside the card
+        .background(
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.Black.copy(alpha = 0.15f),
+                    Color.Black.copy(alpha = 0.4f)
+                )
+            )
+        )
+        // Metallic Warm Rim Light (Matches the Hero Card)
+        .border(
+            width = 1.dp, 
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color(0xFFE5D0B2).copy(alpha = 0.6f), // Warm beige top-left
+                    Color.White.copy(alpha = 0.1f),      // Faint middle
+                    Color.Transparent
+                )
+            ), 
+            shape = CardShape
+        )
         .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
 }
 
@@ -107,9 +135,9 @@ fun AppBrandingTitle(onLongPress: () -> Unit = {}) {
 }
 
 @Composable
-private fun SectionHeader(title: String, onChevronClick: () -> Unit = {}) {
+private fun SectionHeader(title: String, accentColor: Color = EarixPurple, onChevronClick: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(4.dp).height(24.dp).clip(RoundedCornerShape(2.dp)).background(EarixPurple))
+        Box(Modifier.width(4.dp).height(24.dp).clip(RoundedCornerShape(2.dp)).background(accentColor))
         Spacer(Modifier.width(10.dp))
         Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, style = typo().titleMedium, modifier = Modifier.weight(1f))
         Icon(SimpIcons.ArrowForwardIos, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(24.dp).clickable(onClick = onChevronClick))
@@ -129,9 +157,10 @@ fun YourPlaylistsSection(navController: NavController, hazeState: HazeState, lib
         item("add_playlist") {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.homeGlassCard(hazeState, onClick = { showCreateDialog = true }), contentAlignment = Alignment.Center) {
-                    Icon(SimpIcons.LibraryMusic, null, tint = Color.White, modifier = Modifier.size(VinylIconSize))
+                    // A warm-tinted icon to match the metallic rim
+                    Icon(SimpIcons.LibraryMusic, null, tint = Color(0xFFE5D0B2), modifier = Modifier.size(VinylIconSize))
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(stringResource(Res.string.add_playlist), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
         }
@@ -151,12 +180,12 @@ private fun PlaylistCard(playlist: LocalPlaylistEntity, hazeState: HazeState, on
             if (playlist.thumbnail != null) {
                 val platformContext = LocalPlatformContext.current
                 val artModel = remember(playlist.thumbnail) { ImageRequest.Builder(platformContext).data(playlist.thumbnail).diskCachePolicy(CachePolicy.ENABLED).diskCacheKey(playlist.thumbnail).crossfade(true).build() }
-                AsyncImage(artModel, null, placeholder = rememberHolderPainter(), error = rememberHolderPainter(), contentScale = ContentScale.Crop, modifier = Modifier.size(CardSize - 4.dp).clip(RoundedCornerShape(14.dp)))
+                AsyncImage(artModel, null, placeholder = rememberHolderPainter(), error = rememberHolderPainter(), contentScale = ContentScale.Crop, modifier = Modifier.size(CardSize - 6.dp).clip(RoundedCornerShape(16.dp)))
             } else {
                 Icon(SimpIcons.LibraryMusic, null, tint = Color.White, modifier = Modifier.size(VinylIconSize))
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(playlist.title, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(CardSize))
     }
 }
@@ -176,15 +205,16 @@ private fun CreatePlaylistDialog(onDismiss: () -> Unit, onConfirm: (String) -> U
 @Composable
 fun YourFavoriteArtistsSection(navController: NavController, hazeState: HazeState, artistRepository: ArtistRepository = koinInject()) {
     val followedArtists by artistRepository.getFollowedArtists().collectAsStateWithLifecycle(initialValue = emptyList())
-    SectionHeader(stringResource(Res.string.home_your_favorite_artists), onChevronClick = { navController.navigate(LibraryDestination) })
+    // Using the gold color from the reference image for the Artists section
+    SectionHeader(stringResource(Res.string.home_your_favorite_artists), accentColor = Color(0xFFE5D0B2), onChevronClick = { navController.navigate(LibraryDestination) })
     Spacer(Modifier.height(12.dp))
     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
         item("add_artist") {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.homeGlassCard(hazeState, onClick = { navController.navigate(SearchDestination) }), contentAlignment = Alignment.Center) {
-                    Icon(SimpIcons.LibraryMusic, null, tint = Color.White, modifier = Modifier.size(VinylIconSize))
+                    Icon(SimpIcons.LibraryMusic, null, tint = Color(0xFFE5D0B2), modifier = Modifier.size(VinylIconSize))
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(stringResource(Res.string.add_artist), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
             }
         }
@@ -201,12 +231,12 @@ private fun ArtistCard(artist: ArtistEntity, hazeState: HazeState, onClick: () -
             if (artist.thumbnails != null) {
                 val platformContext = LocalPlatformContext.current
                 val artModel = remember(artist.thumbnails) { ImageRequest.Builder(platformContext).data(artist.thumbnails).diskCachePolicy(CachePolicy.ENABLED).diskCacheKey(artist.thumbnails).crossfade(true).build() }
-                AsyncImage(artModel, null, placeholder = rememberHolderPainter(), error = rememberHolderPainter(), contentScale = ContentScale.Crop, modifier = Modifier.size(CardSize - 4.dp).clip(CircleShape))
+                AsyncImage(artModel, null, placeholder = rememberHolderPainter(), error = rememberHolderPainter(), contentScale = ContentScale.Crop, modifier = Modifier.size(CardSize - 6.dp).clip(CircleShape))
             } else {
                 Icon(SimpIcons.LibraryMusic, null, tint = Color.White, modifier = Modifier.size(VinylIconSize))
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(artist.name, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(CardSize))
     }
 }

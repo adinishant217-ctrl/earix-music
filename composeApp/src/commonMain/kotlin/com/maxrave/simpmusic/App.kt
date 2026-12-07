@@ -9,7 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border // ADDED FOR GLASS
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush // ADDED FOR GLASS
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -161,11 +161,8 @@ fun App(
 
     val isTranslucentBottomBar by viewModel.getTranslucentBottomBar().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val isLiquidGlassEnabled by viewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
-    // Analytics only makes sense with local tracking on, so its tab follows that setting.
     val isLocalTrackingEnabled by viewModel.getLocalTrackingEnabled().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val showAnalyticsTab = isLocalTrackingEnabled == TRUE
-    // Mix for you comes from the signed-in YouTube account, so its tab follows the session — the
-    // same condition that used to hide the chip inside Library.
     val isYouTubeLoggedIn by viewModel.getYouTubeLoggedIn().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val showMixForYouTab = isYouTubeLoggedIn == TRUE
 
@@ -343,25 +340,26 @@ fun App(
                             exit = fadeOut(),
                         ) {
                             // ---------------------------------------------------------
-                            // THIS IS THE NEW FLOATING GLASS DOCK
+                            // UPDATED FLOATING GLASS DOCK (Compact & Dark)
                             // ---------------------------------------------------------
                             Column(
                                 modifier = Modifier
                                     .imePadding()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                                    .clip(RoundedCornerShape(32.dp))
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 32.dp, vertical = 16.dp) // Narrower width to float
+                                    .clip(RoundedCornerShape(50.dp)) // Full pill shape
                                     .hazeEffect(state = hazeState)
-                                    .background(Color.White.copy(alpha = 0.05f))
+                                    .background(Color.Black.copy(alpha = 0.35f)) // Dark glass
                                     .border(
                                         width = 1.dp,
                                         brush = Brush.linearGradient(
                                             colors = listOf(
-                                                Color.White.copy(alpha = 0.8f),
+                                                Color(0xFFE5D0B2).copy(alpha = 0.5f), // Warm metallic rim
                                                 Color.White.copy(alpha = 0.1f),
                                                 Color.Transparent
                                             )
                                         ),
-                                        shape = RoundedCornerShape(32.dp)
+                                        shape = RoundedCornerShape(50.dp)
                                     )
                             ) {
                                 AnimatedVisibility(
@@ -396,13 +394,12 @@ fun App(
                                 } else {
                                     AppBottomNavigationBar(
                                         navController = navController,
-                                        isTranslucentBackground = true, // FORCED TRANSPARENT FOR GLASS DOCK
+                                        isTranslucentBackground = true,
                                         showAnalyticsTab = showAnalyticsTab,
                                         showMixForYouTab = showMixForYouTab,
                                     ) { klass -> viewModel.reloadDestination(klass) }
                                 }
                             }
-                            // ---------------------------------------------------------
                         }
                     }
                 },
