@@ -35,16 +35,13 @@ import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.earix_background
 
-@OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onScrolling: (onTop: Boolean) -> Unit = {},
@@ -67,9 +64,7 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
-    val hazeState = rememberHazeState(blurEnabled = true)
-    
-    // 1. Initialize the Backdrop
+    // Initialize Backdrop
     val backdrop = rememberLayerBackdrop()
 
     LaunchedEffect(scrollState) {
@@ -114,7 +109,7 @@ fun HomeScreen(
     }
 
     Box {
-        // 2. Attach the layerBackdrop to the main container so it captures the background
+        // Attach the layerBackdrop to the main container
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -127,37 +122,34 @@ fun HomeScreen(
                 contentScale = ContentScale.Crop,
                 alpha = 0.6f,
             )
-            Box(
-                modifier = Modifier.hazeSource(hazeState),
+            
+            // HAZE REMOVED HERE
+            LazyColumn(
+                state = scrollState,
+                verticalArrangement = Arrangement.spacedBy(32.dp),
             ) {
-                LazyColumn(
-                    state = scrollState,
-                    verticalArrangement = Arrangement.spacedBy(32.dp),
-                ) {
-                    item {
-                        Spacer(
-                            Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(top = 16.dp),
-                        )
-                    }
-                    item {
-                        AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
-                    }
-                    item {
-                        // 3. Pass the backdrop to the Hero Card
-                        EarixGreetingHero(backdrop = backdrop)
-                    }
-                    item {
-                        YourPlaylistsSection(navController = navController)
-                    }
-                    item {
-                        YourFavoriteArtistsSection(navController = navController)
-                    }
-                    item {
-                        EndOfPage()
-                    }
+                item {
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(top = 16.dp),
+                    )
+                }
+                item {
+                    AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
+                }
+                item {
+                    EarixGreetingHero(backdrop = backdrop)
+                }
+                item {
+                    YourPlaylistsSection(navController = navController)
+                }
+                item {
+                    YourFavoriteArtistsSection(navController = navController)
+                }
+                item {
+                    EndOfPage()
                 }
             }
         }
