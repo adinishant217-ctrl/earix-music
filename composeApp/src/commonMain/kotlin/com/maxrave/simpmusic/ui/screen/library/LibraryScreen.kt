@@ -60,6 +60,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.common.LibraryChipType
+import com.maxrave.domain.data.entities.RecentlyType
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
@@ -246,12 +247,14 @@ fun LibraryScreen(
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))
                                 
-                                // FIXED: Use SongEntity directly, no RecentlyType wrapper
-                                val songs = recentlyAdded.data ?: emptyList()
-                                if (songs.isNotEmpty()) {
-                                    val item = songs.first() 
-                                    RecentlyAddedSongRow(item, hazeState) { 
-                                        // Handle play song
+                                // FIXED: Extracting the SongEntity from RecentlyType
+                                val songs = recentlyAdded.data
+                                if (!songs.isNullOrEmpty()) {
+                                    val item = songs.first()
+                                    if (item is RecentlyType.Song) {
+                                        RecentlyAddedSongRow(item.song, hazeState) { 
+                                            // Handle play song
+                                        }
                                     }
                                 }
                             }
@@ -407,7 +410,7 @@ fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> 
         Column(modifier = Modifier.weight(1f)) {
             Text(text = song.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = song.artists.joinToString { it.name }, color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = song.artistName?.joinToString(", ") ?: "", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         
         Box(

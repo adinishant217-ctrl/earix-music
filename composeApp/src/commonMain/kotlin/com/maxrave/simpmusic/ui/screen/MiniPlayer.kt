@@ -40,6 +40,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import com.maxrave.simpmusic.viewModel.UIEvent
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
 import org.jetbrains.compose.resources.painterResource
@@ -60,13 +61,21 @@ fun MiniPlayer(
     sharedViewModel: SharedViewModel = koinInject()
 ) {
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
+    val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
+    val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
     
     val mediaItem = nowPlayingData?.mediaItem
-    if (mediaItem == null || mediaItem.id == "EMPTY") return
+    val songEntity = nowPlayingData?.songEntity
+    
+    if (mediaItem == null || songEntity == null) return
 
-    val isPlaying = nowPlayingData?.isPlaying == true
-    val currentPosition = nowPlayingData?.currentPosition ?: 0L
-    val duration = nowPlayingData?.duration ?: 0L
+    val isPlaying = controllerState.isPlaying
+    val currentPosition = timeline.current
+    val duration = timeline.total
+    
+    val title = songEntity.title
+    val artist = songEntity.artistName?.joinToString(", ") ?: "Unknown Artist"
+    val thumbnail = songEntity.thumbnail
 
     val hazeState = remember { HazeState() }
 
@@ -99,7 +108,7 @@ fun MiniPlayer(
             // --- TOP ROW ---
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedContent(
-                    targetState = mediaItem.thumbnailUrl,
+                    targetState = thumbnail,
                     transitionSpec = {
                         (fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))) togetherWith
                                 fadeOut(tween(300))
@@ -119,7 +128,7 @@ fun MiniPlayer(
                 Spacer(modifier = Modifier.width(12.dp))
 
                 AnimatedContent(
-                    targetState = mediaItem.title,
+                    targetState = title,
                     transitionSpec = {
                         (fadeIn(tween(250)) + slideInVertically(initialOffsetY = { it / 2 }, animationSpec = tween(250))) togetherWith
                                 (fadeOut(tween(250)) + slideOutVertically(targetOffsetY = { -it / 2 }, animationSpec = tween(250)))
@@ -136,7 +145,7 @@ fun MiniPlayer(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = mediaItem.artists?.joinToString { it.name } ?: "Unknown Artist",
+                            text = artist,
                             color = Color.White.copy(alpha = 0.6f),
                             fontSize = 12.sp,
                             maxLines = 1,
@@ -170,7 +179,7 @@ fun MiniPlayer(
                 Spacer(modifier = Modifier.width(8.dp))
                 Slider(
                     value = progress,
-                    onValueChange = { sharedViewModel.seekTo((it * duration).toLong()) },
+                    onValueChange = { sharedViewModel.onUIEvent(UIEvent.UpdateProgress((it * duration).toFloat())) },
                     modifier = Modifier.weight(1f).height(16.dp),
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
@@ -191,7 +200,7 @@ fun MiniPlayer(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playPrevious() },
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.onUIEvent(UIEvent.Previous) },
                     contentAlignment = Alignment.Center
                 ) {
                     Image(painter = painterResource(Res.drawable.ic_prev), contentDescription = "Previous", modifier = Modifier.size(24.dp))
@@ -203,7 +212,7 @@ fun MiniPlayer(
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.1f))
                         .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                        .clickable { sharedViewModel.togglePlayPause() },
+                        .clickable { sharedViewModel.onUIEvent(UIEvent.PlayPause) },
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -214,7 +223,7 @@ fun MiniPlayer(
                 }
 
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.playNext() },
+                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.onUIEvent(UIEvent.Next) },
                     contentAlignment = Alignment.Center
                 ) {
                     Image(painter = painterResource(Res.drawable.ic_next), contentDescription = "Next", modifier = Modifier.size(24.dp))
