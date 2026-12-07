@@ -340,65 +340,50 @@ fun App(
                             exit = fadeOut(),
                         ) {
                             // ---------------------------------------------------------
-                            // FLOATING GLASS DOCK
+                            // THE FLOATING DOCK (Reduced padding for smaller size)
                             // ---------------------------------------------------------
-                            Box(
+                            Column(
                                 modifier = Modifier
+                                    .imePadding()
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 16.dp) // Floats with padding
-                                    .clip(RoundedCornerShape(50.dp)) // Full pill shape
-                                    .hazeEffect(state = hazeState)
-                                    .background(Color(0xFF141118).copy(alpha = 0.6f)) // Dark glass
-                                    .border(
-                                        width = 1.dp,
-                                        brush = Brush.linearGradient(
-                                            colors = listOf(
-                                                Color.White.copy(alpha = 0.25f),
-                                                Color.White.copy(alpha = 0.05f),
-                                                Color.Transparent
-                                            )
-                                        ),
-                                        shape = RoundedCornerShape(50.dp)
-                                    )
+                                    .padding(horizontal = 36.dp, vertical = 8.dp) // <--- CHANGED HERE
                             ) {
-                                Column(modifier = Modifier.imePadding()) {
-                                    AnimatedVisibility(
-                                        isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
-                                        enter = fadeIn() + slideInHorizontally(),
-                                        exit = fadeOut(),
-                                    ) {
-                                        MiniPlayer(
-                                            Modifier
-                                                .height(56.dp)
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 12.dp)
-                                                .padding(top = 8.dp),
-                                            backdrop = backdrop,
-                                            onClick = { isShowNowPlaylistScreen = true },
-                                            onClose = {
-                                                viewModel.stopPlayer()
-                                                viewModel.isServiceRunning = false
-                                            },
-                                        )
-                                    }
-                                    if (isLiquidGlassEnabled == TRUE) {
-                                        LiquidGlassAppBottomNavigationBar(
-                                            navController = navController,
-                                            backdrop = backdrop,
-                                            viewModel = viewModel,
-                                            onOpenNowPlaying = { isShowNowPlaylistScreen = true },
-                                            isScrolledToTop = isScrolledToTop,
-                                            showAnalyticsTab = showAnalyticsTab,
-                                            showMixForYouTab = showMixForYouTab,
-                                        ) { klass -> viewModel.reloadDestination(klass) }
-                                    } else {
-                                        AppBottomNavigationBar(
-                                            navController = navController,
-                                            isTranslucentBackground = true,
-                                            showAnalyticsTab = showAnalyticsTab,
-                                            showMixForYouTab = showMixForYouTab,
-                                        ) { klass -> viewModel.reloadDestination(klass) }
-                                    }
+                                AnimatedVisibility(
+                                    isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
+                                    enter = fadeIn() + slideInHorizontally(),
+                                    exit = fadeOut(),
+                                ) {
+                                    MiniPlayer(
+                                        Modifier
+                                            .height(56.dp)
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp)
+                                            .padding(top = 8.dp),
+                                        backdrop = backdrop,
+                                        onClick = { isShowNowPlaylistScreen = true },
+                                        onClose = {
+                                            viewModel.stopPlayer()
+                                            viewModel.isServiceRunning = false
+                                        },
+                                    )
+                                }
+                                if (isLiquidGlassEnabled == TRUE) {
+                                    LiquidGlassAppBottomNavigationBar(
+                                        navController = navController,
+                                        backdrop = backdrop,
+                                        viewModel = viewModel,
+                                        onOpenNowPlaying = { isShowNowPlaylistScreen = true },
+                                        isScrolledToTop = isScrolledToTop,
+                                        showAnalyticsTab = showAnalyticsTab,
+                                        showMixForYouTab = showMixForYouTab,
+                                    ) { klass -> viewModel.reloadDestination(klass) }
+                                } else {
+                                    AppBottomNavigationBar(
+                                        navController = navController,
+                                        isTranslucentBackground = true,
+                                        showAnalyticsTab = showAnalyticsTab,
+                                        showMixForYouTab = showMixForYouTab,
+                                    ) { klass -> viewModel.reloadDestination(klass) }
                                 }
                             }
                         }
