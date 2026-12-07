@@ -14,7 +14,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,14 +47,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.highlight.HighlightStyle
-import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberReducedMotionEnabled
-import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassStyle
-import com.maxrave.simpmusic.ui.component.liquidglass.earixLiquidGlass
 import com.maxrave.simpmusic.ui.theme.typo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -187,47 +184,21 @@ private val EarixGreetings =
         ),
     )
 
-private val HeroShape = RoundedCornerShape(26.dp)
-private val HeroHeight = 168.dp
+private val HeroShape = RoundedCornerShape(22.dp)
+private const val HeroCornerRadiusDp = 22
+private val HeroHeight = 132.dp
 
-/**
- * The hero's glass recipe.
- *
- * Deliberately nothing like the default: a light tint (17–32% instead of 55–76%), a thick lens rim
- * (26 dp of "glass" bending the backdrop by 22 dp) and full chromatic dispersion. The point of this
- * surface is to be unmistakably glass, so the refraction has to be strong enough to read at a
- * glance — a subtle version is indistinguishable from the flat card it replaced.
- */
-private val HeroGlassStyle =
-    LiquidGlassStyle.Earix.copy(
-        shape = HeroShape,
-        blurRadius = 14.dp,
-        refractionHeight = 26.dp,
-        refractionAmount = 22.dp,
-        magnification = 0.55f,
-        dispersion = 1f,
-        tint = Color(0x2B140A2A),
-        tintSecondary = Color(0x520C0518),
-        saturation = 1.6f,
-        brightness = 0.04f,
-        highlight =
-            Highlight(
-                width = 1.5.dp,
-                blurRadius = 2.dp,
-                alpha = 1f,
-                style =
-                    HighlightStyle.Default(
-                        color = Color.White.copy(alpha = 0.92f),
-                        angle = 55f,
-                        falloff = 1.1f,
-                    ),
-            ),
-        innerShadow =
-            InnerShadow(
-                radius = 18.dp,
-                color = Color(0xFF05010C).copy(alpha = 0.22f),
-            ),
-    )
+// The lens rim: how far in from the edge the glass bends (height) and how far it displaces the
+// backdrop (amount). The stars in the source scene are what makes the bend readable.
+private val HeroLensHeight = 20.dp
+private val HeroLensAmount = 18.dp
+
+// Frost, kept light so the stars stay points rather than blobs.
+private val HeroBlur = 8.dp
+
+// The whole surface tint: 6% white. Under 10% by design, so the backdrop — stars included — shows
+// through instead of being painted over by a purple wash.
+private val HeroTint = Color(0x0FFFFFFF)
 private const val GreetingRotationMillis = 7_000L
 private const val ReducedMotionRotationMillis = 10_000L
 
@@ -313,35 +284,40 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
             }
         }
 
-        // The glass: real backdrop sampling with blur, lens refraction, chromatic dispersion at
-        // the rim and a specular edge (see EarixLiquidGlass).
+        // The glass: samples the recorded backdrop directly, frosts it lightly, then bends it with
+        // a lens at the rim. No highlight/shadow from the library — the rim is drawn as a gradient
+        // stroke below instead of a solid white border.
         Box(
             modifier =
                 Modifier
                     .matchParentSize()
-                    .earixLiquidGlass(backdrop, HeroGlassStyle),
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { HeroShape },
+                        effects = {
+                            blur(HeroBlur.toPx())
+                            lens(
+                                refractionHeight = HeroLensHeight.toPx(),
+                                refractionAmount = HeroLensAmount.toPx(),
+                                // Adds the radial pull term, so the rim magnifies as well as bends.
+                                depthEffect = true,
+                                chromaticAberration = true,
+                            )
+                        },
+                        highlight = null,
+                        shadow = null,
+                        onDrawSurface = {
+                            drawRect(HeroTint)
+                        },
+                    ),
         ) {
-            // Soft top reflection: a single pale wash fading out, the way light sits on glass.
-            Box(
-                modifier =
-                    Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color(0x1FFFFFFF),
-                                0.45f to Color(0x08FFFFFF),
-                                1f to Color.Transparent,
-                            ),
-                        ),
-            )
-
             AnimatedContent(
                 targetState = index,
                 modifier =
                     Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
                 transitionSpec = {
                     if (reducedMotion) {
                         // Reduced motion: swap by fading only. No travel, no overshoot.
@@ -365,8 +341,8 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
                         text = stringResource(item.title),
                         style =
                             typo().titleLarge.copy(
-                                fontSize = 26.sp,
-                                lineHeight = 32.sp,
+                                fontSize = 22.sp,
+                                lineHeight = 27.sp,
                                 letterSpacing = (-0.1).sp,
                             ),
                         fontWeight = FontWeight.Bold,
@@ -374,15 +350,38 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         text = stringResource(item.support),
-                        style = typo().bodyMedium.copy(fontSize = 12.5f.sp, lineHeight = 18.sp),
+                        style = typo().bodyMedium.copy(fontSize = 11.5f.sp, lineHeight = 15.sp),
                         color = Color(0xFFD3C6E8),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+
+            // Specular rim: a 1 dp stroke that is bright at the top-left and gone by the
+            // bottom-right, so the edge reads as a light reflection rather than a drawn border.
+            Canvas(Modifier.matchParentSize()) {
+                val inset = 0.5.dp.toPx()
+                drawRoundRect(
+                    brush =
+                        Brush.linearGradient(
+                            colorStops =
+                                arrayOf(
+                                    0f to Color.White.copy(alpha = 0.85f),
+                                    0.35f to Color.White.copy(alpha = 0.18f),
+                                    1f to Color.Transparent,
+                                ),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height),
+                        ),
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                    cornerRadius = CornerRadius(HeroCornerRadiusDp.dp.toPx() - inset),
+                    style = Stroke(width = 1.dp.toPx()),
+                )
             }
         }
     }
