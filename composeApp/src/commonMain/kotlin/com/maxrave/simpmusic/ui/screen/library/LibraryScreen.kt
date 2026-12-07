@@ -2,10 +2,8 @@ package com.maxrave.simpmusic.ui.screen.library
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,33 +20,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -58,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -73,18 +58,15 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.common.LibraryChipType
+import com.maxrave.domain.data.entities.RecentlyType
 import com.maxrave.domain.data.entities.SongEntity
-import com.maxrave.domain.utils.LocalResource
 import com.maxrave.logger.Logger
-import com.maxrave.simpmusic.extension.copy
 import com.maxrave.simpmusic.extension.isScrollingUp
-import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.GridLibraryPlaylist
-import com.maxrave.simpmusic.ui.component.RippleIconButton
-import com.maxrave.simpmusic.ui.component.selection.SelectedSongsBottomSheet
 import com.maxrave.simpmusic.ui.component.selection.SongSelectionTopAppBar
 import com.maxrave.simpmusic.ui.component.selection.rememberSongSelectionState
+import com.maxrave.simpmusic.ui.icon.ArrowForwardIos
 import com.maxrave.simpmusic.ui.icon.History
 import com.maxrave.simpmusic.ui.icon.PeopleAlt
 import com.maxrave.simpmusic.ui.icon.SimpIcons
@@ -99,14 +81,9 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.chrisbanes.haze.rememberHazeState
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.create
 import simpmusic.composeapp.generated.resources.library
 import simpmusic.composeapp.generated.resources.no_YouTube_playlists
 import simpmusic.composeapp.generated.resources.no_charts_found
@@ -114,8 +91,6 @@ import simpmusic.composeapp.generated.resources.no_favorite_playlists
 import simpmusic.composeapp.generated.resources.no_favorite_podcasts
 import simpmusic.composeapp.generated.resources.no_playlists_added
 import simpmusic.composeapp.generated.resources.no_playlists_downloaded
-import simpmusic.composeapp.generated.resources.playlist_name
-import simpmusic.composeapp.generated.resources.playlist_name_cannot_be_empty
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -127,8 +102,6 @@ fun LibraryScreen(
 ) {
     val density = LocalDensity.current
 
-    val loggedIn by viewModel.youtubeLoggedIn.collectAsStateWithLifecycle(initialValue = false)
-    val localTrackingEnabled by viewModel.localTrackingEnabled.collectAsStateWithLifecycle(initialValue = false)
     val monthlyRecaps by viewModel.monthlyRecaps.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlayingVideoId.collectAsStateWithLifecycle()
     val youTubePlaylist by viewModel.youTubePlaylist.collectAsStateWithLifecycle()
@@ -144,7 +117,6 @@ fun LibraryScreen(
     val selectionViewModel: SongSelectionViewModel = koinViewModel()
     var showSelectionSheet by rememberSaveable { mutableStateOf(false) }
     var showSelectionAddToPlaylist by rememberSaveable { mutableStateOf(false) }
-    val accountThumbnail by viewModel.accountThumbnail.collectAsStateWithLifecycle()
     val hazeState = rememberHazeState(blurEnabled = true)
 
     var topAppBarHeight by remember { mutableStateOf(0.dp) }
@@ -193,7 +165,7 @@ fun LibraryScreen(
                         contentPadding = innerPadding.copy(top = topAppBarHeight),
                         state = state,
                     ) {
-                        // --- NEW CATEGORY GRID ---
+                        // --- 4 CATEGORY BUTTONS GRID ---
                         item {
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -209,7 +181,7 @@ fun LibraryScreen(
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     LibraryCategoryButton("Most Played", SimpIcons.History, hazeState, Modifier.weight(1f)) {
-                                        // Navigate to Most Played
+                                        // Navigate to Most Played logic here
                                     }
                                     LibraryCategoryButton("Downloaded", SimpIcons.Download, hazeState, Modifier.weight(1f)) {
                                         viewModel.setCurrentScreen(LibraryChipType.DOWNLOADED_PLAYLIST)
@@ -218,16 +190,14 @@ fun LibraryScreen(
                             }
                         }
 
-                        if (!listCanvasSong.data.isNullOrEmpty()) {
-                            item { /* CanvasSong logic */ }
-                        }
-
-                        // --- NEW RECENTLY ADDED SECTION ---
+                        // --- RECENTLY ADDED SECTION ---
                         item {
                             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                                 Spacer(Modifier.height(16.dp))
-                                // Section Header with purple bar
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
                                     Box(
                                         Modifier
                                             .width(4.dp)
@@ -240,16 +210,22 @@ fun LibraryScreen(
                                         text = "Recently Added",
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 20.sp
+                                        fontSize = 20.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = SimpIcons.ArrowForwardIos,
+                                        contentDescription = null,
+                                        tint = Color.White.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(20.dp).clickable { navController.navigate(RecentlySongsDestination) }
                                     )
                                 }
                                 Spacer(Modifier.height(16.dp))
                                 
-                                // Song Item
                                 val songs = recentlyAdded.data ?: emptyList()
                                 if (songs.isNotEmpty()) {
-                                    val song = songs.first() // Just taking the first one as per reference
-                                    RecentlyAddedSongRow(song, hazeState, onClick = {
+                                    val item = songs.first()
+                                    RecentlyAddedSongRow(item, hazeState, onClick = {
                                         // Handle play song
                                     })
                                 }
@@ -312,14 +288,12 @@ fun LibraryScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 actions = {
-                    // Circular Glass Buttons for History and People
                     GlassIconButton(hazeState, SimpIcons.History) { navController.navigate(RecentlySongsDestination) }
                     Spacer(modifier = Modifier.width(8.dp))
                     GlassIconButton(hazeState, SimpIcons.PeopleAlt) { navController.navigate(ListenTogetherDestination) }
                     Spacer(modifier = Modifier.width(16.dp))
                 },
             )
-            // Selection bar logic remains here
             AnimatedVisibility(visible = selectionState.isActive) {
                 SongSelectionTopAppBar(
                     state = selectionState,
@@ -332,14 +306,7 @@ fun LibraryScreen(
             }
         }
     }
-
-    // Bottom sheets logic
-    if (showAddSheet) {
-        // ... (Keep your existing ModalBottomSheet code for creating playlist)
-    }
 }
-
-// --- NEW COMPONENTS ---
 
 @Composable
 fun GlassIconButton(hazeState: HazeState, icon: ImageVector, onClick: () -> Unit) {
@@ -391,7 +358,13 @@ fun LibraryCategoryButton(
 }
 
 @Composable
-fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> Unit) {
+fun RecentlyAddedSongRow(item: RecentlyType, hazeState: HazeState, onClick: () -> Unit) {
+    // SAFE EXTRACTION: Handles the type mismatch by checking if it's a Song
+    val song = when (item) {
+        is RecentlyType.Song -> item.song
+        else -> return // Don't show if it's not a song (e.g., playlist)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
@@ -430,7 +403,7 @@ fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> 
                 .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = Icons.Default.MoreVert, contentDescription = "Options", tint = Color.White)
+            Icon(imageVector = SimpIcons.MoreVert, contentDescription = "Options", tint = Color.White)
         }
     }
 }
