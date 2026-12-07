@@ -78,7 +78,6 @@ private val VinylIconSize = 32.dp
 // --- GLOWING LOGO IMPLEMENTATION ---
 @Composable
 fun AppBrandingTitle(onLongPress: () -> Unit = {}) {
-    // Purple to White Gradient Brush for the "shining" effect
     val logoGradient = Brush.linearGradient(
         colors = listOf(
             Color(0xFFC084FC), // Light purple
@@ -97,7 +96,6 @@ fun AppBrandingTitle(onLongPress: () -> Unit = {}) {
         modifier = Modifier
             .padding(horizontal = 20.dp, vertical = 8.dp)
             .pointerInput(Unit) { detectTapGestures(onLongPress = { onLongPress() }) }
-            // This adds the subtle glow behind the text
             .shadow(elevation = 8.dp, shape = RoundedCornerShape(8.dp), ambientColor = EarixPurple, spotColor = EarixPurple)
     )
 }

@@ -35,6 +35,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeChild
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.greeting_find_feeling
@@ -52,7 +53,8 @@ import simpmusic.composeapp.generated.resources.greeting_your_sound_support
 import simpmusic.composeapp.generated.resources.greeting_your_universe
 import simpmusic.composeapp.generated.resources.greeting_your_universe_support
 
-private data class EarixGreeting(val title: Int, val support: Int)
+// FIXED: Using StringResource instead of Int
+private data class EarixGreeting(val title: StringResource, val support: StringResource)
 
 private val EarixGreetings = listOf(
     EarixGreeting(Res.string.greeting_find_feeling, Res.string.greeting_find_feeling_support),
@@ -96,7 +98,7 @@ fun EarixGreetingHero(hazeState: HazeState, modifier: Modifier = Modifier) {
                 brush = Brush.linearGradient(
                     colors = listOf(
                         Color.White.copy(alpha = 0.4f),
-                        Color(0xFFA855F7).copy(alpha = 0.2f), // Purple hint
+                        Color(0xFFA855F7).copy(alpha = 0.2f),
                         Color.Transparent
                     )
                 ),

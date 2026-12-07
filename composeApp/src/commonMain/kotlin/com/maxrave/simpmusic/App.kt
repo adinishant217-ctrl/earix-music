@@ -161,10 +161,8 @@ fun App(
 
     val isTranslucentBottomBar by viewModel.getTranslucentBottomBar().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val isLiquidGlassEnabled by viewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
-    
     val isLocalTrackingEnabled by viewModel.getLocalTrackingEnabled().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val showAnalyticsTab = isLocalTrackingEnabled == TRUE
-
     val isYouTubeLoggedIn by viewModel.getYouTubeLoggedIn().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val showMixForYouTab = isYouTubeLoggedIn == TRUE
 
@@ -341,22 +339,21 @@ fun App(
                             enter = fadeIn() + slideInHorizontally(),
                             exit = fadeOut(),
                         ) {
-                            // ----------------------------------------------------------------------
-                            // THE FLOATING DARK GLASS DOCK
-                            // ----------------------------------------------------------------------
-                            Column(
+                            // ---------------------------------------------------------
+                            // FLOATING GLASS DOCK
+                            // ---------------------------------------------------------
+                            Box(
                                 modifier = Modifier
-                                    .imePadding()
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 16.dp) // Makes it float and narrow
-                                    .clip(RoundedCornerShape(50.dp)) // Perfect pill shape
+                                    .padding(horizontal = 20.dp, vertical = 16.dp) // Floats with padding
+                                    .clip(RoundedCornerShape(50.dp)) // Full pill shape
                                     .hazeEffect(state = hazeState)
-                                    .background(Color.Black.copy(alpha = 0.5f)) // Dark glass tint
+                                    .background(Color(0xFF141118).copy(alpha = 0.6f)) // Dark glass
                                     .border(
                                         width = 1.dp,
                                         brush = Brush.linearGradient(
                                             colors = listOf(
-                                                Color.White.copy(alpha = 0.3f), // Silver rim
+                                                Color.White.copy(alpha = 0.25f),
                                                 Color.White.copy(alpha = 0.05f),
                                                 Color.Transparent
                                             )
@@ -364,42 +361,44 @@ fun App(
                                         shape = RoundedCornerShape(50.dp)
                                     )
                             ) {
-                                AnimatedVisibility(
-                                    isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
-                                    enter = fadeIn() + slideInHorizontally(),
-                                    exit = fadeOut(),
-                                ) {
-                                    MiniPlayer(
-                                        Modifier
-                                            .height(56.dp)
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp)
-                                            .padding(top = 8.dp),
-                                        backdrop = backdrop,
-                                        onClick = { isShowNowPlaylistScreen = true },
-                                        onClose = {
-                                            viewModel.stopPlayer()
-                                            viewModel.isServiceRunning = false
-                                        },
-                                    )
-                                }
-                                if (isLiquidGlassEnabled == TRUE) {
-                                    LiquidGlassAppBottomNavigationBar(
-                                        navController = navController,
-                                        backdrop = backdrop,
-                                        viewModel = viewModel,
-                                        onOpenNowPlaying = { isShowNowPlaylistScreen = true },
-                                        isScrolledToTop = isScrolledToTop,
-                                        showAnalyticsTab = showAnalyticsTab,
-                                        showMixForYouTab = showMixForYouTab,
-                                    ) { klass -> viewModel.reloadDestination(klass) }
-                                } else {
-                                    AppBottomNavigationBar(
-                                        navController = navController,
-                                        isTranslucentBackground = true, // Must be true so it doesn't draw a solid box
-                                        showAnalyticsTab = showAnalyticsTab,
-                                        showMixForYouTab = showMixForYouTab,
-                                    ) { klass -> viewModel.reloadDestination(klass) }
+                                Column(modifier = Modifier.imePadding()) {
+                                    AnimatedVisibility(
+                                        isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
+                                        enter = fadeIn() + slideInHorizontally(),
+                                        exit = fadeOut(),
+                                    ) {
+                                        MiniPlayer(
+                                            Modifier
+                                                .height(56.dp)
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp)
+                                                .padding(top = 8.dp),
+                                            backdrop = backdrop,
+                                            onClick = { isShowNowPlaylistScreen = true },
+                                            onClose = {
+                                                viewModel.stopPlayer()
+                                                viewModel.isServiceRunning = false
+                                            },
+                                        )
+                                    }
+                                    if (isLiquidGlassEnabled == TRUE) {
+                                        LiquidGlassAppBottomNavigationBar(
+                                            navController = navController,
+                                            backdrop = backdrop,
+                                            viewModel = viewModel,
+                                            onOpenNowPlaying = { isShowNowPlaylistScreen = true },
+                                            isScrolledToTop = isScrolledToTop,
+                                            showAnalyticsTab = showAnalyticsTab,
+                                            showMixForYouTab = showMixForYouTab,
+                                        ) { klass -> viewModel.reloadDestination(klass) }
+                                    } else {
+                                        AppBottomNavigationBar(
+                                            navController = navController,
+                                            isTranslucentBackground = true,
+                                            showAnalyticsTab = showAnalyticsTab,
+                                            showMixForYouTab = showMixForYouTab,
+                                        ) { klass -> viewModel.reloadDestination(klass) }
+                                    }
                                 }
                             }
                         }

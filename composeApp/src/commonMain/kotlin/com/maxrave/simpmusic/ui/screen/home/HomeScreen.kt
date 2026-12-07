@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.earix_premium_bg // MAKE SURE THIS MATCHES YOUR IMAGE NAME
+import simpmusic.composeapp.generated.resources.earix_background
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,15 +89,15 @@ fun HomeScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         
-        // 1. The Premium Background Image
+        // Background Image
         Image(
-            painter = painterResource(Res.drawable.earix_premium_bg), 
+            painter = painterResource(Res.drawable.earix_background), 
             contentDescription = null,
             modifier = Modifier.matchParentSize().hazeSource(hazeState),
             contentScale = ContentScale.Crop
         )
         
-        // 2. UI Layer
+        // UI Layer
         LazyColumn(
             state = scrollState,
             verticalArrangement = Arrangement.spacedBy(28.dp),
@@ -111,7 +111,7 @@ fun HomeScreen(
                 )
             }
             
-            // 3. Header (Logo + Tagline + Bell)
+            // Header (Logo + Tagline + Bell)
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
