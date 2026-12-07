@@ -246,11 +246,8 @@ fun LibraryScreen(
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // FIXED: Just use SongEntity directly, no RecentlyType wrapper
-                                val songs = recentlyAdded.data
-                                if (!songs.isNullOrEmpty()) {
-                                    val item = songs.first()
-                                    // SongEntity is the type directly if there's no RecentlyType
+                                val item = recentlyAdded.data?.filterIsInstance<SongEntity>()?.firstOrNull()
+                                if (item != null) {
                                     RecentlyAddedSongRow(item, hazeState) { }
                                 }
                             }
