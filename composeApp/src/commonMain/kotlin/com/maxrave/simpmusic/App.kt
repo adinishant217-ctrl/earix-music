@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border // ADDED FOR GLASS
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush // ADDED FOR GLASS
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
@@ -167,20 +169,9 @@ fun App(
     val isYouTubeLoggedIn by viewModel.getYouTubeLoggedIn().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val showMixForYouTab = isYouTubeLoggedIn == TRUE
 
-    // Earix is dark-only: the theme preference is never read, so a stored
-    // light/system value can never take effect.
     val themeColorSource by viewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by viewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
-    // MiniPlayer visibility: derived, never stored.
-    //
-    // This used to be a rememberSaveable Boolean written by a LaunchedEffect. Two things went
-    // wrong with that. The effect only runs AFTER the first composition, so the first frame drew
-    // whatever the initial value said — and rememberSaveable RESTORES a previously saved value,
-    // so flipping that initial value from true to false changed nothing on a process that had
-    // already saved true. The bar therefore showed, hid, and showed again on every start.
-    //
-    // Reading it straight from nowPlayingData removes both failure modes: there is no first-frame
-    // guess to be wrong, and no saved copy to disagree with the source.
+    
     val isShowMiniPlayer by remember {
         derivedStateOf {
             val item = nowPlayingData?.mediaItem
@@ -188,23 +179,10 @@ fun App(
         }
     }
 
-    // Now playing screen
-    var isShowNowPlaylistScreen by rememberSaveable {
-        mutableStateOf(false)
-    }
+    var isShowNowPlaylistScreen by rememberSaveable { mutableStateOf(false) }
+    var isInFullscreen by rememberSaveable { mutableStateOf(false) }
+    var isNavBarVisible by rememberSaveable { mutableStateOf(true) }
 
-    // Fullscreen
-    var isInFullscreen by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-    var isNavBarVisible by rememberSaveable {
-        mutableStateOf(true)
-    }
-
-    // In-app updates: one silent GitHub check per cold start, a few seconds
-    // after launch so startup stays fast. Only a NEWER release with an APK
-    // attached surfaces a dialog; anything else stays silent.
     var autoUpdateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
     val updateToastScope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -215,10 +193,7 @@ fun App(
         }
     }
 
-    val hazeState =
-        rememberHazeState(
-            blurEnabled = true,
-        )
+    val hazeState = rememberHazeState(blurEnabled = true)
 
     LaunchedEffect(intent) {
         val intent = intent ?: return@LaunchedEffect
@@ -227,156 +202,72 @@ fun App(
         if (data != null) {
             if (data == "simpmusic://notification".toUri()) {
                 viewModel.setIntent(null)
-                navController.navigate(
-                    NotificationDestination,
-                )
+                navController.navigate(NotificationDestination)
             } else if (data.scheme == "wordbyword" && data.host == "lastfm-auth") {
-                // Last.fm sends the user back here after they approve access, carrying the request
-                // token: wordbyword://lastfm-auth?token=xxx. The callback is fixed on the API
-                // account, which is why the scheme is not "simpmusic".
                 val token = data.getQueryParameter("token")
                 Logger.d("MainActivity", "Last.fm callback, token present: ${!token.isNullOrEmpty()}")
                 viewModel.setIntent(null)
-                // Deliberately no navigation: the login screen is almost certainly already open —
-                // the browser was opened from it — and navigating would stack a second copy on top
-                // of it. The token is handed straight to the shared view model, and the screen
-                // closes itself when it sees a session key appear.
                 token?.let { viewModel.completeLastfmLogin(it) }
             } else if (data.host == "simpmusic.org" || data.scheme == "simpmusic") {
-                // https://simpmusic.org/app/watch?v=VIDEO_ID
-                // https://simpmusic.org/app/playlist?list=PLAYLIST_ID
-                // https://simpmusic.org/app/channel/CHANNEL_ID
-                // simpmusic://watch?v=VIDEO_ID  (host="watch", no path)
-                // simpmusic://playlist?list=PLAYLIST_ID
-                // simpmusic://channel/CHANNEL_ID
                 val segments = data.pathSegments
-                // For simpmusic.org: segments = ["app", "watch"] → appPath = segments[1]
-                // For simpmusic://: host IS the appPath (e.g. host="watch"), segments = []
-                val appPath =
-                    if (data.scheme == "simpmusic") {
-                        data.host
-                    } else {
-                        segments.getOrNull(1)
-                    }
+                val appPath = if (data.scheme == "simpmusic") data.host else segments.getOrNull(1)
                 Logger.d("MainActivity", "simpmusic.org deep link, appPath: $appPath")
                 viewModel.setIntent(null)
                 when (appPath) {
                     "watch" -> {
-                        data.getQueryParameter("v")?.let { videoId ->
-                            viewModel.loadSharedMediaItem(videoId)
-                        }
+                        data.getQueryParameter("v")?.let { videoId -> viewModel.loadSharedMediaItem(videoId) }
                     }
-
                     "playlist" -> {
                         data.getQueryParameter("list")?.let { playlistId ->
-                            if (playlistId.startsWith("OLAK5uy_")) {
-                                navController.navigate(AlbumDestination(browseId = playlistId))
-                            } else if (playlistId.startsWith("VL")) {
-                                navController.navigate(PlaylistDestination(playlistId = playlistId))
-                            } else {
-                                navController.navigate(PlaylistDestination(playlistId = "VL$playlistId"))
-                            }
+                            if (playlistId.startsWith("OLAK5uy_")) navController.navigate(AlbumDestination(browseId = playlistId))
+                            else if (playlistId.startsWith("VL")) navController.navigate(PlaylistDestination(playlistId = playlistId))
+                            else navController.navigate(PlaylistDestination(playlistId = "VL$playlistId"))
                         }
                     }
-
                     "channel", "c" -> {
-                        // simpmusic://channel/UCxxx → segments = ["UCxxx"]
-                        // simpmusic.org/app/channel/UCxxx → segments = ["app", "channel", "UCxxx"]
-                        val artistId =
-                            if (data.scheme == "simpmusic") {
-                                segments.firstOrNull()
-                            } else {
-                                segments.getOrNull(2)
-                            }
+                        val artistId = if (data.scheme == "simpmusic") segments.firstOrNull() else segments.getOrNull(2)
                         artistId?.let {
-                            if (it.startsWith("UC")) {
-                                navController.navigate(ArtistDestination(channelId = it))
-                            } else {
-                                viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
-                            }
+                            if (it.startsWith("UC")) navController.navigate(ArtistDestination(channelId = it))
+                            else viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
                         }
                     }
-
                     "album" -> {
-                        data.getQueryParameter("id")?.let { albumId ->
-                            navController.navigate(AlbumDestination(browseId = albumId))
-                        }
+                        data.getQueryParameter("id")?.let { albumId -> navController.navigate(AlbumDestination(browseId = albumId)) }
                     }
-
-                    // simpmusic://library                     → the Library tab
-                    // simpmusic://library?type=favorite       → one of its collections
-                    // Added for the Playlists widget, whose shortcuts have to reach these
-                    // screens from the home screen without the app already running.
                     "library" -> {
                         val type = data.getQueryParameter("type")
-                        if (type.isNullOrBlank()) {
-                            navController.navigate(LibraryDestination)
-                        } else {
-                            navController.navigate(LibraryDynamicPlaylistDestination(type = type))
-                        }
+                        if (type.isNullOrBlank()) navController.navigate(LibraryDestination)
+                        else navController.navigate(LibraryDynamicPlaylistDestination(type = type))
                     }
-
-                    else -> {
-                        viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
-                    }
+                    else -> viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
                 }
             } else {
                 Logger.d("MainActivity", "onCreate: $data")
                 when (val path = data.pathSegments.firstOrNull()) {
                     "playlist" -> {
-                        data
-                            .getQueryParameter("list")
-                            ?.let { playlistId ->
-                                viewModel.setIntent(null)
-                                if (playlistId.startsWith("OLAK5uy_")) {
-                                    navController.navigate(
-                                        AlbumDestination(
-                                            browseId = playlistId,
-                                        ),
-                                    )
-                                } else if (playlistId.startsWith("VL")) {
-                                    navController.navigate(
-                                        PlaylistDestination(
-                                            playlistId = playlistId,
-                                        ),
-                                    )
-                                } else {
-                                    navController.navigate(
-                                        PlaylistDestination(
-                                            playlistId = "VL$playlistId",
-                                        ),
-                                    )
-                                }
-                            }
+                        data.getQueryParameter("list")?.let { playlistId ->
+                            viewModel.setIntent(null)
+                            if (playlistId.startsWith("OLAK5uy_")) navController.navigate(AlbumDestination(browseId = playlistId))
+                            else if (playlistId.startsWith("VL")) navController.navigate(PlaylistDestination(playlistId = playlistId))
+                            else navController.navigate(PlaylistDestination(playlistId = "VL$playlistId"))
+                        }
                     }
-
                     "channel", "c" -> {
                         data.lastPathSegment?.let { artistId ->
                             if (artistId.startsWith("UC")) {
                                 viewModel.setIntent(null)
-                                navController.navigate(
-                                    ArtistDestination(
-                                        channelId = artistId,
-                                    ),
-                                )
+                                navController.navigate(ArtistDestination(channelId = artistId))
                             } else {
-                                viewModel.makeToast(
-                                    getString(
-                                        Res.string.this_link_is_not_supported,
-                                    ),
-                                )
+                                viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
                             }
                         }
                     }
-
                     else -> {
                         when {
                             path == "watch" -> data.getQueryParameter("v")
                             data.host == "youtu.be" -> path
                             else -> null
-                        }?.let { videoId ->
-                            viewModel.loadSharedMediaItem(videoId)
-                        }
+                        }?.let { videoId -> viewModel.loadSharedMediaItem(videoId) }
                     }
                 }
             }
@@ -389,50 +280,31 @@ fun App(
         if (navBackStackEntry?.destination?.route?.contains("FullscreenDestination") == true) {
             isShowNowPlaylistScreen = false
         }
-        // Wrapped counts as fullscreen for the same reason the video player does: it is a
-        // full-bleed reel, and the rail and the mini player would sit on top of the card the user
-        // is meant to be reading — and on top of every card captured as a share image.
         isInFullscreen = navBackStackEntry?.destination?.hierarchy?.any {
             it.hasRoute(FullscreenDestination::class) || it.hasRoute(WrappedDestination::class)
         } == true
     }
+    
     LaunchedEffect(showAnalyticsTab) {
-        // Turning tracking off removes the Analytics tab, so leaving the user standing on it would
-        // strand them on a screen no tab points at anymore.
-        if (!showAnalyticsTab &&
-            navBackStackEntry?.destination?.hierarchy?.any {
-                it.hasRoute(AnalyticsDestination::class)
-            } == true
-        ) {
+        if (!showAnalyticsTab && navBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(AnalyticsDestination::class) } == true) {
             navController.navigate(HomeDestination) {
-                popUpTo(navController.graph.startDestinationId) {
-                    saveState = true
-                }
+                popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
         }
     }
     LaunchedEffect(showMixForYouTab) {
-        // Same for signing out of YouTube: the Mix for you tab goes away, so nobody may be left
-        // standing on a screen that has no mixes to show and no tab pointing at it.
-        if (!showMixForYouTab &&
-            navBackStackEntry?.destination?.hierarchy?.any {
-                it.hasRoute(MixForYouDestination::class)
-            } == true
-        ) {
+        if (!showMixForYouTab && navBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(MixForYouDestination::class) } == true) {
             navController.navigate(HomeDestination) {
-                popUpTo(navController.graph.startDestinationId) {
-                    saveState = true
-                }
+                popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
         }
     }
-    var isScrolledToTop by rememberSaveable {
-        mutableStateOf(false)
-    }
+    
+    var isScrolledToTop by rememberSaveable { mutableStateOf(false) }
     val isTablet = windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isTabletLandscape = isTablet && currentOrientation() == Orientation.LANDSCAPE
 
@@ -440,27 +312,16 @@ fun App(
         themeMode = DataStoreManager.THEME_MODE_DARK,
         themeColorSource = themeColorSource,
         customThemeColor = parseThemeColorHex(customThemeColorHex),
-        // Desktop is unconditionally true — the liquid-glass setting row is Android-only, and the
-        // Desktop capsule player is glass by design. Same rule as MiniPlayer's useGlassSurface.
         liquidGlassEnabled = isLiquidGlassEnabled == TRUE || getPlatform() == Platform.Desktop,
     ) {
-        // Backdrop base must match the theme: white page → white glass, dark/AMOLED → black glass.
-        // Read inside AppTheme so MaterialTheme reflects the resolved scheme (light background is #FFFFFF).
         val isLightScheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
         val backdrop = rememberBackdrop(if (isLightScheme) Color.White else Color.Black)
 
-        // The desktop shell is a window colour with panels floating on it. The two schemes mirror
-        // each other: the window takes the extreme (pure black / pure white) and the panel steps
-        // one shade back towards the middle, so the panels read as raised either way.
         val desktopWindow = if (isLightScheme) desktopWindowLight else desktopWindowDark
-        val desktopPanel =
-            if (isLightScheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
-        // Earix cosmic background: fixed image + dark overlay behind everything.
-        // Scaffold is transparent so it shows through; screens keep transparent roots.
-        val isHomeRoute =
-            navBackStackEntry?.destination?.hierarchy?.any {
-                it.hasRoute(HomeDestination::class)
-            } == true
+        val desktopPanel = if (isLightScheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
+        
+        val isHomeRoute = navBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(HomeDestination::class) } == true
+        
         Box(Modifier.fillMaxSize()) {
             if (!isHomeRoute) {
                 Image(
@@ -472,249 +333,159 @@ fun App(
                 )
             }
             Scaffold(
-                containerColor =
-                    if (isDesktopShell) desktopWindow else Color.Transparent,
-            bottomBar = {
-                if (!isTablet) {
-                    // Sync Lyrics is a full-screen flow: the global bottom bar (nav +
-                    // mini player) would cover its action buttons, so it stays hidden
-                    // on that route. Nothing toggles state — navigating back restores
-                    // the bar automatically since isNavBarVisible is untouched.
-                    val onSyncLyricsScreen =
-                        navBackStackEntry?.destination?.hierarchy?.any {
-                            it.hasRoute(SyncLyricsDestination::class)
-                        } == true
-                    AnimatedVisibility(
-                        isNavBarVisible && !onSyncLyricsScreen,
-                        enter = fadeIn() + slideInHorizontally(),
-                        exit = fadeOut(),
-                    ) {
-                        // imePadding: lifts the mini player + bottom nav above the IME
-                        // (e.g. Search screen) and returns them when it closes.
-                        Column(modifier = Modifier.imePadding()) {
-                            AnimatedVisibility(
-                                isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
-                                enter = fadeIn() + slideInHorizontally(),
-                                exit = fadeOut(),
-                            ) {
-                                MiniPlayer(
-                                    Modifier
-                                        .height(56.dp)
-                                        .fillMaxWidth()
-                                        .padding(
-                                            horizontal = 12.dp,
-                                        ).padding(
-                                            bottom = 8.dp,
+                containerColor = if (isDesktopShell) desktopWindow else Color.Transparent,
+                bottomBar = {
+                    if (!isTablet) {
+                        val onSyncLyricsScreen = navBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(SyncLyricsDestination::class) } == true
+                        AnimatedVisibility(
+                            isNavBarVisible && !onSyncLyricsScreen,
+                            enter = fadeIn() + slideInHorizontally(),
+                            exit = fadeOut(),
+                        ) {
+                            // ---------------------------------------------------------
+                            // THIS IS THE NEW FLOATING GLASS DOCK
+                            // ---------------------------------------------------------
+                            Column(
+                                modifier = Modifier
+                                    .imePadding()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                                    .clip(RoundedCornerShape(32.dp))
+                                    .hazeEffect(state = hazeState)
+                                    .background(Color.White.copy(alpha = 0.05f))
+                                    .border(
+                                        width = 1.dp,
+                                        brush = Brush.linearGradient(
+                                            colors = listOf(
+                                                Color.White.copy(alpha = 0.8f),
+                                                Color.White.copy(alpha = 0.1f),
+                                                Color.Transparent
+                                            )
                                         ),
-                                    backdrop = backdrop,
-                                    onClick = {
-                                        isShowNowPlaylistScreen = true
-                                    },
-                                    onClose = {
-                                        viewModel.stopPlayer()
-                                        viewModel.isServiceRunning = false
-                                    },
-                                )
-                            }
-                            if (isLiquidGlassEnabled == TRUE) {
-                                LiquidGlassAppBottomNavigationBar(
-                                    navController = navController,
-                                    backdrop = backdrop,
-                                    viewModel = viewModel,
-                                    onOpenNowPlaying = { isShowNowPlaylistScreen = true },
-                                    isScrolledToTop = isScrolledToTop,
-                                    showAnalyticsTab = showAnalyticsTab,
-                                    showMixForYouTab = showMixForYouTab,
-                                ) { klass ->
-                                    viewModel.reloadDestination(klass)
+                                        shape = RoundedCornerShape(32.dp)
+                                    )
+                            ) {
+                                AnimatedVisibility(
+                                    isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
+                                    enter = fadeIn() + slideInHorizontally(),
+                                    exit = fadeOut(),
+                                ) {
+                                    MiniPlayer(
+                                        Modifier
+                                            .height(56.dp)
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp)
+                                            .padding(top = 8.dp),
+                                        backdrop = backdrop,
+                                        onClick = { isShowNowPlaylistScreen = true },
+                                        onClose = {
+                                            viewModel.stopPlayer()
+                                            viewModel.isServiceRunning = false
+                                        },
+                                    )
                                 }
-                            } else {
-                                AppBottomNavigationBar(
-                                    navController = navController,
-                                    isTranslucentBackground = isTranslucentBottomBar == TRUE,
-                                    showAnalyticsTab = showAnalyticsTab,
-                                    showMixForYouTab = showMixForYouTab,
-                                ) { klass ->
-                                    viewModel.reloadDestination(klass)
+                                if (isLiquidGlassEnabled == TRUE) {
+                                    LiquidGlassAppBottomNavigationBar(
+                                        navController = navController,
+                                        backdrop = backdrop,
+                                        viewModel = viewModel,
+                                        onOpenNowPlaying = { isShowNowPlaylistScreen = true },
+                                        isScrolledToTop = isScrolledToTop,
+                                        showAnalyticsTab = showAnalyticsTab,
+                                        showMixForYouTab = showMixForYouTab,
+                                    ) { klass -> viewModel.reloadDestination(klass) }
+                                } else {
+                                    AppBottomNavigationBar(
+                                        navController = navController,
+                                        isTranslucentBackground = true, // FORCED TRANSPARENT FOR GLASS DOCK
+                                        showAnalyticsTab = showAnalyticsTab,
+                                        showMixForYouTab = showMixForYouTab,
+                                    ) { klass -> viewModel.reloadDestination(klass) }
                                 }
                             }
+                            // ---------------------------------------------------------
                         }
                     }
-                }
-            },
-            content = { innerPadding ->
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (isLiquidGlassEnabled == TRUE && !isTablet) {
-                                Modifier.layerBackdrop(backdrop)
-                            } else {
-                                Modifier
-                            },
-                        ),
-                ) {
-                    Row(
-                        Modifier.fillMaxSize(),
+                },
+                content = { innerPadding ->
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (isLiquidGlassEnabled == TRUE && !isTablet) Modifier.layerBackdrop(backdrop) else Modifier,
+                            ),
                     ) {
-                        if (isTablet && !isInFullscreen) {
-                            AppNavigationRail(
-                                navController = navController,
-                                showAnalyticsTab = showAnalyticsTab,
-                                showMixForYouTab = showMixForYouTab,
-                            ) { klass ->
-                                viewModel.reloadDestination(klass)
+                        Row(Modifier.fillMaxSize()) {
+                            if (isTablet && !isInFullscreen) {
+                                AppNavigationRail(
+                                    navController = navController,
+                                    showAnalyticsTab = showAnalyticsTab,
+                                    showMixForYouTab = showMixForYouTab,
+                                ) { klass -> viewModel.reloadDestination(klass) }
                             }
-                        }
-                        // Desktop only: the content sits in its own rounded panel floating on a
-                        // pure black window, Spotify style, while the rail stays flat black
-                        // outside it. Phones keep one continuous surface — the inset only reads
-                        // as deliberate when there is a window frame around it.
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .weight(1f)
-                                .then(
-                                    if (isDesktopShell) {
-                                        Modifier
-                                            .padding(8.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(desktopPanel)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                        ) {
+                            
                             Box(
                                 Modifier
                                     .fillMaxSize()
+                                    .weight(1f)
                                     .then(
-                                        // Desktop is unconditional: the floating capsule player is ALWAYS
-                                        // liquid glass there, and glass with no recorded source draws as
-                                        // plain transparency. Gating the source on the setting while the
-                                        // capsule ignored it was exactly the nested-flag split that kept
-                                        // the capsule see-through.
-                                        if ((isLiquidGlassEnabled == TRUE || getPlatform() == Platform.Desktop) &&
-                                            isTablet &&
-                                            !isInFullscreen
-                                        ) {
-                                            Modifier.layerBackdrop(backdrop)
-                                        } else {
-                                            Modifier
-                                        },
-                                    ).hazeSource(hazeState),
+                                        if (isDesktopShell) Modifier.padding(8.dp).clip(RoundedCornerShape(12.dp)).background(desktopPanel) else Modifier,
+                                    ),
                             ) {
-                                AppNavigationGraph(
-                                    innerPadding = innerPadding,
-                                    navController = navController,
-                                    hideNavBar = {
-                                        isNavBarVisible = false
-                                    },
-                                    showNavBar = {
-                                        isNavBarVisible = true
-                                    },
-                                    showNowPlayingSheet = {
-                                        isShowNowPlaylistScreen = true
-                                    },
-                                    onScrolling = {
-                                        isScrolledToTop = it
-                                    },
-                                )
-                            }
-                            this@Row.AnimatedVisibility(
-                                modifier =
+                                Box(
                                     Modifier
-                                        .padding(innerPadding)
-                                        .align(Alignment.BottomCenter),
-                                visible = isShowMiniPlayer && isTablet && !isInFullscreen,
-                                enter = fadeIn() + slideInHorizontally(),
-                                exit = fadeOut(),
-                            ) {
-                                MiniPlayer(
-                                    if (getPlatform() == Platform.Android) {
-                                        Modifier
-                                            .height(56.dp)
-                                            .fillMaxWidth(0.8f)
-                                            .padding(
-                                                horizontal = 12.dp,
-                                            ).padding(
-                                                bottom = 4.dp,
-                                            )
-                                    } else {
-                                        // Floating capsule, Apple Music style: a fixed size so it never
-                                        // stretches to the window width, and no haze at all — the capsule
-                                        // paints its own liquid glass. Layering haze underneath blurs the
-                                        // same pixels twice and reads as a dark smear, not glass.
-                                        // padding BEFORE height: the other way round the bottom margin
-                                        // eats into the 72dp and the capsule ends up 52dp tall.
-                                        // 60dp is the floor for this layout: the content row is centred
-                                        // on the capsule's axis and the 16dp progress box hangs off the
-                                        // bottom, so the height has to cover the taller of the artwork
-                                        // (32dp) and the two text lines (~33dp), plus that 16dp, plus a
-                                        // gap. Going lower means shrinking the artwork again.
-                                        Modifier
-                                            .wrapContentWidth()
-                                            .padding(bottom = 20.dp)
-                                            .height(60.dp)
-                                    },
-                                    backdrop = backdrop,
-                                    onClick = {
-                                        isShowNowPlaylistScreen = true
-                                    },
-                                    onClose = {
-                                        viewModel.stopPlayer()
-                                        viewModel.isServiceRunning = false
-                                    },
-                                )
-                            }
-                        }
-                        if (isTablet && isTabletLandscape && !isInFullscreen) {
-                            AnimatedVisibility(
-                                isShowNowPlaylistScreen,
-                                enter = expandHorizontally() + fadeIn(),
-                                exit = fadeOut() + shrinkHorizontally(),
-                            ) {
-                                Row(
-                                    Modifier
-                                        .fillMaxHeight()
-                                        .fillMaxWidth(0.35f),
+                                        .fillMaxSize()
+                                        .then(
+                                            if ((isLiquidGlassEnabled == TRUE || getPlatform() == Platform.Desktop) && isTablet && !isInFullscreen) Modifier.layerBackdrop(backdrop) else Modifier,
+                                        ).hazeSource(hazeState),
                                 ) {
-                                    Spacer(Modifier.width(8.dp))
-                                    Box(
-                                        Modifier
-                                            .padding(
-                                                innerPadding.copy(
-                                                    start = 0.dp,
-                                                    top = 0.dp,
-                                                    bottom = 0.dp,
-                                                ),
-                                            ).then(
-                                                // Matches the inset of the content panel so the two
-                                                // read as a pair of floating cards, not one panel
-                                                // with a seam down the middle.
-                                                if (isDesktopShell) {
-                                                    Modifier.padding(top = 8.dp, end = 8.dp, bottom = 8.dp)
-                                                } else {
-                                                    Modifier
-                                                },
-                                            ).clip(
-                                                RoundedCornerShape(12.dp),
-                                            ).then(
-                                                if (isDesktopShell) {
-                                                    Modifier.background(desktopPanel)
-                                                } else {
-                                                    Modifier
-                                                },
-                                            ),
-                                    ) {
-                                        ForceDarkContent {
-                                            NowPlayingScreenContent(
-                                                navController = navController,
-                                                sharedViewModel = viewModel,
-                                                isExpanded = true,
-                                                dismissIcon = SimpIcons.ArrowForwardIos,
-                                            ) {
-                                                isShowNowPlaylistScreen = false
+                                    AppNavigationGraph(
+                                        innerPadding = innerPadding,
+                                        navController = navController,
+                                        hideNavBar = { isNavBarVisible = false },
+                                        showNavBar = { isNavBarVisible = true },
+                                        showNowPlayingSheet = { isShowNowPlaylistScreen = true },
+                                        onScrolling = { isScrolledToTop = it },
+                                    )
+                                }
+                                this@Row.AnimatedVisibility(
+                                    modifier = Modifier.padding(innerPadding).align(Alignment.BottomCenter),
+                                    visible = isShowMiniPlayer && isTablet && !isInFullscreen,
+                                    enter = fadeIn() + slideInHorizontally(),
+                                    exit = fadeOut(),
+                                ) {
+                                    MiniPlayer(
+                                        if (getPlatform() == Platform.Android) {
+                                            Modifier.height(56.dp).fillMaxWidth(0.8f).padding(horizontal = 12.dp).padding(bottom = 4.dp)
+                                        } else {
+                                            Modifier.wrapContentWidth().padding(bottom = 20.dp).height(60.dp)
+                                        },
+                                        backdrop = backdrop,
+                                        onClick = { isShowNowPlaylistScreen = true },
+                                        onClose = { viewModel.stopPlayer(); viewModel.isServiceRunning = false },
+                                    )
+                                }
+                            }
+                            if (isTablet && isTabletLandscape && !isInFullscreen) {
+                                AnimatedVisibility(
+                                    isShowNowPlaylistScreen,
+                                    enter = expandHorizontally() + fadeIn(),
+                                    exit = fadeOut() + shrinkHorizontally(),
+                                ) {
+                                    Row(Modifier.fillMaxHeight().fillMaxWidth(0.35f)) {
+                                        Spacer(Modifier.width(8.dp))
+                                        Box(
+                                            Modifier.padding(innerPadding.copy(start = 0.dp, top = 0.dp, bottom = 0.dp))
+                                                .then(if (isDesktopShell) Modifier.padding(top = 8.dp, end = 8.dp, bottom = 8.dp) else Modifier)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .then(if (isDesktopShell) Modifier.background(desktopPanel) else Modifier),
+                                        ) {
+                                            ForceDarkContent {
+                                                NowPlayingScreenContent(
+                                                    navController = navController,
+                                                    sharedViewModel = viewModel,
+                                                    isExpanded = true,
+                                                    dismissIcon = SimpIcons.ArrowForwardIos,
+                                                ) { isShowNowPlaylistScreen = false }
                                             }
                                         }
                                     }
@@ -722,156 +493,73 @@ fun App(
                             }
                         }
                     }
-                }
 
-                if (isShowNowPlaylistScreen && !isTabletLandscape) {
-                    ForceDarkContent {
-                        NowPlayingScreen(
-                            navController = navController,
-                        ) {
-                            isShowNowPlaylistScreen = false
+                    if (isShowNowPlaylistScreen && !isTabletLandscape) {
+                        ForceDarkContent {
+                            NowPlayingScreen(navController = navController) { isShowNowPlaylistScreen = false }
                         }
                     }
-                }
 
-                autoUpdateResult?.let { result ->
-                    UpdateResultDialog(
-                        result = result,
-                        currentVersion = VersionManager.getVersionName(),
-                        onDownload = { info ->
-                            downloadUpdateApk(info.apkUrl, info.fileName)
-                            updateToastScope.launch {
-                                viewModel.makeToast(getString(Res.string.download_started))
-                            }
-                        },
-                        onOpenReleases = { url -> openUrl(url) },
-                        onDismiss = { autoUpdateResult = null },
-                    )
-                }
-
-                if (sleepTimerState.isDone) {
-                    Logger.w("MainActivity", "Sleep Timer Done: $sleepTimerState")
-                    AlertDialog(
-                        properties =
-                            DialogProperties(
-                                dismissOnBackPress = false,
-                                dismissOnClickOutside = false,
-                            ),
-                        onDismissRequest = {
-                            viewModel.stopSleepTimer()
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                viewModel.stopSleepTimer()
-                            }) {
-                                Text(
-                                    stringResource(Res.string.yes),
-                                    style = typo().bodySmall,
-                                )
-                            }
-                        },
-                        text = {
-                            Text(
-                                stringResource(Res.string.sleep_timer_off),
-                                style = typo().labelSmall,
-                            )
-                        },
-                        title = {
-                            Text(
-                                stringResource(Res.string.good_night),
-                                style = typo().bodySmall,
-                            )
-                        },
-                    )
-                }
-
-                if (showNotificationPermissionDialog || showDesktopNotificationPermissionDialog) {
-                    var doNotShowAgain by remember { mutableStateOf(false) }
-                    val dismissPermissionDialog = {
-                        if (showDesktopNotificationPermissionDialog) {
-                            onDismissDesktopNotificationPermissionDialog(doNotShowAgain)
-                        } else {
-                            viewModel.dismissNotificationPermissionDialog(doNotShowAgain)
-                        }
-                    }
-                    AlertDialog(
-                        onDismissRequest = {
-                            dismissPermissionDialog()
-                        },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    if (showDesktopNotificationPermissionDialog) {
-                                        onOpenDesktopNotificationSettings(doNotShowAgain)
-                                    } else {
-                                        viewModel.dismissNotificationPermissionDialog(doNotShowAgain)
-                                    }
-                                },
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (showDesktopNotificationPermissionDialog) {
-                                            Res.string.settings
-                                        } else {
-                                            Res.string.yes
-                                        },
-                                    ),
-                                    style = typo().bodySmall,
-                                )
-                            }
-                        },
-                        dismissButton =
-                            if (showDesktopNotificationPermissionDialog) {
-                                {
-                                    TextButton(onClick = dismissPermissionDialog) {
-                                        Text(
-                                            stringResource(Res.string.cancel),
-                                            style = typo().bodySmall,
-                                        )
-                                    }
-                                }
-                            } else {
-                                null
+                    autoUpdateResult?.let { result ->
+                        UpdateResultDialog(
+                            result = result,
+                            currentVersion = VersionManager.getVersionName(),
+                            onDownload = { info ->
+                                downloadUpdateApk(info.apkUrl, info.fileName)
+                                updateToastScope.launch { viewModel.makeToast(getString(Res.string.download_started)) }
                             },
-                        title = {
-                            Text(
-                                stringResource(Res.string.notification),
-                                style = typo().labelSmall,
-                            )
-                        },
-                        text = {
-                            Column {
-                                Text(
-                                    stringResource(Res.string.this_app_needs_to_access_your_notification),
-                                    style = typo().bodySmall,
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier =
-                                        Modifier
-                                            .clickable { doNotShowAgain = !doNotShowAgain }
-                                            .fillMaxWidth(),
-                                ) {
-                                    Checkbox(
-                                        checked = doNotShowAgain,
-                                        onCheckedChange = { doNotShowAgain = it },
-                                    )
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        stringResource(Res.string.do_not_show_again),
-                                        style = typo().bodySmall,
-                                    )
+                            onOpenReleases = { url -> openUrl(url) },
+                            onDismiss = { autoUpdateResult = null },
+                        )
+                    }
+
+                    if (sleepTimerState.isDone) {
+                        Logger.w("MainActivity", "Sleep Timer Done: $sleepTimerState")
+                        AlertDialog(
+                            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+                            onDismissRequest = { viewModel.stopSleepTimer() },
+                            confirmButton = { TextButton(onClick = { viewModel.stopSleepTimer() }) { Text(stringResource(Res.string.yes), style = typo().bodySmall) } },
+                            text = { Text(stringResource(Res.string.sleep_timer_off), style = typo().labelSmall) },
+                            title = { Text(stringResource(Res.string.good_night), style = typo().bodySmall) },
+                        )
+                    }
+
+                    if (showNotificationPermissionDialog || showDesktopNotificationPermissionDialog) {
+                        var doNotShowAgain by remember { mutableStateOf(false) }
+                        val dismissPermissionDialog = {
+                            if (showDesktopNotificationPermissionDialog) onDismissDesktopNotificationPermissionDialog(doNotShowAgain)
+                            else viewModel.dismissNotificationPermissionDialog(doNotShowAgain)
+                        }
+                        AlertDialog(
+                            onDismissRequest = { dismissPermissionDialog() },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    if (showDesktopNotificationPermissionDialog) onOpenDesktopNotificationSettings(doNotShowAgain)
+                                    else viewModel.dismissNotificationPermissionDialog(doNotShowAgain)
+                                }) {
+                                    Text(stringResource(if (showDesktopNotificationPermissionDialog) Res.string.settings else Res.string.yes), style = typo().bodySmall)
                                 }
-                            }
-                        },
-                    )
-                }
-            },
-        )
+                            },
+                            dismissButton = if (showDesktopNotificationPermissionDialog) {
+                                { TextButton(onClick = dismissPermissionDialog) { Text(stringResource(Res.string.cancel), style = typo().bodySmall) } }
+                            } else null,
+                            title = { Text(stringResource(Res.string.notification), style = typo().labelSmall) },
+                            text = {
+                                Column {
+                                    Text(stringResource(Res.string.this_app_needs_to_access_your_notification), style = typo().bodySmall)
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { doNotShowAgain = !doNotShowAgain }.fillMaxWidth()) {
+                                        Checkbox(checked = doNotShowAgain, onCheckedChange = { doNotShowAgain = it })
+                                        Spacer(modifier = Modifier.width(5.dp))
+                                        Text(stringResource(Res.string.do_not_show_again), style = typo().bodySmall)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                },
+            )
         }
-        // Earix cold-start splash overlay (APPROACH B): Home stays the start
-        // destination; the splash floats above until its timer finishes.
         EarixSplashOverlay()
     }
 }
