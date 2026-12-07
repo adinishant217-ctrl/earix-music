@@ -1,10 +1,11 @@
 package com.maxrave.simpmusic.ui.screen.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -22,15 +23,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
-import org.jetbrains.compose.resources.painterResource
-import com.maxrave.simpmusic.expect.ui.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.earix_background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.maxrave.logger.Logger
+import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ShareSavedLyricsDialog
@@ -38,20 +34,22 @@ import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassShowcase
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.rememberHazeState
+import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.earix_background
 
 @OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onScrolling: (onTop: Boolean) -> Unit = {},
-    viewModel: HomeViewModel =
-        koinViewModel(),
-    sharedViewModel: SharedViewModel =
-        koinInject(),
+    viewModel: HomeViewModel = koinViewModel(),
+    sharedViewModel: SharedViewModel = koinInject(),
     navController: NavController,
 ) {
     val scrollState = rememberLazyListState()
@@ -65,17 +63,13 @@ fun HomeScreen(
         mutableStateOf(false)
     }
 
-    // The isolated liquid-glass verification screen. Held here rather than in the nav graph so it
-    // adds no destination and cannot be reached by normal navigation.
     var showLiquidGlassShowcase by rememberSaveable {
         mutableStateOf(false)
     }
 
-    val hazeState =
-        rememberHazeState(
-            blurEnabled = true,
-        )
-
+    val hazeState = rememberHazeState(blurEnabled = true)
+    
+    // 1. Initialize the Backdrop
     val backdrop = rememberLayerBackdrop()
 
     LaunchedEffect(scrollState) {
@@ -98,6 +92,7 @@ fun HomeScreen(
             sharedViewModel.reloadDestinationDone()
         }
     }
+    
     LaunchedEffect(openAppTime, shareLyricsPermissions) {
         Logger.w("HomeScreen", "openAppTime: $openAppTime, shareLyricsPermissions: $shareLyricsPermissions")
         if ((openAppTime == 1 || openAppTime % 15 == 0) && openAppTime <= 60 && !shareLyricsPermissions) {
@@ -113,19 +108,17 @@ fun HomeScreen(
                 showRequestShareLyricsPermissions = false
             },
             onConfirm = { contributor ->
-                sharedViewModel.onDoneRequestingShareLyrics(
-                    contributor,
-                )
+                sharedViewModel.onDoneRequestingShareLyrics(contributor)
             },
         )
     }
 
     Box {
+        // 2. Attach the layerBackdrop to the main container so it captures the background
         Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .layerBackdrop(backdrop),
+            modifier = Modifier
+                .fillMaxSize()
+                .layerBackdrop(backdrop),
         ) {
             Image(
                 painter = painterResource(Res.drawable.earix_background),
@@ -135,39 +128,38 @@ fun HomeScreen(
                 alpha = 0.6f,
             )
             Box(
-                modifier =
-                    Modifier
-                        .hazeSource(hazeState),
+                modifier = Modifier.hazeSource(hazeState),
             ) {
                 LazyColumn(
-                state = scrollState,
-                verticalArrangement = Arrangement.spacedBy(32.dp),
-            ) {
-                item {
-                    Spacer(
-                        Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(top = 16.dp),
-                    )
-                }
-                item {
-                    AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
-                }
-                item {
-                    EarixGreetingHero(backdrop)
-                }
-                item {
-                    YourPlaylistsSection(navController = navController)
-                }
-                item {
-                    YourFavoriteArtistsSection(navController = navController)
-                }
-                item {
-                    EndOfPage()
+                    state = scrollState,
+                    verticalArrangement = Arrangement.spacedBy(32.dp),
+                ) {
+                    item {
+                        Spacer(
+                            Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(WindowInsets.statusBars)
+                                .padding(top = 16.dp),
+                        )
+                    }
+                    item {
+                        AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
+                    }
+                    item {
+                        // 3. Pass the backdrop to the Hero Card
+                        EarixGreetingHero(backdrop = backdrop)
+                    }
+                    item {
+                        YourPlaylistsSection(navController = navController)
+                    }
+                    item {
+                        YourFavoriteArtistsSection(navController = navController)
+                    }
+                    item {
+                        EndOfPage()
+                    }
                 }
             }
-        }
         }
 
         if (showLiquidGlassShowcase) {
