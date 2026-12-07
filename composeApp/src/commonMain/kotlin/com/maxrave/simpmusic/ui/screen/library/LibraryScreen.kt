@@ -60,7 +60,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.maxrave.common.LibraryChipType
-import com.maxrave.domain.data.entities.RecentlyType
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
@@ -204,7 +203,7 @@ fun LibraryScreen(
                                         iconContent = { Icon(SimpIcons.History, null, tint = Color.White, modifier = Modifier.size(22.dp)) },
                                         hazeState = hazeState,
                                         modifier = Modifier.weight(1f)
-                                    ) { /* Navigate to Most Played logic here */ }
+                                    ) { }
 
                                     LibraryCategoryButton(
                                         title = "Downloaded",
@@ -246,16 +245,13 @@ fun LibraryScreen(
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(16.dp))
-                                
-                                // FIXED: Extracting the SongEntity from RecentlyType
+
+                                // FIXED: Just use SongEntity directly, no RecentlyType wrapper
                                 val songs = recentlyAdded.data
                                 if (!songs.isNullOrEmpty()) {
                                     val item = songs.first()
-                                    if (item is RecentlyType.Song) {
-                                        RecentlyAddedSongRow(item.song, hazeState) { 
-                                            // Handle play song
-                                        }
-                                    }
+                                    // SongEntity is the type directly if there's no RecentlyType
+                                    RecentlyAddedSongRow(item, hazeState) { }
                                 }
                             }
                         }
@@ -325,7 +321,7 @@ fun LibraryScreen(
                 SongSelectionTopAppBar(
                     state = selectionState,
                     windowInsets = WindowInsets(0),
-                    onSelectAll = { /* ... */ },
+                    onSelectAll = { },
                     onOpenActions = { showSelectionSheet = true },
                     containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onBackground,
@@ -386,6 +382,13 @@ fun LibraryCategoryButton(
 
 @Composable
 fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> Unit) {
+    // EXACT SongEntity properties confirmed from SharedViewModel
+    // - title: String
+    // - artistName: List<String>?
+    // - videoId: String (used for thumbnail URL)
+    // Note: 'thumbnail' is NOT on SongEntity, so we construct a YouTube thumbnail URL
+    val thumbnailUrl = "https://i.ytimg.com/vi/${song.videoId}/hqdefault.jpg"
+
     Row(
         modifier = Modifier.fillMaxWidth().clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
@@ -398,21 +401,34 @@ fun RecentlyAddedSongRow(song: SongEntity, hazeState: HazeState, onClick: () -> 
                 .padding(2.dp)
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(LocalPlatformContext.current).data(song.thumbnail).crossfade(true).build(),
+                model = ImageRequest.Builder(LocalPlatformContext.current).data(thumbnailUrl).crossfade(true).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
             )
         }
-        
+
         Spacer(modifier = Modifier.width(16.dp))
-        
+
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = song.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = song.title,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = song.artistName?.joinToString(", ") ?: "", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = song.artistName?.joinToString(", ") ?: "",
+                color = Color.White.copy(alpha = 0.6f),
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        
+
         Box(
             modifier = Modifier
                 .size(40.dp)

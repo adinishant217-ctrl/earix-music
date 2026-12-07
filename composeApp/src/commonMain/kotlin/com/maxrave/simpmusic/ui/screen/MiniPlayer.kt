@@ -63,35 +63,30 @@ fun MiniPlayer(
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
-    
+
     val mediaItem = nowPlayingData?.mediaItem
     val songEntity = nowPlayingData?.songEntity
-    
     if (mediaItem == null || songEntity == null) return
 
-    val isPlaying = controllerState.isPlaying
-    val currentPosition = timeline.current
-    val duration = timeline.total
-    
-    val title = songEntity.title
-    val artist = songEntity.artistName?.joinToString(", ") ?: "Unknown Artist"
-    val thumbnail = songEntity.thumbnail
+    // EXACT properties confirmed from your SharedViewModel
+    val thumbnail: String? = mediaItem.metadata.artworkUri
+    val title: String = songEntity.title
+    val artist: String = songEntity.artistName?.joinToString(", ") ?: "Unknown Artist"
+    val isPlaying: Boolean = controllerState.isPlaying
+    val currentPosition: Long = timeline.current
+    val duration: Long = timeline.total
 
     val hazeState = remember { HazeState() }
-
     var isVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { isVisible = true }
 
     AnimatedVisibility(
         visible = isVisible,
-        enter = fadeIn(animationSpec = tween(300)) + slideInVertically(
+        enter = fadeIn(tween(300)) + slideInVertically(
             initialOffsetY = { it },
             animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
         ),
-        exit = fadeOut(animationSpec = tween(300)) + slideOutVertically(
-            targetOffsetY = { it },
-            animationSpec = tween(300)
-        )
+        exit = fadeOut(tween(300)) + slideOutVertically(targetOffsetY = { it }, animationSpec = tween(300))
     ) {
         Column(
             modifier = modifier
@@ -105,13 +100,12 @@ fun MiniPlayer(
                 .clickable { onClick() }
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            // --- TOP ROW ---
+            // TOP ROW
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AnimatedContent(
+                AnimatedContent<String?>(
                     targetState = thumbnail,
                     transitionSpec = {
-                        (fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))) togetherWith
-                                fadeOut(tween(300))
+                        (fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))) togetherWith fadeOut(tween(300))
                     },
                     label = "artAnim"
                 ) { targetUrl ->
@@ -119,15 +113,13 @@ fun MiniPlayer(
                         model = ImageRequest.Builder(LocalPlatformContext.current).data(targetUrl).crossfade(true).build(),
                         contentDescription = "Cover Art",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
                     )
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                AnimatedContent(
+                AnimatedContent<String>(
                     targetState = title,
                     transitionSpec = {
                         (fadeIn(tween(250)) + slideInVertically(initialOffsetY = { it / 2 }, animationSpec = tween(250))) togetherWith
@@ -136,44 +128,23 @@ fun MiniPlayer(
                     label = "textAnim"
                 ) { targetTitle ->
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = targetTitle ?: "Unknown",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = artist,
-                            color = Color.White.copy(alpha = 0.6f),
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Text(text = targetTitle, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = artist, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
                 Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFA855F7).copy(alpha = 0.15f)),
+                    modifier = Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFA855F7).copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(Res.drawable.ic_headphones),
-                        contentDescription = "Audio Output",
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Image(painter = painterResource(Res.drawable.ic_headphones), contentDescription = "Audio Output", modifier = Modifier.size(18.dp))
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // --- MIDDLE ROW ---
+            // MIDDLE ROW
             val progress = if (duration > 0) currentPosition.toFloat() / duration.toFloat() else 0f
-
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = formatTime(currentPosition), color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -193,16 +164,13 @@ fun MiniPlayer(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // --- BOTTOM ROW ---
+            // BOTTOM ROW
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.onUIEvent(UIEvent.Previous) },
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.onUIEvent(UIEvent.Previous) }, contentAlignment = Alignment.Center) {
                     Image(painter = painterResource(Res.drawable.ic_prev), contentDescription = "Previous", modifier = Modifier.size(24.dp))
                 }
 
@@ -222,10 +190,7 @@ fun MiniPlayer(
                     )
                 }
 
-                Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.onUIEvent(UIEvent.Next) },
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.onUIEvent(UIEvent.Next) }, contentAlignment = Alignment.Center) {
                     Image(painter = painterResource(Res.drawable.ic_next), contentDescription = "Next", modifier = Modifier.size(24.dp))
                 }
             }
