@@ -457,19 +457,20 @@ fun App(
             if (isLightScheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
         // Earix cosmic background: fixed image + dark overlay behind everything.
         // Scaffold is transparent so it shows through; screens keep transparent roots.
+        val isHomeRoute =
+            navBackStackEntry?.destination?.hierarchy?.any {
+                it.hasRoute(HomeDestination::class)
+            } == true
         Box(Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(Res.drawable.earix_background),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-                alpha = 0.6f,
-            )
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color(0x8C0D0618)),
-            )
+            if (!isHomeRoute) {
+                Image(
+                    painter = painterResource(Res.drawable.earix_background),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.6f,
+                )
+            }
             Scaffold(
                 containerColor =
                     if (isDesktopShell) desktopWindow else Color.Transparent,

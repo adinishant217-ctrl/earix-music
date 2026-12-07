@@ -2,6 +2,7 @@ package com.maxrave.simpmusic.ui.screen.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +20,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import org.jetbrains.compose.resources.painterResource
+import com.maxrave.simpmusic.expect.ui.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.earix_background
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.maxrave.logger.Logger
@@ -68,6 +76,8 @@ fun HomeScreen(
             blurEnabled = true,
         )
 
+    val backdrop = rememberLayerBackdrop()
+
     LaunchedEffect(scrollState) {
         snapshotFlow { scrollState.firstVisibleItemIndex }
             .collect {
@@ -114,9 +124,22 @@ fun HomeScreen(
         Box(
             modifier =
                 Modifier
-                    .hazeSource(hazeState),
+                    .fillMaxSize()
+                    .layerBackdrop(backdrop),
         ) {
-            LazyColumn(
+            Image(
+                painter = painterResource(Res.drawable.earix_background),
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                alpha = 0.6f,
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .hazeSource(hazeState),
+            ) {
+                LazyColumn(
                 state = scrollState,
                 verticalArrangement = Arrangement.spacedBy(32.dp),
             ) {
@@ -132,7 +155,7 @@ fun HomeScreen(
                     AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
                 }
                 item {
-                    EarixGreetingHero()
+                    EarixGreetingHero(backdrop)
                 }
                 item {
                     YourPlaylistsSection(navController = navController)
@@ -144,6 +167,7 @@ fun HomeScreen(
                     EndOfPage()
                 }
             }
+        }
         }
 
         if (showLiquidGlassShowcase) {

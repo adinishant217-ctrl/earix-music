@@ -1,11 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.home
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,7 +8,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +35,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,17 +43,13 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
-import com.maxrave.simpmusic.expect.ui.layerBackdrop
-import com.maxrave.simpmusic.expect.ui.rememberBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberReducedMotionEnabled
 import com.maxrave.simpmusic.ui.theme.typo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.earix_background
 import simpmusic.composeapp.generated.resources.greeting_find_feeling
 import simpmusic.composeapp.generated.resources.greeting_find_feeling_support
 import simpmusic.composeapp.generated.resources.greeting_keep_discovering
@@ -75,8 +64,6 @@ import simpmusic.composeapp.generated.resources.greeting_your_sound
 import simpmusic.composeapp.generated.resources.greeting_your_sound_support
 import simpmusic.composeapp.generated.resources.greeting_your_universe
 import simpmusic.composeapp.generated.resources.greeting_your_universe_support
-import kotlin.math.PI
-import kotlin.math.sin
 
 /**
  * The Earix greeting hero.
@@ -193,20 +180,16 @@ private val HeroHeight = 132.dp
 private val HeroLensHeight = 20.dp
 private val HeroLensAmount = 18.dp
 
-// Frost, kept light so the stars stay points rather than blobs.
-private val HeroBlur = 8.dp
-
-// The whole surface tint: 6% white. Under 10% by design, so the backdrop — stars included — shows
-// through instead of being painted over by a purple wash.
-private val HeroTint = Color(0x0FFFFFFF)
 private const val GreetingRotationMillis = 7_000L
 private const val ReducedMotionRotationMillis = 10_000L
 
 @Composable
-fun EarixGreetingHero(modifier: Modifier = Modifier) {
+fun EarixGreetingHero(
+    backdrop: com.maxrave.simpmusic.expect.ui.PlatformBackdrop,
+    modifier: Modifier = Modifier,
+) {
     val reducedMotion = rememberReducedMotionEnabled()
     var index by rememberSaveable { mutableIntStateOf(0) }
-    val greeting = EarixGreetings[index]
 
     // Rotation only runs while the screen is started, and stops as soon as the card leaves
     // composition — a scrolled-away hero must not keep a timer (or a shader) alive.
@@ -222,30 +205,6 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
         onStopOrDispose { job.cancel() }
     }
 
-    // The recorded layer the glass samples. `rememberBackdrop` paints a base colour and then the
-    // source box's content into it, so the shader sees real pixels rather than an empty layer.
-    val backdrop = rememberBackdrop(Color(0xFF07030F))
-
-    // Ambient motion is generated at the SOURCE, so what the lens bends and disperses is a moving
-    // image — that is what makes the refraction read as glass rather than a static tint.
-    val progress =
-        if (reducedMotion) {
-            0.35f
-        } else {
-            val ambient = rememberInfiniteTransition(label = "earix-greeting-ambient")
-            val animated by
-                ambient.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            animation = tween(durationMillis = 14_000, easing = LinearEasing),
-                            repeatMode = RepeatMode.Restart,
-                        ),
-                    label = "earix-greeting-progress",
-                )
-            animated
-        }
 
     Box(
         modifier =
@@ -254,39 +213,8 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
                 .padding(horizontal = 20.dp)
                 .height(HeroHeight),
     ) {
-        // Backdrop SOURCE: the real cosmic background the app paints behind this card, plus the
-        // bold animated scene. Drawn first, as a sibling of the glass — never as its child, or the
-        // layer would record the glass it feeds.
-        Box(
-            modifier =
-                Modifier
-                    .matchParentSize()
-                    .clip(HeroShape)
-                    .layerBackdrop(backdrop),
-        ) {
-            // Same painter, same alpha and same overlay as App.kt's app-wide background, so the
-            // glass samples the pixels the user actually sees behind the card.
-            Image(
-                painter = painterResource(Res.drawable.earix_background),
-                contentDescription = null,
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-                alpha = 0.6f,
-            )
-            Canvas(Modifier.matchParentSize()) {
-                drawRect(Color(0x8C0D0618))
-            }
-            Canvas(Modifier.matchParentSize()) {
-                drawCosmicScene(greeting.accent, progress)
-            }
-            Canvas(Modifier.matchParentSize()) {
-                drawGreetingVisual(greeting.visual, progress, greeting.accent)
-            }
-        }
-
-        // The glass: samples the recorded backdrop directly, frosts it lightly, then bends it with
-        // a lens at the rim. No highlight/shadow from the library — the rim is drawn as a gradient
-        // stroke below instead of a solid white border.
+        // The glass: samples the real backdrop passed in from HomeScreen, frosts it lightly, then
+        // bends it with a lens at the rim. No fake image, no overlay, no purple tint.
         Box(
             modifier =
                 Modifier
@@ -295,11 +223,10 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
                         backdrop = backdrop,
                         shape = { HeroShape },
                         effects = {
-                            blur(HeroBlur.toPx())
+                            blur(radius = 20f.dp.toPx())
                             lens(
                                 refractionHeight = HeroLensHeight.toPx(),
                                 refractionAmount = HeroLensAmount.toPx(),
-                                // Adds the radial pull term, so the rim magnifies as well as bends.
                                 depthEffect = true,
                                 chromaticAberration = true,
                             )
@@ -307,7 +234,7 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
                         highlight = null,
                         shadow = null,
                         onDrawSurface = {
-                            drawRect(HeroTint)
+                            drawRect(Color.White.copy(alpha = 0.05f))
                         },
                     ),
         ) {
@@ -387,221 +314,3 @@ fun EarixGreetingHero(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * What the lens actually bends: three large saturated blooms, a bright sweeping band and a hard
- * starfield.
- *
- * Every element here is chosen for how it survives the frost. Blur 14 dp destroys 1 dp hairlines,
- * so the structure is big (blooms of most of the card) and high-contrast (a band with real white in
- * it, stars at up to 90% alpha). Dispersion is a per-channel sample offset, so it needs colour
- * edges — a smooth mono-hue gradient splits into nothing.
- */
-private fun DrawScope.drawCosmicScene(
-    accent: Color,
-    progress: Float,
-) {
-    val t = progress * 2f * PI.toFloat()
-
-    bloom(accent, Offset(size.width * 0.20f, size.height * 0.16f), size.maxDimension * 0.85f, 0.90f)
-    bloom(Color(0xFFFF4FD8), Offset(size.width * 0.88f, size.height * 0.92f), size.maxDimension * 0.70f, 0.62f)
-    bloom(Color(0xFF3F8CFF), Offset(size.width * 0.74f, size.height * 0.05f), size.maxDimension * 0.55f, 0.52f)
-
-    // A bright band sweeping left to right. Its leading and trailing edges are the sharpest thing
-    // in the card, which is where the dispersion fringe shows.
-    val travel = progress * (size.width + size.height) - size.height * 0.5f
-    drawRect(
-        Brush.linearGradient(
-            colors =
-                listOf(
-                    Color.Transparent,
-                    Color(0x7AFFFFFF),
-                    Color(0x44B07CFF),
-                    Color.Transparent,
-                ),
-            start = Offset(travel - size.width * 0.22f, 0f),
-            end = Offset(travel + size.width * 0.22f, size.height),
-        ),
-    )
-
-    // Starfield: small hard points that drift, so the rim is re-sampled every frame.
-    repeat(44) { star ->
-        val seed = star * 0.6180339f
-        val x = (seed * 7.31f % 1f) * size.width
-        val y = ((seed * 11.7f + progress * 0.16f) % 1f) * size.height
-        val twinkle = 0.45f + 0.55f * sin(t + star * 0.7f)
-        drawCircle(
-            color = Color.White.copy(alpha = 0.28f + 0.62f * twinkle),
-            radius = (0.8f + (star % 3) * 0.8f).dp.toPx(),
-            center = Offset(x, y),
-        )
-    }
-
-    // The thin light line along the top edge that glass catches.
-    drawRect(Brush.verticalGradient(0f to Color(0x3DFFFFFF), 0.22f to Color.Transparent))
-}
-
-private fun DrawScope.bloom(
-    color: Color,
-    center: Offset,
-    radius: Float,
-    alpha: Float,
-) {
-    drawCircle(
-        brush =
-            Brush.radialGradient(
-                colors =
-                    listOf(
-                        color.copy(alpha = alpha),
-                        color.copy(alpha = alpha * 0.42f),
-                        Color.Transparent,
-                    ),
-                center = center,
-                radius = radius,
-            ),
-        radius = radius,
-        center = center,
-    )
-}
-
-/**
- * The one place the seven greetings differ. Now that it sits behind a light-tinted lens the strokes
- * can carry real weight without competing with the headline.
- *
- * [progress] runs 0→1 over 14s; reduced motion passes a fixed 0.35 so the frame is static but
- * still shows the visual rather than an empty card.
- */
-private fun DrawScope.drawGreetingVisual(
-    visual: GreetingVisual,
-    progress: Float,
-    accent: Color,
-) {
-    val t = progress * 2f * PI.toFloat()
-    when (visual) {
-        GreetingVisual.Glow -> {
-            val pulse = 0.5f + 0.5f * sin(t)
-            drawCircle(
-                brush =
-                    Brush.radialGradient(
-                        colors = listOf(accent.copy(alpha = 0.36f + 0.14f * pulse), Color.Transparent),
-                        center = Offset(size.width * 0.24f, size.height * 0.32f),
-                        radius = size.height * (0.75f + 0.12f * pulse),
-                    ),
-                radius = size.maxDimension,
-                center = Offset(size.width * 0.24f, size.height * 0.32f),
-            )
-        }
-
-        GreetingVisual.SoundWave -> {
-            repeat(3) { line ->
-                val path = Path()
-                val amplitude = size.height * (0.09f - line * 0.018f)
-                val phase = t + line * 1.1f
-                var x = 0f
-                while (x <= size.width) {
-                    val y = size.height * 0.55f + sin(x / size.width * 6.5f + phase) * amplitude
-                    if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
-                    x += 6f
-                }
-                drawPath(
-                    path = path,
-                    color = accent.copy(alpha = 0.30f - line * 0.06f),
-                    style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-        }
-
-        GreetingVisual.Universe -> {
-            repeat(26) { star ->
-                val seed = star * 0.618f
-                val x = (seed * 7.31f % 1f) * size.width
-                val drift = (seed * 11.7f % 1f) * size.height
-                val y = (drift + t * 6f) % size.height
-                val twinkle = 0.5f + 0.5f * sin(t * 2f + star)
-                drawCircle(
-                    color = accent.copy(alpha = 0.22f + 0.55f * twinkle),
-                    radius = (0.7f + (star % 3) * 0.5f).dp.toPx(),
-                    center = Offset(x, y),
-                )
-            }
-        }
-
-        GreetingVisual.Sound -> {
-            val bars = 6
-            val barWidth = 3.5.dp.toPx()
-            val gap = 5.dp.toPx()
-            val total = bars * barWidth + (bars - 1) * gap
-            val startX = size.width - total - 22.dp.toPx()
-            val bottom = size.height - 20.dp.toPx()
-            repeat(bars) { bar ->
-                val level = 0.5f + 0.5f * sin(t + bar * 0.9f)
-                val height = size.height * (0.06f + 0.20f * level)
-                drawRoundRect(
-                    color = accent.copy(alpha = 0.48f),
-                    topLeft = Offset(startX + bar * (barWidth + gap), bottom - height),
-                    size = Size(barWidth, height),
-                    cornerRadius = CornerRadius(barWidth / 2f),
-                )
-            }
-        }
-
-        GreetingVisual.FlowingLight -> {
-            val travel = (progress % 1f) * size.width * 2.2f - size.width * 0.6f
-            drawRect(
-                brush =
-                    Brush.linearGradient(
-                        colors =
-                            listOf(
-                                Color.Transparent,
-                                accent.copy(alpha = 0.34f),
-                                Color.Transparent,
-                            ),
-                        start = Offset(travel - size.width * 0.28f, 0f),
-                        end = Offset(travel + size.width * 0.28f, size.height),
-                    ),
-            )
-        }
-
-        GreetingVisual.Rhythm -> {
-            val center = Offset(size.width * 0.84f, size.height * 0.3f)
-            repeat(3) { ring ->
-                val phase = (progress + ring / 3f) % 1f
-                drawCircle(
-                    color = accent.copy(alpha = 0.34f * (1f - phase)),
-                    radius = size.height * 0.14f + phase * size.height * 0.5f,
-                    center = center,
-                    style = Stroke(width = 1.6.dp.toPx()),
-                )
-            }
-        }
-
-        GreetingVisual.Discovery -> {
-            val spots =
-                listOf(
-                    0.72f to 0.26f,
-                    0.86f to 0.52f,
-                    0.63f to 0.68f,
-                    0.93f to 0.20f,
-                )
-            spots.forEachIndexed { i, (fx, fy) ->
-                val phase = (progress + i * 0.25f) % 1f
-                val alpha = (1f - (2f * phase - 1f).let { kotlin.math.abs(it) }) * 0.75f
-                val radius = (2.5f + 2.5f * alpha).dp.toPx()
-                val center = Offset(size.width * fx, size.height * fy)
-                drawLine(
-                    color = accent.copy(alpha = alpha),
-                    start = Offset(center.x - radius, center.y),
-                    end = Offset(center.x + radius, center.y),
-                    strokeWidth = 1.2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = accent.copy(alpha = alpha),
-                    start = Offset(center.x, center.y - radius),
-                    end = Offset(center.x, center.y + radius),
-                    strokeWidth = 1.2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
-        }
-    }
-}
