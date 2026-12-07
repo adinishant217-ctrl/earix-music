@@ -1,6 +1,5 @@
 package com.maxrave.simpmusic.ui.screen.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -21,12 +20,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
+import com.maxrave.simpmusic.ui.component.EarixAuroraBackground
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ShareSavedLyricsDialog
 import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassShowcase
@@ -36,11 +35,8 @@ import com.maxrave.simpmusic.viewModel.SharedViewModel
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.rememberHazeState
-import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.earix_background
 
 @OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +85,7 @@ fun HomeScreen(
             sharedViewModel.reloadDestinationDone()
         }
     }
+    
     LaunchedEffect(openAppTime, shareLyricsPermissions) {
         Logger.w("HomeScreen", "openAppTime: $openAppTime, shareLyricsPermissions: $shareLyricsPermissions")
         if ((openAppTime == 1 || openAppTime % 15 == 0) && openAppTime <= 60 && !shareLyricsPermissions) {
@@ -115,16 +112,12 @@ fun HomeScreen(
         Box(
             modifier = Modifier.fillMaxSize(),
         ) {
-            // 1. The Background Image
-            Image(
-                painter = painterResource(Res.drawable.earix_background),
-                contentDescription = null,
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-                alpha = 0.6f,
+            // 1. The New Animated Aurora Background (Replaces the static image)
+            EarixAuroraBackground(
+                modifier = Modifier.matchParentSize()
             )
             
-            // 2. The Haze Source captures the background
+            // 2. The Haze Source captures the animated background
             Box(
                 modifier = Modifier.hazeSource(hazeState),
             ) {
@@ -144,7 +137,7 @@ fun HomeScreen(
                         AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
                     }
                     item {
-                        // 3. Pass the hazeState to the Hero Card
+                        // 3. Pass the hazeState to the Hero Card for the glass blur
                         EarixGreetingHero(hazeState = hazeState)
                     }
                     item {
