@@ -409,9 +409,8 @@ private fun NowPlayingM3ExpressiveLayout(
                         Spacer(
                             modifier =
                                 Modifier
+                                    .widthIn(max = 200.dp)
                                     .fillMaxWidth()
-                                    .padding(horizontal = 28.dp)
-                                    .widthIn(max = 220.dp)
                                     .align(Alignment.CenterHorizontally)
                                     .onGloballyPositioned { coords ->
                                         middleLayoutHeightDp =

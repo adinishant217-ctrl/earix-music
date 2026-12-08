@@ -284,9 +284,8 @@ internal fun ExpressiveArtworkCardPage(
             Box(
                 modifier =
                     Modifier
+                        .widthIn(max = 200.dp)
                         .fillMaxWidth()
-                         .padding(horizontal = 28.dp)
-                        .widthIn(max = 220.dp)
                         .align(Alignment.CenterHorizontally)
                         .alpha(if (pageHasCanvas) 0f else 1f)
                         .aspectRatio(cardAspectRatio)
