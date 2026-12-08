@@ -488,6 +488,7 @@ fun App(
                                             } else {
                                                 Modifier
                                             }
+                                        )
                                         .hazeSource(hazeState),
                                 ) {
                                     AppNavigationGraph(
