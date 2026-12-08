@@ -529,24 +529,28 @@ fun ExpandedMiniPlayer(
                         onDoubleClick = onClick
                     )
             ) {
-                Text(
-                    title,
-                    color = Color.White,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Crossfade(targetState = title, animationSpec = tween(240), label = "expanded-mini-title") { animatedTitle ->
+                    Text(
+                        animatedTitle,
+                        color = Color.White,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 Spacer(Modifier.height(4.dp))
 
-                Text(
-                    artist,
-                    color = Color.White.copy(.60f),
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Crossfade(targetState = artist, animationSpec = tween(240), label = "expanded-mini-artist") { animatedArtist ->
+                    Text(
+                        animatedArtist,
+                        color = Color.White.copy(.60f),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 if (album != null) {
                     Spacer(Modifier.height(3.dp))
