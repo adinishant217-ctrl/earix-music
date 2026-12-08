@@ -362,7 +362,7 @@ fun App(
             it.hasRoute(HomeDestination::class)
         } == true
 
-        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+        Box(Modifier.fillMaxSize()) {
             if (!isHomeRoute) {
                 Image(
                     painter = painterResource(Res.drawable.earix_background),
@@ -488,7 +488,7 @@ fun App(
                                             } else {
                                                 Modifier
                                             }
-                                        ),
+                                        .hazeSource(hazeState),
                                 ) {
                                     AppNavigationGraph(
                                         innerPadding = innerPadding,
