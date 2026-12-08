@@ -97,7 +97,6 @@ class ListenTogetherPlaybackBridge(
         scope.launch { publishTrackChangesAsHost() }
         scope.launch { publishPlayPauseAsHost() }
         scope.launch { publishSeeksAsHost() }
-        scope.launch { prepareAndReportGuestTracks() }
         scope.launch { refreshGuestRoomState() }
     }
 
@@ -115,6 +114,7 @@ class ListenTogetherPlaybackBridge(
                 withContext(Dispatchers.Main) { handler.player.crossfadeSuppressed = inRoom }
                 if (!inRoom) {
                     lastRoomPlaying = false
+                    guestPreparedTrackId = null
                 } else if (!repository.room.value.isHost) {
                     // Ask for the live position the moment we are in. The state pushed on join
                     // carries the position as of the host's LAST command, which can be minutes old
@@ -537,23 +537,6 @@ class ListenTogetherPlaybackBridge(
                 trackInfo = null,
             )
         }
-    }
-
-    // ─────────────────────────── guest readiness and recovery ───────────────────────────
-
-    /**
-     * The metroserver buffer_ready endpoint is per-client: once this guest has prepared the track,
-     * the server replies to that guest with a current seek and play/pause state. It does not pause
-     * the host or broadcast a global "everyone ready" barrier. Track preparation therefore happens
-     * in playTrack(), before this guest applies PLAY.
-     */
-    private suspend fun prepareAndReportGuestTracks() {
-        repository.room
-            .map { it.inRoom to it.isHost }
-            .distinctUntilChanged()
-            .collect { (inRoom, isHost) ->
-                if (!inRoom || isHost) guestPreparedTrackId = null
-            }
     }
 
     /**
