@@ -174,6 +174,9 @@ import simpmusic.composeapp.generated.resources.cancel
 import simpmusic.composeapp.generated.resources.change
 import simpmusic.composeapp.generated.resources.check_for_updates
 import simpmusic.composeapp.generated.resources.checking_for_updates
+import simpmusic.composeapp.generated.resources.check_for_updates_subtitle
+import simpmusic.composeapp.generated.resources.help_support
+import simpmusic.composeapp.generated.resources.help_support_subtitle
 import simpmusic.composeapp.generated.resources.download_started
 import simpmusic.composeapp.generated.resources.change_language_warning
 import simpmusic.composeapp.generated.resources.clear
@@ -349,6 +352,17 @@ fun SettingScreen(
     val localDensity = LocalDensity.current
     val uriHandler = LocalUriHandler.current
     val coroutineScope = rememberCoroutineScope()
+    var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var isCheckingForUpdates by remember { mutableStateOf(false) }
+    val checkForUpdates: () -> Unit = {
+        if (!isCheckingForUpdates) {
+            isCheckingForUpdates = true
+            coroutineScope.launch {
+                updateResult = fetchLatestUpdate()
+                isCheckingForUpdates = false
+            }
+        }
+    }
 
     var width by rememberSaveable { mutableIntStateOf(0) }
 
@@ -979,6 +993,25 @@ fun SettingScreen(
                     subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
                     onClick = { navController.navigate(CreditDestination) },
                 )
+                SettingItem(
+                    hazeState = hazeState,
+                    title = stringResource(Res.string.check_for_updates),
+                    subtitle = if (isCheckingForUpdates) {
+                        stringResource(Res.string.checking_for_updates)
+                    } else {
+                        stringResource(Res.string.check_for_updates_subtitle)
+                    },
+                    isEnable = !isCheckingForUpdates,
+                    onClick = checkForUpdates,
+                )
+                SettingItem(
+                    hazeState = hazeState,
+                    title = stringResource(Res.string.help_support),
+                    subtitle = stringResource(Res.string.help_support_subtitle),
+                    onClick = {
+                        uriHandler.openUri("mailto:Earixhelp@proton.me?subject=Earix%20Support")
+                    },
+                )
             }
         }
         item(key = "end") {
@@ -996,6 +1029,15 @@ fun SettingScreen(
         LoadingDialog(
             true,
             showLoadingDialog.second,
+        )
+    }
+    updateResult?.let { result ->
+        UpdateResultDialog(
+            result = result,
+            currentVersion = VersionManager.getVersionName(),
+            onDownload = { info -> downloadUpdateApk(info.apkUrl, info.fileName) },
+            onOpenReleases = { uriHandler.openUri(it) },
+            onDismiss = { updateResult = null },
         )
     }
     val basisAlertData by viewModel.basicAlertData.collectAsStateWithLifecycle()
