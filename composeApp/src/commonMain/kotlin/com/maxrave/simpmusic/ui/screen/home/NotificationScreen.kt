@@ -143,6 +143,17 @@ fun NotificationScreen(
                         ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
+                    recentRelease?.let { release ->
+                        item(key = "earix_release_update") {
+                            EarixUpdateNotification(release) {
+                                if (getPlatform() == Platform.Android) {
+                                    downloadUpdateApk(release.apkUrl, release.fileName)
+                                } else if (release.releaseUrl.isNotBlank()) {
+                                    uriHandler.openUri(release.releaseUrl)
+                                }
+                            }
+                        }
+                    }
                     items(it, key = { it.id }) { notification ->
                         NotificationItem(
                             notification = notification,
@@ -224,6 +235,42 @@ fun NotificationScreen(
 }
 
 @Composable
+@Composable
+private fun EarixUpdateNotification(
+    release: UpdateInfo,
+    onDownload: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color(0xFF21152F).copy(alpha = 0.88f))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        Text(
+            text = "EARIX UPDATE • v${release.version}",
+            style = typo().labelMedium,
+            color = Color(0xFFC084FC),
+        )
+        Text(
+            text = "A new Earix update is here",
+            style = typo().titleMedium,
+            color = Color.White,
+        )
+        Text(
+            text = release.releaseNotes.ifBlank { "Performance improvements and refinements." },
+            style = typo().bodyMedium,
+            color = Color.White.copy(alpha = 0.78f),
+        )
+        if (isNewerVersion(release.version, VersionManager.getVersionName())) {
+            TextButton(onClick = onDownload) {
+                Text("Download update", color = Color(0xFFC084FC))
+            }
+        }
+    }
+}
+
 fun NotificationItem(
     notification: NotificationEntity,
     navController: NavController,
