@@ -4,6 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -112,13 +113,10 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = CircleShape,
-            color = Color(0x663A1C55),
-            shadowElevation = 8.dp,
+            color = Color.Transparent,
+            shadowElevation = 0.dp,
             interactionSource = prevInteraction,
-            modifier =
-                Modifier
-                    .size(46.dp)
-                    .border(1.dp, Color(0x99C084FC), CircleShape),
+            modifier = Modifier.size(42.dp),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
@@ -128,7 +126,7 @@ fun ExpressiveTransportRow(
                         Color.White.copy(
                             alpha = if (controllerState.isPreviousAvailable) 0.92f else 0.4f,
                         ),
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -140,13 +138,10 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = CircleShape,
-            color = Color(0xDDA855F7),
-            shadowElevation = 12.dp,
+            color = Color.White.copy(alpha = 0.12f),
+            shadowElevation = 8.dp,
             interactionSource = playInteraction,
-            modifier =
-                Modifier
-                    .size(54.dp)
-                    .border(1.dp, Color(0xFFE9D5FF), CircleShape),
+            modifier = Modifier.size(46.dp).shadow(8.dp, CircleShape).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Crossfade(
@@ -161,7 +156,7 @@ fun ExpressiveTransportRow(
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(24.dp),
                                 color = Color(0xFF17181B),
                                 strokeWidth = 3.dp,
                             )
@@ -178,7 +173,7 @@ fun ExpressiveTransportRow(
                                     imageVector = if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
                                     contentDescription = "",
                                     tint = Color.White,
-                                    modifier = Modifier.size(25.dp),
+                                    modifier = Modifier.size(23.dp),
                                 )
                             }
                         }
@@ -194,13 +189,10 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = CircleShape,
-            color = Color(0x663A1C55),
-            shadowElevation = 8.dp,
+            color = Color.Transparent,
+            shadowElevation = 0.dp,
             interactionSource = nextInteraction,
-            modifier =
-                Modifier
-                    .size(46.dp)
-                    .border(1.dp, Color(0x99C084FC), CircleShape),
+            modifier = Modifier.size(42.dp),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
@@ -210,7 +202,7 @@ fun ExpressiveTransportRow(
                         Color.White.copy(
                             alpha = if (controllerState.isNextAvailable) 0.92f else 0.4f,
                         ),
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
