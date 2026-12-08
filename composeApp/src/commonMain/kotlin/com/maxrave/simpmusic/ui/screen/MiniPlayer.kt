@@ -72,7 +72,7 @@ import kotlin.math.sin
 
 private val MiniPlayerPurple = Color(0xFFA855F7)
 private val MiniPlayerShape = RoundedCornerShape(25.dp)
-private val GlassSurface = Color(0xE817171B)
+private val GlassSurface = Color.White.copy(alpha = 0.055f)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -244,7 +244,7 @@ fun ExpandedMiniPlayer(
             .shadow(24.dp, RoundedCornerShape(32.dp), ambientColor = Color.Black.copy(.38f), spotColor = MiniPlayerPurple.copy(.16f))
             .clip(RoundedCornerShape(32.dp))
             .hazeEffect(state = hazeState)
-            .background(Color(0xED17171C))
+            .background(Color.White.copy(alpha = 0.065f))
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.22f), MiniPlayerPurple.copy(.22f), Color.White.copy(.06f))), RoundedCornerShape(32.dp))
             .pointerInput(Unit) {
                 var downwardDrag = 0f
