@@ -1,3 +1,4 @@
+
 package com.maxrave.simpmusic
 
 import androidx.compose.animation.AnimatedVisibility
@@ -168,7 +169,7 @@ fun App(
 
     val themeColorSource by viewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by viewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
-    
+
     val isShowMiniPlayer by remember {
         derivedStateOf {
             val item = nowPlayingData?.mediaItem
@@ -182,6 +183,7 @@ fun App(
 
     var autoUpdateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
     val updateToastScope = rememberCoroutineScope()
+
     LaunchedEffect(Unit) {
         delay(4_000L)
         when (val result = fetchLatestUpdate()) {
@@ -196,6 +198,7 @@ fun App(
         val intent = intent ?: return@LaunchedEffect
         val data = intent.data
         Logger.d("MainActivity", "onCreate: $data")
+
         if (data != null) {
             if (data == "simpmusic://notification".toUri()) {
                 viewModel.setIntent(null)
@@ -210,43 +213,63 @@ fun App(
                 val appPath = if (data.scheme == "simpmusic") data.host else segments.getOrNull(1)
                 Logger.d("MainActivity", "simpmusic.org deep link, appPath: $appPath")
                 viewModel.setIntent(null)
+
                 when (appPath) {
                     "watch" -> {
-                        data.getQueryParameter("v")?.let { videoId -> viewModel.loadSharedMediaItem(videoId) }
+                        data.getQueryParameter("v")?.let { videoId ->
+                            viewModel.loadSharedMediaItem(videoId)
+                        }
                     }
                     "playlist" -> {
                         data.getQueryParameter("list")?.let { playlistId ->
-                            if (playlistId.startsWith("OLAK5uy_")) navController.navigate(AlbumDestination(browseId = playlistId))
-                            else if (playlistId.startsWith("VL")) navController.navigate(PlaylistDestination(playlistId = playlistId))
-                            else navController.navigate(PlaylistDestination(playlistId = "VL$playlistId"))
+                            if (playlistId.startsWith("OLAK5uy_")) {
+                                navController.navigate(AlbumDestination(browseId = playlistId))
+                            } else if (playlistId.startsWith("VL")) {
+                                navController.navigate(PlaylistDestination(playlistId = playlistId))
+                            } else {
+                                navController.navigate(PlaylistDestination(playlistId = "VL$playlistId"))
+                            }
                         }
                     }
                     "channel", "c" -> {
                         val artistId = if (data.scheme == "simpmusic") segments.firstOrNull() else segments.getOrNull(2)
                         artistId?.let {
-                            if (it.startsWith("UC")) navController.navigate(ArtistDestination(channelId = it))
-                            else viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
+                            if (it.startsWith("UC")) {
+                                navController.navigate(ArtistDestination(channelId = it))
+                            } else {
+                                viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
+                            }
                         }
                     }
                     "album" -> {
-                        data.getQueryParameter("id")?.let { albumId -> navController.navigate(AlbumDestination(browseId = albumId)) }
+                        data.getQueryParameter("id")?.let { albumId ->
+                            navController.navigate(AlbumDestination(browseId = albumId))
+                        }
                     }
                     "library" -> {
                         val type = data.getQueryParameter("type")
-                        if (type.isNullOrBlank()) navController.navigate(LibraryDestination)
-                        else navController.navigate(LibraryDynamicPlaylistDestination(type = type))
+                        if (type.isNullOrBlank()) {
+                            navController.navigate(LibraryDestination)
+                        } else {
+                            navController.navigate(LibraryDynamicPlaylistDestination(type = type))
+                        }
                     }
                     else -> viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
                 }
             } else {
                 Logger.d("MainActivity", "onCreate: $data")
+
                 when (val path = data.pathSegments.firstOrNull()) {
                     "playlist" -> {
                         data.getQueryParameter("list")?.let { playlistId ->
                             viewModel.setIntent(null)
-                            if (playlistId.startsWith("OLAK5uy_")) navController.navigate(AlbumDestination(browseId = playlistId))
-                            else if (playlistId.startsWith("VL")) navController.navigate(PlaylistDestination(playlistId = playlistId))
-                            else navController.navigate(PlaylistDestination(playlistId = "VL$playlistId"))
+                            if (playlistId.startsWith("OLAK5uy_")) {
+                                navController.navigate(AlbumDestination(browseId = playlistId))
+                            } else if (playlistId.startsWith("VL")) {
+                                navController.navigate(PlaylistDestination(playlistId = playlistId))
+                            } else {
+                                navController.navigate(PlaylistDestination(playlistId = "VL$playlistId"))
+                            }
                         }
                     }
                     "channel", "c" -> {
@@ -264,7 +287,9 @@ fun App(
                             path == "watch" -> data.getQueryParameter("v")
                             data.host == "youtu.be" -> path
                             else -> null
-                        }?.let { videoId -> viewModel.loadSharedMediaItem(videoId) }
+                        }?.let { videoId ->
+                            viewModel.loadSharedMediaItem(videoId)
+                        }
                     }
                 }
             }
@@ -272,18 +297,24 @@ fun App(
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
+
     LaunchedEffect(navBackStackEntry) {
         Logger.d("MainActivity", "Current destination: ${navBackStackEntry?.destination?.route}")
+
         if (navBackStackEntry?.destination?.route?.contains("FullscreenDestination") == true) {
             isShowNowPlaylistScreen = false
         }
+
         isInFullscreen = navBackStackEntry?.destination?.hierarchy?.any {
             it.hasRoute(FullscreenDestination::class) || it.hasRoute(WrappedDestination::class)
         } == true
     }
-    
+
     LaunchedEffect(showAnalyticsTab) {
-        if (!showAnalyticsTab && navBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(AnalyticsDestination::class) } == true) {
+        if (!showAnalyticsTab && navBackStackEntry?.destination?.hierarchy?.any {
+                it.hasRoute(AnalyticsDestination::class)
+            } == true
+        ) {
             navController.navigate(HomeDestination) {
                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
@@ -291,8 +322,12 @@ fun App(
             }
         }
     }
+
     LaunchedEffect(showMixForYouTab) {
-        if (!showMixForYouTab && navBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(MixForYouDestination::class) } == true) {
+        if (!showMixForYouTab && navBackStackEntry?.destination?.hierarchy?.any {
+                it.hasRoute(MixForYouDestination::class)
+            } == true
+        ) {
             navController.navigate(HomeDestination) {
                 popUpTo(navController.graph.startDestinationId) { saveState = true }
                 launchSingleTop = true
@@ -300,7 +335,7 @@ fun App(
             }
         }
     }
-    
+
     var isScrolledToTop by rememberSaveable { mutableStateOf(false) }
     val isTablet = windowSize.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isTabletLandscape = isTablet && currentOrientation() == Orientation.LANDSCAPE
@@ -316,9 +351,11 @@ fun App(
 
         val desktopWindow = if (isLightScheme) desktopWindowLight else desktopWindowDark
         val desktopPanel = if (isLightScheme) MaterialTheme.colorScheme.surfaceContainer else desktopPanelDark
-        
-        val isHomeRoute = navBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(HomeDestination::class) } == true
-        
+
+        val isHomeRoute = navBackStackEntry?.destination?.hierarchy?.any {
+            it.hasRoute(HomeDestination::class)
+        } == true
+
         Box(Modifier.fillMaxSize()) {
             if (!isHomeRoute) {
                 Image(
@@ -329,24 +366,25 @@ fun App(
                     alpha = 0.6f,
                 )
             }
+
             Scaffold(
                 containerColor = if (isDesktopShell) desktopWindow else Color.Transparent,
                 bottomBar = {
                     if (!isTablet) {
-                        val onSyncLyricsScreen = navBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(SyncLyricsDestination::class) } == true
+                        val onSyncLyricsScreen = navBackStackEntry?.destination?.hierarchy?.any {
+                            it.hasRoute(SyncLyricsDestination::class)
+                        } == true
+
                         AnimatedVisibility(
                             isNavBarVisible && !onSyncLyricsScreen,
                             enter = fadeIn() + slideInHorizontally(),
                             exit = fadeOut(),
                         ) {
-                            // ---------------------------------------------------------
-                            // THE FLOATING DOCK (Reduced padding for smaller size)
-                            // ---------------------------------------------------------
                             Column(
                                 modifier = Modifier
                                     .imePadding()
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 8.dp) // <--- CHANGED HERE
+                                    .padding(horizontal = 20.dp, vertical = 8.dp)
                             ) {
                                 AnimatedVisibility(
                                     isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
@@ -354,12 +392,11 @@ fun App(
                                     exit = fadeOut(),
                                 ) {
                                     MiniPlayer(
-                                        Modifier
-                                            .height(56.dp)
+                                        modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 12.dp)
                                             .padding(top = 8.dp),
                                         backdrop = backdrop,
+                                        hazeState = hazeState,
                                         onClick = { isShowNowPlaylistScreen = true },
                                         onClose = {
                                             viewModel.stopPlayer()
@@ -367,6 +404,7 @@ fun App(
                                         },
                                     )
                                 }
+
                                 if (isLiquidGlassEnabled == TRUE) {
                                     LiquidGlassAppBottomNavigationBar(
                                         navController = navController,
@@ -376,14 +414,18 @@ fun App(
                                         isScrolledToTop = isScrolledToTop,
                                         showAnalyticsTab = showAnalyticsTab,
                                         showMixForYouTab = showMixForYouTab,
-                                    ) { klass -> viewModel.reloadDestination(klass) }
+                                    ) { klass ->
+                                        viewModel.reloadDestination(klass)
+                                    }
                                 } else {
                                     AppBottomNavigationBar(
                                         navController = navController,
                                         isTranslucentBackground = true,
                                         showAnalyticsTab = showAnalyticsTab,
                                         showMixForYouTab = showMixForYouTab,
-                                    ) { klass -> viewModel.reloadDestination(klass) }
+                                    ) { klass ->
+                                        viewModel.reloadDestination(klass)
+                                    }
                                 }
                             }
                         }
@@ -394,7 +436,11 @@ fun App(
                         Modifier
                             .fillMaxSize()
                             .then(
-                                if (isLiquidGlassEnabled == TRUE && !isTablet) Modifier.layerBackdrop(backdrop) else Modifier,
+                                if (isLiquidGlassEnabled == TRUE && !isTablet) {
+                                    Modifier.layerBackdrop(backdrop)
+                                } else {
+                                    Modifier
+                                }
                             ),
                     ) {
                         Row(Modifier.fillMaxSize()) {
@@ -403,23 +449,39 @@ fun App(
                                     navController = navController,
                                     showAnalyticsTab = showAnalyticsTab,
                                     showMixForYouTab = showMixForYouTab,
-                                ) { klass -> viewModel.reloadDestination(klass) }
+                                ) { klass ->
+                                    viewModel.reloadDestination(klass)
+                                }
                             }
-                            
+
                             Box(
                                 Modifier
                                     .fillMaxSize()
                                     .weight(1f)
                                     .then(
-                                        if (isDesktopShell) Modifier.padding(8.dp).clip(RoundedCornerShape(12.dp)).background(desktopPanel) else Modifier,
+                                        if (isDesktopShell) {
+                                            Modifier
+                                                .padding(8.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(desktopPanel)
+                                        } else {
+                                            Modifier
+                                        }
                                     ),
                             ) {
                                 Box(
                                     Modifier
                                         .fillMaxSize()
                                         .then(
-                                            if ((isLiquidGlassEnabled == TRUE || getPlatform() == Platform.Desktop) && isTablet && !isInFullscreen) Modifier.layerBackdrop(backdrop) else Modifier,
-                                        ).hazeSource(hazeState),
+                                            if ((isLiquidGlassEnabled == TRUE || getPlatform() == Platform.Desktop) &&
+                                                isTablet && !isInFullscreen
+                                            ) {
+                                                Modifier.layerBackdrop(backdrop)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                        .hazeSource(hazeState),
                                 ) {
                                     AppNavigationGraph(
                                         innerPadding = innerPadding,
@@ -430,37 +492,59 @@ fun App(
                                         onScrolling = { isScrolledToTop = it },
                                     )
                                 }
+
                                 this@Row.AnimatedVisibility(
-                                    modifier = Modifier.padding(innerPadding).align(Alignment.BottomCenter),
+                                    modifier = Modifier
+                                        .padding(innerPadding)
+                                        .align(Alignment.BottomCenter),
                                     visible = isShowMiniPlayer && isTablet && !isInFullscreen,
                                     enter = fadeIn() + slideInHorizontally(),
                                     exit = fadeOut(),
                                 ) {
                                     MiniPlayer(
-                                        if (getPlatform() == Platform.Android) {
-                                            Modifier.height(56.dp).fillMaxWidth(0.8f).padding(horizontal = 12.dp).padding(bottom = 4.dp)
+                                        modifier = if (getPlatform() == Platform.Android) {
+                                            Modifier
+                                                .fillMaxWidth(0.90f)
+                                                .padding(bottom = 8.dp)
                                         } else {
-                                            Modifier.wrapContentWidth().padding(bottom = 20.dp).height(60.dp)
+                                            Modifier
+                                                .wrapContentWidth()
+                                                .padding(bottom = 20.dp)
                                         },
                                         backdrop = backdrop,
+                                        hazeState = hazeState,
                                         onClick = { isShowNowPlaylistScreen = true },
-                                        onClose = { viewModel.stopPlayer(); viewModel.isServiceRunning = false },
+                                        onClose = {
+                                            viewModel.stopPlayer()
+                                            viewModel.isServiceRunning = false
+                                        },
                                     )
                                 }
                             }
+
                             if (isTablet && isTabletLandscape && !isInFullscreen) {
                                 AnimatedVisibility(
                                     isShowNowPlaylistScreen,
                                     enter = expandHorizontally() + fadeIn(),
-                                    exit = fadeOut() + shrinkHorizontally(),
+                                    exit = fadeOut(),
                                 ) {
                                     Row(Modifier.fillMaxHeight().fillMaxWidth(0.35f)) {
                                         Spacer(Modifier.width(8.dp))
+
                                         Box(
-                                            Modifier.padding(innerPadding.copy(start = 0.dp, top = 0.dp, bottom = 0.dp))
-                                                .then(if (isDesktopShell) Modifier.padding(top = 8.dp, end = 8.dp, bottom = 8.dp) else Modifier)
+                                            Modifier
+                                                .padding(innerPadding.copy(start = 0.dp, top = 0.dp, bottom = 0.dp))
+                                                .then(
+                                                    if (isDesktopShell) {
+                                                        Modifier.padding(top = 8.dp, end = 8.dp, bottom = 8.dp)
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                )
                                                 .clip(RoundedCornerShape(12.dp))
-                                                .then(if (isDesktopShell) Modifier.background(desktopPanel) else Modifier),
+                                                .then(
+                                                    if (isDesktopShell) Modifier.background(desktopPanel) else Modifier
+                                                ),
                                         ) {
                                             ForceDarkContent {
                                                 NowPlayingScreenContent(
@@ -468,7 +552,9 @@ fun App(
                                                     sharedViewModel = viewModel,
                                                     isExpanded = true,
                                                     dismissIcon = SimpIcons.ArrowForwardIos,
-                                                ) { isShowNowPlaylistScreen = false }
+                                                ) {
+                                                    isShowNowPlaylistScreen = false
+                                                }
                                             }
                                         }
                                     }
@@ -479,7 +565,9 @@ fun App(
 
                     if (isShowNowPlaylistScreen && !isTabletLandscape) {
                         ForceDarkContent {
-                            NowPlayingScreen(navController = navController) { isShowNowPlaylistScreen = false }
+                            NowPlayingScreen(navController = navController) {
+                                isShowNowPlaylistScreen = false
+                            }
                         }
                     }
 
@@ -489,52 +577,130 @@ fun App(
                             currentVersion = VersionManager.getVersionName(),
                             onDownload = { info ->
                                 downloadUpdateApk(info.apkUrl, info.fileName)
-                                updateToastScope.launch { viewModel.makeToast(getString(Res.string.download_started)) }
+                                updateToastScope.launch {
+                                    viewModel.makeToast(getString(Res.string.download_started))
+                                }
                             },
-                            onOpenReleases = { url -> openUrl(url) },
-                            onDismiss = { autoUpdateResult = null },
+                            onOpenReleases = { url ->
+                                openUrl(url)
+                            },
+                            onDismiss = {
+                                autoUpdateResult = null
+                            },
                         )
                     }
 
                     if (sleepTimerState.isDone) {
                         Logger.w("MainActivity", "Sleep Timer Done: $sleepTimerState")
+
                         AlertDialog(
-                            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+                            properties = DialogProperties(
+                                dismissOnBackPress = false,
+                                dismissOnClickOutside = false
+                            ),
                             onDismissRequest = { viewModel.stopSleepTimer() },
-                            confirmButton = { TextButton(onClick = { viewModel.stopSleepTimer() }) { Text(stringResource(Res.string.yes), style = typo().bodySmall) } },
-                            text = { Text(stringResource(Res.string.sleep_timer_off), style = typo().labelSmall) },
-                            title = { Text(stringResource(Res.string.good_night), style = typo().bodySmall) },
+                            confirmButton = {
+                                TextButton(onClick = { viewModel.stopSleepTimer() }) {
+                                    Text(
+                                        stringResource(Res.string.yes),
+                                        style = typo().bodySmall
+                                    )
+                                }
+                            },
+                            text = {
+                                Text(
+                                    stringResource(Res.string.sleep_timer_off),
+                                    style = typo().labelSmall
+                                )
+                            },
+                            title = {
+                                Text(
+                                    stringResource(Res.string.good_night),
+                                    style = typo().bodySmall
+                                )
+                            },
                         )
                     }
 
                     if (showNotificationPermissionDialog || showDesktopNotificationPermissionDialog) {
                         var doNotShowAgain by remember { mutableStateOf(false) }
+
                         val dismissPermissionDialog = {
-                            if (showDesktopNotificationPermissionDialog) onDismissDesktopNotificationPermissionDialog(doNotShowAgain)
-                            else viewModel.dismissNotificationPermissionDialog(doNotShowAgain)
+                            if (showDesktopNotificationPermissionDialog) {
+                                onDismissDesktopNotificationPermissionDialog(doNotShowAgain)
+                            } else {
+                                viewModel.dismissNotificationPermissionDialog(doNotShowAgain)
+                            }
                         }
+
                         AlertDialog(
                             onDismissRequest = { dismissPermissionDialog() },
                             confirmButton = {
-                                TextButton(onClick = {
-                                    if (showDesktopNotificationPermissionDialog) onOpenDesktopNotificationSettings(doNotShowAgain)
-                                    else viewModel.dismissNotificationPermissionDialog(doNotShowAgain)
-                                }) {
-                                    Text(stringResource(if (showDesktopNotificationPermissionDialog) Res.string.settings else Res.string.yes), style = typo().bodySmall)
+                                TextButton(
+                                    onClick = {
+                                        if (showDesktopNotificationPermissionDialog) {
+                                            onOpenDesktopNotificationSettings(doNotShowAgain)
+                                        } else {
+                                            viewModel.dismissNotificationPermissionDialog(doNotShowAgain)
+                                        }
+                                    }
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (showDesktopNotificationPermissionDialog) {
+                                                Res.string.settings
+                                            } else {
+                                                Res.string.yes
+                                            }
+                                        ),
+                                        style = typo().bodySmall
+                                    )
                                 }
                             },
                             dismissButton = if (showDesktopNotificationPermissionDialog) {
-                                { TextButton(onClick = dismissPermissionDialog) { Text(stringResource(Res.string.cancel), style = typo().bodySmall) } }
-                            } else null,
-                            title = { Text(stringResource(Res.string.notification), style = typo().labelSmall) },
+                                {
+                                    TextButton(onClick = dismissPermissionDialog) {
+                                        Text(
+                                            stringResource(Res.string.cancel),
+                                            style = typo().bodySmall
+                                        )
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            title = {
+                                Text(
+                                    stringResource(Res.string.notification),
+                                    style = typo().labelSmall
+                                )
+                            },
                             text = {
                                 Column {
-                                    Text(stringResource(Res.string.this_app_needs_to_access_your_notification), style = typo().bodySmall)
+                                    Text(
+                                        stringResource(Res.string.this_app_needs_to_access_your_notification),
+                                        style = typo().bodySmall
+                                    )
+
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { doNotShowAgain = !doNotShowAgain }.fillMaxWidth()) {
-                                        Checkbox(checked = doNotShowAgain, onCheckedChange = { doNotShowAgain = it })
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .clickable { doNotShowAgain = !doNotShowAgain }
+                                            .fillMaxWidth()
+                                    ) {
+                                        Checkbox(
+                                            checked = doNotShowAgain,
+                                            onCheckedChange = { doNotShowAgain = it }
+                                        )
+
                                         Spacer(modifier = Modifier.width(5.dp))
-                                        Text(stringResource(Res.string.do_not_show_again), style = typo().bodySmall)
+
+                                        Text(
+                                            stringResource(Res.string.do_not_show_again),
+                                            style = typo().bodySmall
+                                        )
                                     }
                                 }
                             },
@@ -542,7 +708,8 @@ fun App(
                     }
                 },
             )
+
+            EarixSplashOverlay()
         }
-        EarixSplashOverlay()
     }
 }

@@ -65,6 +65,7 @@ private val MiniPlayerShape = RoundedCornerShape(20.dp)
 fun MiniPlayer(
     modifier: Modifier = Modifier,
     backdrop: PlatformBackdrop,
+    hazeState: HazeState,
     onClick: () -> Unit,
     onClose: () -> Unit,
     sharedViewModel: SharedViewModel = koinInject()
@@ -73,7 +74,7 @@ fun MiniPlayer(
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
 
-    // Keep the delegated state in a stable local variable for smart casting.
+    // Stable local value avoids delegated-property smart-cast errors.
     val currentData = nowPlayingData
     if (currentData?.isNotEmpty() != true) return
 
@@ -84,6 +85,7 @@ fun MiniPlayer(
     val title = songEntity?.title
         ?: mediaItem.metadata.title
         ?: "Unknown Title"
+
     val artist = songEntity?.artistName
         ?.joinToString(", ")
         ?.takeIf { it.isNotBlank() }
@@ -93,13 +95,13 @@ fun MiniPlayer(
     val isPlaying = controllerState.isPlaying
     val duration = timeline.total.coerceAtLeast(0L)
     val currentPosition = timeline.current.coerceIn(0L, duration)
+
     val progress = if (duration > 0L) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     } else {
         0f
     }
 
-    val hazeState = remember { HazeState() }
     val coroutineScope = rememberCoroutineScope()
     val offsetY = remember { Animatable(0f) }
 
@@ -127,7 +129,12 @@ fun MiniPlayer(
             modifier = modifier
                 .padding(horizontal = 16.dp, vertical = 6.dp)
                 .fillMaxWidth()
-                .offset { IntOffset(0, offsetY.value.roundToInt()) }
+                .offset {
+                    IntOffset(
+                        x = 0,
+                        y = offsetY.value.roundToInt()
+                    )
+                }
                 .shadow(
                     elevation = 12.dp,
                     shape = MiniPlayerShape,
@@ -135,6 +142,7 @@ fun MiniPlayer(
                     spotColor = MiniPlayerPurple.copy(alpha = 0.10f)
                 )
                 .clip(MiniPlayerShape)
+                // Uses the shared screen HazeState supplied by App.kt.
                 .hazeEffect(state = hazeState)
                 .background(Color(0xE817171B))
                 .border(
@@ -153,6 +161,7 @@ fun MiniPlayer(
                         onVerticalDrag = { change: PointerInputChange, dragAmount: Float ->
                             if (!isClosing && offsetY.value + dragAmount > 0f) {
                                 change.consume()
+
                                 coroutineScope.launch {
                                     offsetY.snapTo(
                                         (offsetY.value + dragAmount * 1.15f)
@@ -163,7 +172,10 @@ fun MiniPlayer(
                         },
                         onDragCancel = {
                             coroutineScope.launch {
-                                offsetY.animateTo(0f, tween(220))
+                                offsetY.animateTo(
+                                    targetValue = 0f,
+                                    animationSpec = tween(220)
+                                )
                             }
                         },
                         onDragEnd = {
@@ -172,7 +184,10 @@ fun MiniPlayer(
                                     isClosing = true
                                     onClose()
                                 } else {
-                                    offsetY.animateTo(0f, tween(220))
+                                    offsetY.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec = tween(220)
+                                    )
                                 }
                             }
                         }
@@ -185,7 +200,7 @@ fun MiniPlayer(
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            // Artwork and track information
+            // Album artwork and track information.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -251,6 +266,7 @@ fun MiniPlayer(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+
                         Text(
                             text = trackInfo.second,
                             color = Color.White.copy(alpha = 0.58f),
@@ -265,7 +281,7 @@ fun MiniPlayer(
 
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(MiniPlayerPurple.copy(alpha = 0.14f))
                         .clickable { onClick() },
@@ -274,21 +290,21 @@ fun MiniPlayer(
                     Image(
                         painter = painterResource(Res.drawable.ic_headphones),
                         contentDescription = "Open Player",
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
 
             Spacer(Modifier.height(8.dp))
 
-            // Timeline
+            // Playback timeline.
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = formatTime(currentPosition),
-                    color = Color.White.copy(alpha = 0.48f),
-                    fontSize = 9.sp
+                    color = Color.White.copy(alpha = 0.58f),
+                    fontSize = 10.sp
                 )
 
                 Spacer(Modifier.width(7.dp))
@@ -307,11 +323,11 @@ fun MiniPlayer(
                     enabled = duration > 0L,
                     modifier = Modifier
                         .weight(1f)
-                        .height(18.dp),
+                        .height(24.dp),
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
                         activeTrackColor = MiniPlayerPurple,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.12f),
+                        inactiveTrackColor = Color.White.copy(alpha = 0.15f),
                         disabledThumbColor = Color.White.copy(alpha = 0.3f),
                         disabledActiveTrackColor = MiniPlayerPurple.copy(alpha = 0.35f),
                         disabledInactiveTrackColor = Color.White.copy(alpha = 0.07f)
@@ -322,22 +338,24 @@ fun MiniPlayer(
 
                 Text(
                     text = formatTime(duration),
-                    color = Color.White.copy(alpha = 0.48f),
-                    fontSize = 9.sp
+                    color = Color.White.copy(alpha = 0.58f),
+                    fontSize = 10.sp
                 )
             }
 
             Spacer(Modifier.height(5.dp))
 
-            // Playback controls
+            // Playback controls.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
                         .clickable {
                             sharedViewModel.onUIEvent(UIEvent.Previous)
@@ -347,7 +365,7 @@ fun MiniPlayer(
                     Image(
                         painter = painterResource(Res.drawable.ic_prev),
                         contentDescription = "Previous",
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
 
@@ -355,12 +373,12 @@ fun MiniPlayer(
 
                 Box(
                     modifier = Modifier
-                        .size(43.dp)
+                        .size(46.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .background(Color.White.copy(alpha = 0.12f))
                         .border(
                             width = 1.dp,
-                            color = Color.White.copy(alpha = 0.19f),
+                            color = Color.White.copy(alpha = 0.20f),
                             shape = CircleShape
                         )
                         .clickable {
@@ -370,10 +388,14 @@ fun MiniPlayer(
                 ) {
                     Image(
                         painter = painterResource(
-                            if (isPlaying) Res.drawable.ic_pause else Res.drawable.ic_play
+                            if (isPlaying) {
+                                Res.drawable.ic_pause
+                            } else {
+                                Res.drawable.ic_play
+                            }
                         ),
                         contentDescription = if (isPlaying) "Pause" else "Play",
-                        modifier = Modifier.size(25.dp)
+                        modifier = Modifier.size(27.dp)
                     )
                 }
 
@@ -381,7 +403,7 @@ fun MiniPlayer(
 
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
                         .clickable {
                             sharedViewModel.onUIEvent(UIEvent.Next)
@@ -391,7 +413,7 @@ fun MiniPlayer(
                     Image(
                         painter = painterResource(Res.drawable.ic_next),
                         contentDescription = "Next",
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -404,5 +426,6 @@ private fun formatTime(ms: Long): String {
     val totalSec = safeMs / 1000L
     val min = totalSec / 60L
     val sec = totalSec % 60L
+
     return "%d:%02d".format(min, sec)
 }
