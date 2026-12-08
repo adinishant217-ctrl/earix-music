@@ -1761,7 +1761,7 @@ fun NowPlayingBottomSheet(
                                         .toListName()
                                         .connectArtists(),
                                 style = typo().bodyMedium,
-                                color = Color(0xFFB0A5C0),
+                                color = Color(0xFFB8BDC8),
                                 maxLines = 1,
                                 modifier =
                                     Modifier
@@ -1775,7 +1775,7 @@ fun NowPlayingBottomSheet(
                     HorizontalDivider(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                         thickness = 1.dp,
-                        color = Color(0x26A855F7),
+                        color = Color(0x33FFFFFF),
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Crossfade(targetState = onDelete != null) {
@@ -1909,8 +1909,8 @@ fun NowPlayingBottomSheet(
                                                 stringResource(Res.string.sleep_timer, sleepTimerState.timeRemaining.toString())
                                             },
                                         text = null,
-                                        textColor = seed,
-                                        iconColor = seed,
+                                        textColor = Color.White,
+                                        iconColor = Color.White,
                                     ) {
                                         sleepTimerWarning = true
                                     }
@@ -1983,7 +1983,7 @@ fun ActionButton(
 ) {
     val c = rememberSurfaceDarkColors()
     val resolvedIconColor = if (iconColor == Color.Unspecified) c.content else iconColor
-    // Earix: purple wash while pressed (replaces the default ripple).
+    // Neutral silver wash while pressed (replaces the default ripple).
     val rowInteractionSource = remember { MutableInteractionSource() }
     val rowPressed by rowInteractionSource.collectIsPressedAsState()
     Box(
@@ -1991,7 +1991,7 @@ fun ActionButton(
             Modifier
                 .fillMaxWidth()
                 .wrapContentHeight(Alignment.CenterVertically)
-                .background(if (rowPressed) Color(0xFFA855F7).copy(alpha = 0.18f) else Color.Transparent)
+                .background(if (rowPressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                 .then(
                     if (enable) {
                         Modifier.clickable(
@@ -2047,7 +2047,7 @@ fun CheckBoxActionButton(
         modifier =
             Modifier
                 .wrapContentSize(align = Alignment.Center)
-                .background(if (likePressed) Color(0xFFA855F7).copy(alpha = 0.18f) else Color.Transparent)
+                .background(if (likePressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                 .clickable(
                     indication = null,
                     interactionSource = likeInteractionSource,

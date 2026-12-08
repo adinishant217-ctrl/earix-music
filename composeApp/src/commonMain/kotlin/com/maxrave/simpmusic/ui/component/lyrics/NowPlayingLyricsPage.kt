@@ -59,8 +59,8 @@ import simpmusic.composeapp.generated.resources.rich_synced
 import simpmusic.composeapp.generated.resources.spotify_lyrics_provider
 import simpmusic.composeapp.generated.resources.unsynced
 
-private val EarixPurple = Color(0xFFA855F7)
-private val EarixMuted = Color(0xFFB0A5C0)
+private val EarixSilver = Color(0xFFBFC3CC)
+private val EarixMuted = Color(0xFFB8BDC8)
 
 /** Horizontal swipe with a 120px slop so taps and vertical scrolls never trigger it. */
 fun Modifier.onSwipeRight(onSwipe: () -> Unit): Modifier =
@@ -232,13 +232,13 @@ fun NowPlayingLyricsPage(
                         }
                 }
             }
-            // Purple home indicator to match the player controls.
+            // Neutral silver home indicator to match the player controls.
             Box(
                 modifier =
                     Modifier
                         .padding(bottom = 8.dp)
                         .size(width = 48.dp, height = 4.dp)
-                        .background(EarixPurple, shape = androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                        .background(EarixSilver, shape = androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
                         .align(Alignment.CenterHorizontally),
             )
         }
@@ -250,7 +250,7 @@ fun NowPlayingLyricsPage(
             songTitle = state.screenData.nowPlayingTitle,
             artistName = state.screenData.artistName,
             artwork = state.screenData.bitmap,
-            seedColor = EarixPurple,
+            seedColor = EarixSilver,
             initialLineIndex = state.currentLyricLineIndex,
             onDismiss = { showShareSheet = false },
         )
