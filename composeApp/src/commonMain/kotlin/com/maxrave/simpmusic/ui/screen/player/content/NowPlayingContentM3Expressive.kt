@@ -388,7 +388,7 @@ private fun NowPlayingM3ExpressiveLayout(
                         // Keep the synced lyric strip below the header controls, with its own
                         // breathing room so it cannot touch the dismiss or overflow buttons.
                         Spacer(Modifier.height(8.dp))
-                        ExpressiveInlineLyricStrip(state, Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(38.dp))
+                        ExpressiveInlineLyricStrip(state, Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(42.dp))
                         Spacer(Modifier.height((middleLayoutPaddingDp - 28).coerceAtLeast(0).dp))
 
                         // The artwork card is rendered by the pager above; reserve its exact
@@ -400,7 +400,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                     middleLayoutHeightDp = with(localDensity) { coords.size.height.toDp().value.toInt() }
                                 }.aspectRatio(if (state.screenData.isVideo && state.shouldShowVideo) 16f / 9 else 1f),
                         )
-                        Spacer(Modifier.height((middleLayoutPaddingDp - 18).coerceAtLeast(0).dp))
+                        Spacer(Modifier.height((middleLayoutPaddingDp - 22).coerceAtLeast(0).dp))
 
                         // === 6. Info block ===
                         Box {
