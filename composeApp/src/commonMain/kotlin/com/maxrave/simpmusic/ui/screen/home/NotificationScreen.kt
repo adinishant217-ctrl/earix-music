@@ -235,7 +235,6 @@ fun NotificationScreen(
 }
 
 @Composable
-@Composable
 private fun EarixUpdateNotification(
     release: UpdateInfo,
     onDownload: () -> Unit,
@@ -271,6 +270,7 @@ private fun EarixUpdateNotification(
     }
 }
 
+@Composable
 fun NotificationItem(
     notification: NotificationEntity,
     navController: NavController,
