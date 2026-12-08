@@ -74,6 +74,7 @@ class ListenTogetherPlaybackBridge(
     private var lastPublishedTrackId: String? = null
     private var lastAppliedTrackId: String? = null
     private var lastAppliedQueueIds: List<String> = emptyList()
+    private var guestPreparedTrackId: String? = null
 
     /**
      * Whether the room was playing before the command currently being applied.
@@ -96,7 +97,7 @@ class ListenTogetherPlaybackBridge(
         scope.launch { publishTrackChangesAsHost() }
         scope.launch { publishPlayPauseAsHost() }
         scope.launch { publishSeeksAsHost() }
-        scope.launch { answerBufferBarrier() }
+        scope.launch { prepareAndReportGuestTracks() }
         scope.launch { refreshGuestRoomState() }
     }
 
@@ -203,7 +204,18 @@ class ListenTogetherPlaybackBridge(
                                 position <= 0L -> 0L
                                 else -> session.positionAt(position, playing)
                             }
-                        playTrack(track, keepPosition = startAt, playWhenReady = playing)
+                        guestPreparedTrackId = null
+                        if (!playTrack(track, keepPosition = startAt)) {
+                            Logger.w(TAG, "Guest is waiting for ${track.id} to finish buffering")
+                            return@collect
+                        }
+                    }
+                    // A later sync event retries preparation if the previous load timed out. Never
+                    // issue PLAY to an unprepared local stream.
+                    if (playing && guestPreparedTrackId != track?.id) {
+                        val retryTrack = track ?: return@collect
+                        val retryPosition = if (position <= 0L) 0L else session.positionAt(position, true)
+                        if (!playTrack(retryTrack, keepPosition = retryPosition)) return@collect
                     }
                     applyTransport(playing, position)
                 } catch (e: Exception) {
@@ -262,8 +274,7 @@ class ListenTogetherPlaybackBridge(
     private suspend fun playTrack(
         info: RoomTrack,
         keepPosition: Long = 0L,
-        playWhenReady: Boolean,
-    ) {
+    ): Boolean {
         val roomQueue = repository.room.value.queue
         // Metrolist's canonicalPlaybackQueue: the current track leads, upcoming follows, no dupes.
         val ordered =
@@ -276,12 +287,40 @@ class ListenTogetherPlaybackBridge(
         // the main thread, and the bridge runs on the service scope (Default).
         withContext(Dispatchers.Main) {
             handler.clearMediaItems()
-            handler.addMediaItem(ordered.first().toRoomMediaItem(), playWhenReady = playWhenReady)
+            // Prepare silently. The host may already be playing; this guest joins only after its
+            // own stream is buffered and then seeks to the live room position.
+            handler.addMediaItem(ordered.first().toRoomMediaItem(), playWhenReady = false)
             val rest = ordered.drop(1)
             if (rest.isNotEmpty()) handler.addMediaItemList(rest.map { it.toRoomMediaItem() })
             // Rebuilding restarts the track; if only the queue changed, put the playhead back.
             if (keepPosition > 0L) handler.player.seekTo(keepPosition)
         }
+
+        val prepared =
+            withTimeoutOrNull(TRACK_PREPARE_TIMEOUT_MS) {
+                while (true) {
+                    val currentId = handler.nowPlaying.value?.mediaId
+                    val buffered = withContext(Dispatchers.Main) {
+                        handler.player.bufferedPercentage >= READY_BUFFER_PERCENT
+                    }
+                    if (currentId == info.id && buffered) break
+                    delay(TRACK_PREPARE_POLL_MS)
+                }
+                true
+            } ?: false
+
+        if (prepared) {
+            guestPreparedTrackId = info.id
+            // The server replies to this guest with a fresh seek + play/pause snapshot. This is
+            // per-client catch-up, not a room-wide host gate (the current server has no global
+            // readiness barrier).
+            session.reportBufferReady(info.id)
+            Logger.i(TAG, "Guest prepared ${info.id}; requested live room position")
+        } else {
+            guestPreparedTrackId = null
+            Logger.w(TAG, "Timed out preparing guest track ${info.id}; keeping playback paused")
+        }
+        return prepared
     }
 
     /**
@@ -500,47 +539,20 @@ class ListenTogetherPlaybackBridge(
         }
     }
 
-    // ─────────────────────────── the buffer barrier ───────────────────────────
+    // ─────────────────────────── guest readiness and recovery ───────────────────────────
 
     /**
-     * Answers `buffer_ready` once the local player has the track the room is waiting on.
-     *
-     * Nobody in the room hears anything until every member answers, so a client that never sends
-     * this silently freezes playback for everyone — including the host.
+     * The metroserver buffer_ready endpoint is per-client: once this guest has prepared the track,
+     * the server replies to that guest with a current seek and play/pause state. It does not pause
+     * the host or broadcast a global "everyone ready" barrier. Track preparation therefore happens
+     * in playTrack(), before this guest applies PLAY.
      */
-    private suspend fun answerBufferBarrier() {
+    private suspend fun prepareAndReportGuestTracks() {
         repository.room
-            .map { Triple(it.waitingFor, it.currentTrack?.id, it.selfUserId) to it.inRoom }
+            .map { it.inRoom to it.isHost }
             .distinctUntilChanged()
-            .collect { (barrier, inRoom) ->
-                val (waitingFor, trackId, selfUserId) = barrier
-                if (!inRoom || trackId.isNullOrBlank() || selfUserId !in waitingFor) return@collect
-
-                // BUFFER_WAIT is an event, not a stream of buffer progress. Sample repeatedly while
-                // this client is listed so a slow stream resolver can still become ready later.
-                // The old one-shot sample ran immediately (often at 0%) and never retried.
-                var reported = false
-                while (!reported) {
-                    val current = repository.room.value
-                    if (!current.inRoom || current.currentTrack?.id != trackId ||
-                        current.selfUserId !in current.waitingFor
-                    ) {
-                        break
-                    }
-
-                    val loadedTrackId = handler.nowPlaying.value?.mediaId
-                    val ready = loadedTrackId == trackId &&
-                        withContext(Dispatchers.Main) {
-                            handler.player.bufferedPercentage >= READY_BUFFER_PERCENT
-                        }
-                    if (ready) {
-                        session.reportBufferReady(trackId)
-                        reported = true
-                        Logger.i(TAG, "Reported buffer_ready for $trackId")
-                    } else {
-                        delay(BUFFER_READY_POLL_MS)
-                    }
-                }
+            .collect { (inRoom, isHost) ->
+                if (!inRoom || isHost) guestPreparedTrackId = null
             }
     }
 
@@ -606,7 +618,8 @@ class ListenTogetherPlaybackBridge(
          */
         const val SEEK_DETECT_MS = 2_500L
         const val READY_BUFFER_PERCENT = 5
-        const val BUFFER_READY_POLL_MS = 400L
+        const val TRACK_PREPARE_POLL_MS = 250L
+        const val TRACK_PREPARE_TIMEOUT_MS = 45_000L
         const val GUEST_SYNC_INTERVAL_MS = 12_000L
     }
 }
