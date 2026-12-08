@@ -369,7 +369,13 @@ fun App(
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                     contentScale = ContentScale.Crop,
-                    alpha = 0.6f,
+                )
+                // Keep the page background visually dimmed while giving Haze
+                // the same full-opacity source used by the Home background.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.4f))
                 )
             }
 
