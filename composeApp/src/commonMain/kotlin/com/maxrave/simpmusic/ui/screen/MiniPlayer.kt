@@ -779,42 +779,87 @@ private fun WaveProgress(
             }
         }
     ) {
-        val barCount = (size.width / 4.dp.toPx()).toInt().coerceAtLeast(1)
-        val barWidth = (size.width / (barCount * 1.65f)).coerceAtLeast(1.dp.toPx())
-        val gap = (size.width - barCount * barWidth) / (barCount - 1).coerceAtLeast(1)
-        val centerY = size.height / 2f
-        val activeCount = (barCount * preview).roundToInt().coerceIn(0, barCount)
+        if (equalizerBars) {
+            val barCount = (size.width / 4.dp.toPx()).toInt().coerceAtLeast(1)
+            val barWidth = (size.width / (barCount * 1.65f)).coerceAtLeast(1.dp.toPx())
+            val gap = (size.width - barCount * barWidth) / (barCount - 1).coerceAtLeast(1)
+            val centerY = size.height / 2f
+            val activeCount = (barCount * preview).roundToInt().coerceIn(0, barCount)
 
-        for (index in 0 until barCount) {
-            // A repeatable frequency-like profile gives the timeline an equalizer
-            // silhouette without pretending to be live audio analysis.
-            val envelope = (
-                0.22f +
-                    0.58f * kotlin.math.abs(sin(index * 0.47f)) +
-                    0.20f * kotlin.math.abs(sin(index * 0.19f + 1.2f))
-                ).coerceIn(0.18f, 1f)
-            val barHeight = (size.height * 0.86f * envelope).coerceAtLeast(2.dp.toPx())
-            val x = index * (barWidth + gap)
-            val top = centerY - barHeight / 2f
-            val bottom = centerY + barHeight / 2f
-            val isActive = index < activeCount
-            drawRoundRect(
-                color = if (isActive) MiniPlayerPurple else Color.White.copy(alpha = 0.20f),
-                topLeft = androidx.compose.ui.geometry.Offset(x, top),
-                size = androidx.compose.ui.geometry.Size(barWidth, bottom - top),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
+            for (index in 0 until barCount) {
+                // A repeatable frequency-like profile gives the timeline an equalizer
+                // silhouette without pretending to be live audio analysis.
+                val envelope = (
+                    0.22f +
+                        0.58f * kotlin.math.abs(sin(index * 0.47f)) +
+                        0.20f * kotlin.math.abs(sin(index * 0.19f + 1.2f))
+                    ).coerceIn(0.18f, 1f)
+                val barHeight = (size.height * 0.86f * envelope).coerceAtLeast(2.dp.toPx())
+                val x = index * (barWidth + gap)
+                val top = centerY - barHeight / 2f
+                val bottom = centerY + barHeight / 2f
+                val isActive = index < activeCount
+                drawRoundRect(
+                    color = if (isActive) MiniPlayerPurple else Color.White.copy(alpha = 0.20f),
+                    topLeft = androidx.compose.ui.geometry.Offset(x, top),
+                    size = androidx.compose.ui.geometry.Size(barWidth, bottom - top),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
+                )
+            }
+
+            // A small luminous marker makes the exact seek position easy to identify.
+            drawCircle(
+                color = Color.White,
+                radius = 2.5.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(
+                    (size.width * preview).coerceIn(0f, size.width),
+                    centerY
+                )
+            )
+        } else {
+            val centerY = size.height / 2f
+            val amplitude = size.height * .22f
+            val wave = Path()
+            val activeWave = Path()
+            val steps = size.width.toInt().coerceAtLeast(2)
+
+            for (i in 0..steps) {
+                val x = size.width * i / steps
+                val y = sin(
+                    (
+                        (x / size.width.coerceAtLeast(1f)) *
+                            5.2f * PI.toFloat()
+                        ).toDouble()
+                ).toFloat() * amplitude + centerY
+
+                if (i == 0) {
+                    wave.moveTo(x, y)
+                    activeWave.moveTo(x, y)
+                } else {
+                    wave.lineTo(x, y)
+                    if (x <= size.width * preview) activeWave.lineTo(x, y)
+                }
+            }
+
+            drawPath(
+                wave,
+                Color.White.copy(alpha = .22f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+            )
+            drawPath(
+                activeWave,
+                MiniPlayerPurple,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx())
+            )
+            drawCircle(
+                Color.White,
+                radius = 3.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(
+                    size.width * preview,
+                    centerY + sin((preview * 5.2f * PI.toFloat()).toDouble()).toFloat() * amplitude
+                )
             )
         }
-
-        // A small luminous marker makes the exact seek position easy to identify.
-        drawCircle(
-            color = Color.White,
-            radius = 2.5.dp.toPx(),
-            center = androidx.compose.ui.geometry.Offset(
-                (size.width * preview).coerceIn(0f, size.width),
-                centerY
-            )
-        )
     }
 }
 
