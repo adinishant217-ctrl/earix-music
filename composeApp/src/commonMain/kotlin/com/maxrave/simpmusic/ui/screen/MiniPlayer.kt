@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.awaitEachGesture
+import androidx.compose.ui.input.pointer.awaitFirstDown
+import androidx.compose.ui.input.pointer.awaitPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -362,34 +365,47 @@ private fun WaveProgress(
         if (!dragging) preview = progress
     }
     Canvas(
-        modifier = modifier
-            .pointerInput(duration) {
-                detectTapGestures { tap ->
-                    if (duration > 0L && size.width > 0) {
-                        val value = (tap.x / size.width).coerceIn(0f, 1f)
-                        preview = value
-                        onSeek(value * duration.toFloat())
-                    }
-                }
-            }
-            .pointerInput(duration) {
-                detectDragGestures(
-                    onDragStart = { start ->
-                        dragging = true
-                        preview = (start.x / size.width).coerceIn(0f, 1f)
-                    },
-                    onDrag = { change, _ ->
+        modifier = modifier.pointerInput(duration) {
+            // Consume the initial touch so parent swipe-to-change-track gestures
+            // cannot mistake horizontal seeking for a previous/next-song swipe.
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+                val pointerId = down.id
+                var lastX = down.position.x
+                var totalDx = 0f
+                var hasDragged = false
+                dragging = false
+
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                    if (!change.pressed) {
+                        if (duration > 0L && size.width > 0) {
+                            if (!hasDragged) {
+                                preview = (change.position.x / size.width).coerceIn(0f, 1f)
+                            }
+                            onSeek(preview * duration.toFloat())
+                        }
                         change.consume()
+                        break
+                    }
+
+                    totalDx += change.position.x - lastX
+                    lastX = change.position.x
+                    if (!hasDragged && kotlin.math.abs(totalDx) > 6.dp.toPx()) {
+                        hasDragged = true
+                        dragging = true
+                    }
+                    if (hasDragged && size.width > 0) {
                         preview = (change.position.x / size.width).coerceIn(0f, 1f)
-                    },
-                    onDragEnd = {
-                        if (duration > 0L) onSeek(preview * duration.toFloat())
-                        dragging = false
-                    },
-                    onDragCancel = { dragging = false }
-                )
+                    }
+                    change.consume()
+                }
+                dragging = false
             }
-    ) {
+        }
+{
         val centerY = size.height / 2f
         val amplitude = size.height * .22f
         val wave = Path()
