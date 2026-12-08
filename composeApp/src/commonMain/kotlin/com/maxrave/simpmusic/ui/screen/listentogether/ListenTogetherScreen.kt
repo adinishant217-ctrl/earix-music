@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +71,8 @@ import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberBackdrop
 import com.maxrave.simpmusic.ui.component.AmbientThemeGlow
 import com.maxrave.simpmusic.ui.component.LiquidGlassIconButton
+import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassStyle
+import com.maxrave.simpmusic.ui.component.liquidglass.earixLiquidGlass
 import com.maxrave.simpmusic.ui.icon.ArrowBackIosNew
 import com.maxrave.simpmusic.ui.icon.Check
 import com.maxrave.simpmusic.ui.icon.Close
@@ -173,6 +176,10 @@ fun ListenTogetherScreen(
     // button inside the source is the render-feedback loop that kills the RuntimeShader.
     val backdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
     val openSettings: () -> Unit = { navController.navigate(ListenTogetherSettingsDestination) }
+    var dismissedBarrierTrack by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.waitingFor, state.currentTrack?.id) {
+        if (state.waitingFor.isEmpty()) dismissedBarrierTrack = null
+    }
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
@@ -212,7 +219,7 @@ fun ListenTogetherScreen(
                         onDisconnect = viewModel::disconnect,
                     )
                     AnimatedVisibility(visible = state.inRoom) {
-                        RoomCodeCard(state)
+                        RoomCodeCard(state, backdrop)
                     }
                 }
 
@@ -230,6 +237,7 @@ fun ListenTogetherScreen(
                         displayName = displayName,
                         codeInput = codeInput,
                         viewModel = viewModel,
+                        backdrop = backdrop,
                         onSettings = openSettings,
                     )
                 }
@@ -252,19 +260,33 @@ fun ListenTogetherScreen(
                     onDisconnect = viewModel::disconnect,
                 )
                 AnimatedVisibility(visible = state.inRoom) {
-                    RoomCodeCard(state)
+                    RoomCodeCard(state, backdrop)
                 }
                 WorkArea(
                     state = state,
                     displayName = displayName,
                     codeInput = codeInput,
                     viewModel = viewModel,
+                    backdrop = backdrop,
                     onSettings = openSettings,
                 )
             }
         }
 
         BackButton(backdrop) { navController.navigateUp() }
+        if (state.isHost && state.waitingFor.isNotEmpty() && dismissedBarrierTrack != state.currentTrack?.id) {
+            val waitingNames = state.waitingForNames.joinToString().ifBlank { "Some listeners" }
+            AlertDialog(
+                onDismissRequest = { dismissedBarrierTrack = state.currentTrack?.id },
+                title = { Text("Waiting for everyone to load") },
+                text = { Text("Playback will start together once $waitingNames finish loading the song.") },
+                confirmButton = {
+                    TextButton(onClick = { dismissedBarrierTrack = state.currentTrack?.id }) {
+                        Text("Got it")
+                    }
+                },
+            )
+        }
     }
 }
 
@@ -396,7 +418,7 @@ private fun ConnectionRow(
  * device; share lands with the room header in stage 2.
  */
 @Composable
-private fun RoomCodeCard(state: ListenTogetherRoom) {
+private fun RoomCodeCard(state: ListenTogetherRoom, backdrop: PlatformBackdrop) {
     val code = state.roomCode.orEmpty()
     val hostName = state.members.firstOrNull { it.isHost }?.username.orEmpty()
     val codeLabel = stringResource(Res.string.lt_room_code)
@@ -408,7 +430,7 @@ private fun RoomCodeCard(state: ListenTogetherRoom) {
         }
     }
 
-    GlassCard {
+    GlassCard(backdrop) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -481,6 +503,7 @@ private fun WorkArea(
     displayName: String,
     codeInput: String,
     viewModel: ListenTogetherViewModel,
+    backdrop: PlatformBackdrop,
     onSettings: () -> Unit,
 ) {
     // Held so the card keeps its text while it animates out — `state.error` is already null by then
@@ -498,17 +521,18 @@ private fun WorkArea(
                     requests = state.joinRequests,
                     onApprove = viewModel::approveJoin,
                     onReject = viewModel::rejectJoin,
+                    backdrop = backdrop,
                 )
             }
             if (state.waitingFor.isNotEmpty()) {
-                BufferStatus(state = state)
+                BufferStatus(state = state, backdrop = backdrop)
             }
-            Members(state)
+            Members(state, backdrop)
             FooterActions(onLeave = viewModel::leaveRoom, onSettings = onSettings)
         }
 
         state.pendingJoinCode != null -> {
-            WaitingForApproval(code = state.pendingJoinCode.orEmpty(), onCancel = viewModel::cancelJoin)
+            WaitingForApproval(code = state.pendingJoinCode.orEmpty(), backdrop = backdrop, onCancel = viewModel::cancelJoin)
             FooterActions(onLeave = null, onSettings = onSettings)
         }
 
@@ -659,9 +683,10 @@ private fun CodeInput(
 @Composable
 private fun WaitingForApproval(
     code: String,
+    backdrop: PlatformBackdrop,
     onCancel: () -> Unit,
 ) {
-    GlassCard {
+    GlassCard(backdrop) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -731,10 +756,11 @@ private fun JoinRequests(
     requests: List<com.maxrave.domain.data.model.listentogether.RoomJoinRequest>,
     onApprove: (String) -> Unit,
     onReject: (String) -> Unit,
+    backdrop: PlatformBackdrop,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader("Waiting to join", requests.size)
-        GlassCard {
+        GlassCard(backdrop) {
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 requests.forEachIndexed { index, request ->
                     if (index > 0) {
@@ -782,9 +808,9 @@ private fun JoinRequests(
 
 /** Visible room-wide barrier feedback; the server releases playback after every listed client is ready. */
 @Composable
-private fun BufferStatus(state: ListenTogetherRoom) {
+private fun BufferStatus(state: ListenTogetherRoom, backdrop: PlatformBackdrop) {
     val names = state.waitingForNames
-    GlassCard {
+    GlassCard(backdrop) {
         Column(
             Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -808,10 +834,10 @@ private fun BufferStatus(state: ListenTogetherRoom) {
  * The people in the room.
  */
 @Composable
-private fun Members(state: ListenTogetherRoom) {
+private fun Members(state: ListenTogetherRoom, backdrop: PlatformBackdrop) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(stringResource(Res.string.lt_in_room), state.members.size)
-        GlassCard {
+        GlassCard(backdrop) {
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 state.members.forEachIndexed { index, member ->
                     if (index > 0) {
@@ -905,6 +931,7 @@ private fun MemberRow(
 @Composable
 private fun FooterActions(
     onLeave: (() -> Unit)?,
+    backdrop: PlatformBackdrop,
     onSettings: () -> Unit,
 ) {
     Row(
@@ -935,14 +962,19 @@ private fun FooterActions(
 
 /** One card. Every panel on this screen is one of these, so they cannot drift apart. */
 @Composable
-private fun GlassCard(content: @Composable () -> Unit) {
+private fun GlassCard(backdrop: PlatformBackdrop, content: @Composable () -> Unit) {
+    val style =
+        LiquidGlassStyle.Earix.copy(
+            shape = CardShape,
+            blurRadius = 20.dp,
+            refractionHeight = 10.dp,
+            refractionAmount = 8.dp,
+            dispersion = 0.18f,
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+            tintSecondary = MaterialTheme.colorScheme.surface.copy(alpha = 0.58f),
+        )
     Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(CardShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.105f))
-                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f), CardShape),
+        modifier = Modifier.fillMaxWidth().earixLiquidGlass(backdrop, style),
     ) { content() }
 }
 
