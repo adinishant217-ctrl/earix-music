@@ -34,9 +34,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +74,14 @@ import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.list.AlbumDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.theme.typo
+import com.maxrave.simpmusic.Platform
+import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.update.UpdateInfo
+import com.maxrave.simpmusic.update.downloadUpdateApk
+import com.maxrave.simpmusic.update.fetchLatestRelease
+import com.maxrave.simpmusic.update.isNewerVersion
+import com.maxrave.simpmusic.update.isReleaseWithin24Hours
+import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.viewModel.NotificationViewModel
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
@@ -93,6 +103,12 @@ fun NotificationScreen(
     viewModel: NotificationViewModel = koinViewModel(),
 ) {
     val listNotification by viewModel.listNotification.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    var recentRelease by remember { mutableStateOf<UpdateInfo?>(null) }
+    LaunchedEffect(Unit) {
+        val latest = fetchLatestRelease()
+        recentRelease = latest?.takeIf { isReleaseWithin24Hours(it.publishedAt) }
+    }
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     val hazeState = rememberHazeState(blurEnabled = true)
@@ -113,7 +129,7 @@ fun NotificationScreen(
                 ) {
                     CenterLoadingBox(modifier = Modifier.align(Alignment.Center))
                 }
-            } else if (it.isNotEmpty()) {
+            } else if (it.isNotEmpty() || recentRelease != null) {
                 // contentPadding, not Modifier.padding: the bar floats now, and the list has to
                 // slide UNDER it for the frost to have anything to frost.
                 LazyColumn(
