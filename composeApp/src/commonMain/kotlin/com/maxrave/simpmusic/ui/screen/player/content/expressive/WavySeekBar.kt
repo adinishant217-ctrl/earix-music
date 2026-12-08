@@ -200,7 +200,7 @@ fun WavySeekBar(
                         val waveY = centerY + (carrier + harmonic) * envelope * amplitude
                         IntOffset(
                             x = ((widthPx - thumbWidthPx) * displayedFraction).roundToInt(),
-                            y = (canvasTopPx + waveY - thumbHeightPx / 2f).roundToInt(),
+                            y = (waveY - centerY).roundToInt(),
                         )
                     }.size(width = thumbWidthDp, height = thumbHeightDp)
                     .clip(RoundedCornerShape(percent = 50))
