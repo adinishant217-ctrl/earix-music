@@ -1,3 +1,4 @@
+
 package com.maxrave.simpmusic.ui.screen.lyrics
 
 import androidx.compose.foundation.Image
@@ -64,6 +65,9 @@ import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.SyncLyricsViewModel
 import com.maxrave.simpmusic.viewModel.SyncSongMetadata
 import com.maxrave.simpmusic.viewModel.SyncedLine
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -117,34 +121,46 @@ fun SyncLyricsScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val positionMs by vm.currentPositionMs.collectAsStateWithLifecycle()
 
+    // This screen owns its own Haze source and shares it with its MiniPlayer.
+    val hazeState = rememberHazeState(blurEnabled = true)
+
     Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(Res.drawable.earix_background),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-            alpha = 0.6f,
-        )
+        // Background is the Haze source for the floating MiniPlayer.
         Box(
-            Modifier
+            modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0x8C0D0618)),
-        )
+                .hazeSource(hazeState),
+        ) {
+            Image(
+                painter = painterResource(Res.drawable.earix_background),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alpha = 0.6f,
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0x8C0D0618)),
+            )
+        }
+
         // System bars + IME: buttons sit above the nav bar and rise with the keyboard.
         // Content takes its own weighted space; the mini player is pinned at the bottom
         // in every state so nothing overlaps and playback stays controllable.
         Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding()
-                    .imePadding(),
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .imePadding(),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 SyncTopBar(
                     title =
-                        if (state.syncedLines.isNotEmpty() && state.currentIndex >= state.lines.size &&
-                            state.publishResult == null && !state.isPublishing
+                        if (state.syncedLines.isNotEmpty() &&
+                            state.currentIndex >= state.lines.size &&
+                            state.publishResult == null &&
+                            !state.isPublishing
                         ) {
                             stringResource(Res.string.review)
                         } else {
@@ -154,13 +170,17 @@ fun SyncLyricsScreen(
                     onBack = onBack,
                     onUndo = { vm.undoLastTap() },
                 )
+
                 SongInfoCard(title = metadata.title, artist = metadata.artist)
+
                 when {
                     state.isPublishing -> PublishingState(
                         powText = state.powProgressText,
                         onCancel = { vm.cancelSubmit() },
                     )
+
                     state.publishResult != null -> SuccessState(onDone = onBack)
+
                     state.error != null -> ErrorState(
                         message =
                             if (state.error == SyncLyricsViewModel.ALREADY_EXISTS) {
@@ -192,7 +212,11 @@ fun SyncLyricsScreen(
                     )
                 }
             }
-            SyncMiniPlayer(onBack = onBack)
+
+            SyncMiniPlayer(
+                onBack = onBack,
+                hazeState = hazeState,
+            )
         }
     }
 }
@@ -205,10 +229,9 @@ private fun SyncTopBar(
     onUndo: () -> Unit,
 ) {
     Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
@@ -218,6 +241,7 @@ private fun SyncTopBar(
                 tint = Color.White,
             )
         }
+
         Text(
             text = title,
             style = typo().titleMedium,
@@ -225,6 +249,7 @@ private fun SyncTopBar(
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center,
         )
+
         if (showUndo) {
             TextButton(onClick = onUndo) {
                 Text(text = stringResource(Res.string.undo), color = EarixPurple)
@@ -243,16 +268,26 @@ private fun SongInfoCard(
     Surface(
         color = GlassCard,
         shape = RoundedCornerShape(16.dp),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(text = title, style = typo().titleSmall, color = Color.White, maxLines = 1)
-            Text(text = artist, style = typo().bodySmall, color = EarixMuted, maxLines = 1)
+            Text(
+                text = title,
+                style = typo().titleSmall,
+                color = Color.White,
+                maxLines = 1,
+            )
+            Text(
+                text = artist,
+                style = typo().bodySmall,
+                color = EarixMuted,
+                maxLines = 1,
+            )
         }
     }
+
     Spacer(modifier = Modifier.height(8.dp))
 }
 
@@ -263,10 +298,9 @@ private fun PasteState(
     onNext: () -> Unit,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp),
     ) {
         Surface(
             color = GlassCard,
@@ -276,26 +310,35 @@ private fun PasteState(
             OutlinedTextField(
                 value = rawLyrics,
                 onValueChange = onRawChange,
-                placeholder = { Text(stringResource(Res.string.paste_lyrics_here), color = EarixMuted) },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 200.dp),
+                placeholder = {
+                    Text(
+                        stringResource(Res.string.paste_lyrics_here),
+                        color = EarixMuted,
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 200.dp),
                 minLines = 8,
             )
         }
+
         Spacer(modifier = Modifier.height(4.dp))
+
         Text(
             text = stringResource(Res.string.one_line_per_lyric),
             style = typo().bodySmall,
             color = EarixMuted,
         )
+
         Spacer(modifier = Modifier.weight(1f))
+
         PurpleButton(
             text = stringResource(Res.string.next),
             enabled = rawLyrics.isNotBlank(),
             onClick = onNext,
         )
+
         Spacer(modifier = Modifier.height(12.dp))
     }
 }
@@ -310,11 +353,11 @@ private fun SyncingState(
     val haptics = LocalHapticFeedback.current
     val pressSource = remember { MutableInteractionSource() }
     val pressed by pressSource.collectIsPressedAsState()
+
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -322,7 +365,9 @@ private fun SyncingState(
             style = typo().bodySmall,
             color = EarixMuted,
         )
+
         Spacer(modifier = Modifier.height(8.dp))
+
         Surface(
             color = GlassCard,
             shape = RoundedCornerShape(16.dp),
@@ -340,6 +385,7 @@ private fun SyncingState(
                     color = Color.White,
                     textAlign = TextAlign.Center,
                 )
+
                 if (currentIndex + 1 < lines.size) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -352,25 +398,27 @@ private fun SyncingState(
                 }
             }
         }
+
         Spacer(modifier = Modifier.height(16.dp))
+
         Box(
             contentAlignment = Alignment.Center,
-            modifier =
-                Modifier
-                    .size(200.dp)
-                    .graphicsLayer {
-                        scaleX = if (pressed) 0.95f else 1f
-                        scaleY = if (pressed) 0.95f else 1f
-                    }.clip(CircleShape)
-                    .background(TapGradient)
-                    .clickable(
-                        interactionSource = pressSource,
-                        indication = null,
-                        onClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onTap()
-                        },
-                    ),
+            modifier = Modifier
+                .size(200.dp)
+                .graphicsLayer {
+                    scaleX = if (pressed) 0.95f else 1f
+                    scaleY = if (pressed) 0.95f else 1f
+                }
+                .clip(CircleShape)
+                .background(TapGradient)
+                .clickable(
+                    interactionSource = pressSource,
+                    indication = null,
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onTap()
+                    },
+                ),
         ) {
             Text(
                 text = stringResource(Res.string.tap),
@@ -380,24 +428,31 @@ private fun SyncingState(
                 color = Color.White,
             )
         }
+
         Spacer(modifier = Modifier.height(8.dp))
+
         Text(
             text = stringResource(Res.string.tap_in_time),
             style = typo().bodySmall,
             color = EarixMuted,
         )
+
         Spacer(modifier = Modifier.height(8.dp))
+
         LinearProgressIndicator(
             progress = { currentIndex.toFloat() / lines.size.coerceAtLeast(1) },
             modifier = Modifier.fillMaxWidth(),
             color = EarixPurple,
         )
+
         Spacer(modifier = Modifier.height(4.dp))
+
         Text(
             text = formatLrcTimestamp(positionMs),
             style = typo().labelSmall,
             color = EarixMuted,
         )
+
         Spacer(modifier = Modifier.weight(1f))
     }
 }
@@ -410,11 +465,10 @@ private fun ReviewState(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(synced, key = { it.timestampMs to it.text }) { line ->
@@ -423,13 +477,20 @@ private fun ReviewState(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Row(
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp,
+                        ),
+                    ) {
                         Text(
                             text = formatLrcTimestamp(line.timestampMs),
                             style = typo().labelSmall,
                             color = EarixPurple,
                         )
+
                         Spacer(modifier = Modifier.width(8.dp))
+
                         Text(
                             text = line.text,
                             style = typo().bodyMedium,
@@ -439,11 +500,11 @@ private fun ReviewState(
                 }
             }
         }
+
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedButton(
@@ -452,6 +513,7 @@ private fun ReviewState(
             ) {
                 Text(stringResource(Res.string.resync))
             }
+
             PurpleButton(
                 text = stringResource(Res.string.submit_to_lrclib),
                 enabled = true,
@@ -473,13 +535,26 @@ private fun PublishingState(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CircularProgressIndicator(color = EarixPurple)
+
         Spacer(modifier = Modifier.height(12.dp))
-        Text(text = stringResource(Res.string.publishing), style = typo().bodyMedium, color = Color.White)
+
+        Text(
+            text = stringResource(Res.string.publishing),
+            style = typo().bodyMedium,
+            color = Color.White,
+        )
+
         if (powText != null) {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = powText, style = typo().labelSmall, color = EarixMuted)
+            Text(
+                text = powText,
+                style = typo().labelSmall,
+                color = EarixMuted,
+            )
         }
+
         Spacer(modifier = Modifier.height(16.dp))
+
         OutlinedButton(onClick = onCancel) {
             Text(stringResource(Res.string.cancel))
         }
@@ -493,16 +568,20 @@ private fun PublishingState(
  * bar behaviour (stops playback).
  */
 @Composable
-private fun SyncMiniPlayer(onBack: () -> Unit) {
+private fun SyncMiniPlayer(
+    onBack: () -> Unit,
+    hazeState: HazeState,
+) {
     val backdrop = rememberBackdrop(Color.Black)
     val sharedVm: SharedViewModel = koinInject()
+
     MiniPlayer(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .padding(horizontal = 12.dp),
         backdrop = backdrop,
+        hazeState = hazeState,
         sharedViewModel = sharedVm,
         onClose = {
             sharedVm.stopPlayer()
@@ -515,10 +594,9 @@ private fun SyncMiniPlayer(onBack: () -> Unit) {
 @Composable
 private fun SuccessState(onDone: () -> Unit) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -528,7 +606,9 @@ private fun SuccessState(onDone: () -> Unit) {
             tint = EarixPurple,
             modifier = Modifier.size(72.dp),
         )
+
         Spacer(modifier = Modifier.height(12.dp))
+
         Text(
             text = stringResource(Res.string.lyrics_published),
             style = typo().headlineSmall,
@@ -536,15 +616,23 @@ private fun SuccessState(onDone: () -> Unit) {
             fontSize = 24.sp,
             color = Color.White,
         )
+
         Spacer(modifier = Modifier.height(4.dp))
+
         Text(
             text = stringResource(Res.string.thanks_contributing),
             style = typo().bodyMedium,
             color = EarixMuted,
             textAlign = TextAlign.Center,
         )
+
         Spacer(modifier = Modifier.height(16.dp))
-        PurpleButton(text = stringResource(Res.string.done), enabled = true, onClick = onDone)
+
+        PurpleButton(
+            text = stringResource(Res.string.done),
+            enabled = true,
+            onClick = onDone,
+        )
     }
 }
 
@@ -555,10 +643,9 @@ private fun ErrorState(
     onCancel: () -> Unit,
 ) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -568,19 +655,32 @@ private fun ErrorState(
             tint = Color(0xFFF87171),
             modifier = Modifier.size(64.dp),
         )
+
         Spacer(modifier = Modifier.height(12.dp))
+
         Text(
             text = message,
             style = typo().bodyMedium,
             color = Color.White,
             textAlign = TextAlign.Center,
         )
+
         Spacer(modifier = Modifier.height(16.dp))
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
+            OutlinedButton(
+                onClick = onCancel,
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(stringResource(Res.string.cancel))
             }
-            PurpleButton(text = stringResource(Res.string.retry), enabled = true, onClick = onRetry, modifier = Modifier.weight(1f))
+
+            PurpleButton(
+                text = stringResource(Res.string.retry),
+                enabled = true,
+                onClick = onRetry,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -595,17 +695,15 @@ fun PurpleButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-            ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+        ),
         contentPadding = PaddingValues(0.dp),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(TapGradient, RoundedCornerShape(12.dp))
-                .clip(RoundedCornerShape(12.dp)),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(TapGradient, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(12.dp)),
     ) {
         Text(
             text = text,
@@ -618,10 +716,9 @@ fun PurpleButton(
 @Composable
 fun SyncLyricsRetryState(onRetry: () -> Unit) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -630,18 +727,23 @@ fun SyncLyricsRetryState(onRetry: () -> Unit) {
             color = EarixMuted,
             textAlign = TextAlign.Center,
         )
+
         Spacer(modifier = Modifier.height(12.dp))
-        PurpleButton(text = stringResource(Res.string.retry), enabled = true, onClick = onRetry)
+
+        PurpleButton(
+            text = stringResource(Res.string.retry),
+            enabled = true,
+            onClick = onRetry,
+        )
     }
 }
 
 @Composable
 fun SyncLyricsEmptyState(onAddLyrics: () -> Unit) {
     Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -650,14 +752,22 @@ fun SyncLyricsEmptyState(onAddLyrics: () -> Unit) {
             tint = EarixMuted,
             modifier = Modifier.size(56.dp),
         )
+
         Spacer(modifier = Modifier.height(8.dp))
+
         Text(
             text = stringResource(Res.string.no_lyrics_available),
             style = typo().bodyMedium,
             color = Color.White,
             textAlign = TextAlign.Center,
         )
+
         Spacer(modifier = Modifier.height(12.dp))
-        PurpleButton(text = stringResource(Res.string.add_lyrics), enabled = true, onClick = onAddLyrics)
+
+        PurpleButton(
+            text = stringResource(Res.string.add_lyrics),
+            enabled = true,
+            onClick = onAddLyrics,
+        )
     }
 }

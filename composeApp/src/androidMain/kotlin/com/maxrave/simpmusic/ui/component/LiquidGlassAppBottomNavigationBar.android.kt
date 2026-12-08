@@ -1,3 +1,4 @@
+
 package com.maxrave.simpmusic.ui.component
 
 import android.graphics.Bitmap
@@ -57,6 +58,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.screen.MiniPlayer
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -73,6 +75,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
     startDestination: Any,
     navController: NavController,
     backdrop: PlatformBackdrop,
+    hazeState: HazeState,
     viewModel: SharedViewModel,
     isScrolledToTop: Boolean,
     showAnalyticsTab: Boolean,
@@ -102,6 +105,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             } catch (e: Exception) {
                 Logger.e(TAG, "Error getting pixels from layer: ${e.localizedMessage}")
             }
+
             val averageLuminance =
                 (0 until 25).sumOf { index ->
                     val color = buffer.get(index)
@@ -110,6 +114,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                     val b = (color and 0xFF) / 255f
                     0.2126 * r + 0.7152 * g + 0.0722 * b
                 } / 25
+
             luminanceAnimation.animateTo(
                 averageLuminance.coerceIn(0.3, 0.8).toFloat(),
                 tween(500),
@@ -119,6 +124,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
     }
 
     val nowPlayingData by viewModel.nowPlayingState.collectAsStateWithLifecycle()
+
     // MiniPlayer visibility: derived, never stored.
     //
     // This is a second copy of the rule App.kt applies to the plain bottom bar, and it carried the
@@ -139,6 +145,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
     }
 
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
+
     val bottomNavScreens =
         listOfNotNull(
             BottomNavScreen.Home,
@@ -147,6 +154,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             BottomNavScreen.Library,
             BottomNavScreen.Search,
         )
+
     // Tabs shown in the sliding bar (Apple Music style); Search lives in its own FAB.
     val barTabs =
         listOfNotNull(
@@ -155,6 +163,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
             BottomNavScreen.Library,
         )
+
     var selectedIndex by rememberSaveable {
         mutableIntStateOf(
             when (startDestination) {
@@ -163,10 +172,11 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 is LibraryDestination -> BottomNavScreen.Library.ordinal
                 is AnalyticsDestination -> BottomNavScreen.Analytics.ordinal
                 is MixForYouDestination -> BottomNavScreen.MixForYou.ordinal
-                else -> BottomNavScreen.Home.ordinal // Default to Home if not recognized
+                else -> BottomNavScreen.Home.ordinal
             },
         )
     }
+
     // A tab can disappear from the bar under the user: tracking gets turned off while Analytics is
     // selected, or the YouTube session ends while Mix for you is. Fall back to Home in both cases so
     // nothing is left highlighted.
@@ -177,6 +187,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             selectedIndex = BottomNavScreen.Home.ordinal
         }
     }
+
     var isExpanded by rememberSaveable {
         mutableStateOf(true)
     }
@@ -227,6 +238,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
 
     fun selectTab(index: Int) {
         val screen = bottomNavScreens.find { it.ordinal == index } ?: return
+
         if (selectedIndex == index) {
             if (currentBackStackEntry?.destination?.hierarchy?.any {
                     it.hasRoute(screen.destination::class)
@@ -255,9 +267,11 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 .fillMaxWidth()
                 .padding(
                     WindowInsets.navigationBars.asPaddingValues(),
-                ).padding(
+                )
+                .padding(
                     bottom = 8.dp,
-                ).imePadding(),
+                )
+                .imePadding(),
         animateChangesSpec = tween(300),
     ) {
         /**
@@ -265,37 +279,20 @@ actual fun LiquidGlassAppBottomNavigationBar(
          */
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            // Center the WHOLE cluster — capsule, gap, FAB — as one unit. With four tabs the
-            // capsule fills every dp it is offered and this is a no-op; with two it is the
-            // difference between one centred cluster and a capsule floating mid-screen while the
-            // search FAB clings to the right edge on its own.
             horizontalArrangement = Arrangement.Center,
             modifier =
                 Modifier
                     .then(
-                        // Expanded: the row spans the screen so the capsule can be told how much
-                        // room is left once the FAB has taken its 56dp. Collapsed it is just a
-                        // single pill sitting next to the mini player, so it stays wrap-content.
                         if (isExpanded) {
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                         } else {
                             Modifier.padding(start = 16.dp).wrapContentSize()
                         },
-                    ).layoutId("toolbar")
+                    )
+                    .layoutId("toolbar")
                     .onGloballyPositioned { updateConstraints = true },
         ) {
             if (isExpanded) {
-                // The FAB keeps its own slot beside the capsule — overlapping it reads fine on a
-                // bar whose last item is decorative, but here the last item is the Library tab and
-                // the FAB covered it. weight(1f) hands the capsule exactly what is left after the
-                // gap and the FAB, and BoxWithConstraints reports that as its budget.
-                //
-                // fill = false is what keeps the FAB NEXT TO the capsule instead of pinned to the
-                // right edge: tab width is capped at TabWidth, so with two tabs (Mix and Analytics
-                // both gated off) the capsule measures far narrower than its budget — a filled
-                // slot would still swallow the leftover and hold the FAB at the corner, while a
-                // wrapped one lets the Row's Arrangement.Center treat capsule + gap + FAB as one
-                // cluster.
                 BoxWithConstraints(Modifier.weight(1f, fill = false)) {
                     LiquidGlassTabBar(
                         tabs = barTabs,
@@ -304,10 +301,14 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         layer = layer,
                         luminance = luminanceAnimation.value,
                         availableWidth = maxWidth,
-                        onTabSelected = { position -> selectTab(barTabs[position].ordinal) },
+                        onTabSelected = { position ->
+                            selectTab(barTabs[position].ordinal)
+                        },
                     )
                 }
+
                 Spacer(Modifier.size(12.dp))
+
                 // Search lives in its own circular glass FAB (Apple Music style).
                 Box(
                     modifier =
@@ -320,14 +321,19 @@ actual fun LiquidGlassAppBottomNavigationBar(
                                 luminanceAnimation.value,
                                 CircleShape,
                                 searchFabInteraction,
-                            ).clickable { selectTab(BottomNavScreen.Search.ordinal) },
+                            )
+                            .clickable {
+                                selectTab(BottomNavScreen.Search.ordinal)
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
                     BottomNavScreen.Search.icon()
                 }
             } else {
                 val selectedScreen =
-                    bottomNavScreens.find { it.ordinal == selectedIndex } ?: BottomNavScreen.Home
+                    bottomNavScreens.find { it.ordinal == selectedIndex }
+                        ?: BottomNavScreen.Home
+
                 Box(
                     modifier =
                         Modifier
@@ -339,13 +345,17 @@ actual fun LiquidGlassAppBottomNavigationBar(
                                 luminanceAnimation.value,
                                 CircleShape,
                                 toolbarInteraction,
-                            ).clickable { isExpanded = true },
+                            )
+                            .clickable {
+                                isExpanded = true
+                            },
                     contentAlignment = Alignment.Center,
                 ) {
                     selectedScreen.icon()
                 }
             }
         }
+
         MiniPlayer(
             Modifier
                 .fillMaxWidth()
@@ -353,6 +363,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 .height(56.dp)
                 .layoutId("miniPlayer"),
             backdrop = backdrop,
+            hazeState = hazeState,
             onClick = {
                 onOpenNowPlaying()
             },
@@ -370,34 +381,47 @@ private fun decoupledConstraints(
 ): ConstraintSet =
     ConstraintSet {
         val toolbar = createRefFor("toolbar")
+
         constrain(toolbar) {
             bottom.linkTo(parent.bottom)
             height = Dimension.wrapContent
+
             if (!isExpanded) {
                 width = Dimension.wrapContent
                 start.linkTo(parent.start)
             } else {
-                // fillToConstraints, not wrapContent: wrap let the row size itself to its content
-                // and simply overflow the screen when a tab was added, taking the FAB with it.
                 width = Dimension.fillToConstraints
                 start.linkTo(parent.start)
                 end.linkTo(parent.end)
             }
         }
+
         val miniPlayer = createRefFor("miniPlayer")
+
         constrain(miniPlayer) {
             if (!isExpanded) {
                 start.linkTo(toolbar.end)
                 end.linkTo(parent.end)
                 top.linkTo(toolbar.top)
                 bottom.linkTo(toolbar.bottom)
-                width = if (isMiniplayerShow) Dimension.fillToConstraints else Dimension.wrapContent
+                width =
+                    if (isMiniplayerShow) {
+                        Dimension.fillToConstraints
+                    } else {
+                        Dimension.wrapContent
+                    }
             } else {
                 start.linkTo(parent.start)
                 end.linkTo(parent.end)
                 bottom.linkTo(toolbar.top, margin = 12.dp)
-                width = if (isMiniplayerShow) Dimension.matchParent else Dimension.wrapContent
+                width =
+                    if (isMiniplayerShow) {
+                        Dimension.matchParent
+                    } else {
+                        Dimension.wrapContent
+                    }
             }
+
             visibility =
                 if (isMiniplayerShow) {
                     Visibility.Visible

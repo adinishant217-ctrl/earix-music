@@ -409,6 +409,7 @@ fun App(
                                     LiquidGlassAppBottomNavigationBar(
                                         navController = navController,
                                         backdrop = backdrop,
+                                        hazeState = hazeState,
                                         viewModel = viewModel,
                                         onOpenNowPlaying = { isShowNowPlaylistScreen = true },
                                         isScrolledToTop = isScrolledToTop,
