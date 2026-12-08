@@ -1,9 +1,9 @@
+
 package com.maxrave.simpmusic.ui.screen
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,9 +29,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +47,7 @@ import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import simpmusic.composeapp.generated.resources.Res
@@ -51,6 +56,10 @@ import simpmusic.composeapp.generated.resources.ic_next
 import simpmusic.composeapp.generated.resources.ic_pause
 import simpmusic.composeapp.generated.resources.ic_play
 import simpmusic.composeapp.generated.resources.ic_prev
+import kotlin.math.roundToInt
+
+private val MiniPlayerPurple = Color(0xFFA855F7)
+private val MiniPlayerShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun MiniPlayer(
@@ -65,133 +74,317 @@ fun MiniPlayer(
     val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
 
     val mediaItem = nowPlayingData?.mediaItem
-    val songEntity = nowPlayingData?.songEntity
-    if (mediaItem == null || songEntity == null) return
+    if (nowPlayingData?.isNotEmpty() != true || mediaItem == null) return
 
-    // EXACT properties confirmed from your SharedViewModel
-    val thumbnail: String? = mediaItem.metadata.artworkUri
-    val title: String = songEntity.title
-    val artist: String = songEntity.artistName?.joinToString(", ") ?: "Unknown Artist"
-    val isPlaying: Boolean = controllerState.isPlaying
-    val currentPosition: Long = timeline.current
-    val duration: Long = timeline.total
+    val songEntity = nowPlayingData.songEntity
+    val thumbnail = mediaItem.metadata.artworkUri
+    val title = songEntity?.title
+        ?: mediaItem.metadata.title
+        ?: "Unknown Title"
+    val artist = songEntity?.artistName
+        ?.joinToString(", ")
+        ?.takeIf { it.isNotBlank() }
+        ?: mediaItem.metadata.artist
+        ?: "Unknown Artist"
+
+    val isPlaying = controllerState.isPlaying
+    val duration = timeline.total.coerceAtLeast(0L)
+    val currentPosition = timeline.current.coerceIn(0L, duration)
+    val progress = if (duration > 0L) {
+        (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     val hazeState = remember { HazeState() }
+    val coroutineScope = rememberCoroutineScope()
+    val offsetY = remember { Animatable(0f) }
+
     var isVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { isVisible = true }
+    var isClosing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        isVisible = true
+    }
 
     AnimatedVisibility(
-        visible = isVisible,
-        enter = fadeIn(tween(300)) + slideInVertically(
-            initialOffsetY = { it },
-            animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)
-        ),
-        exit = fadeOut(tween(300)) + slideOutVertically(targetOffsetY = { it }, animationSpec = tween(300))
+        visible = isVisible && !isClosing,
+        enter = fadeIn(tween(260)) +
+            slideInVertically(
+                initialOffsetY = { it / 3 },
+                animationSpec = tween(280)
+            ),
+        exit = fadeOut(tween(220)) +
+            slideOutVertically(
+                targetOffsetY = { it / 3 },
+                animationSpec = tween(220)
+            )
     ) {
         Column(
             modifier = modifier
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 6.dp)
                 .fillMaxWidth()
-                .shadow(16.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(RoundedCornerShape(24.dp))
+                .offset { IntOffset(0, offsetY.value.roundToInt()) }
+                .shadow(
+                    elevation = 12.dp,
+                    shape = MiniPlayerShape,
+                    ambientColor = Color.Black.copy(alpha = 0.24f),
+                    spotColor = MiniPlayerPurple.copy(alpha = 0.10f)
+                )
+                .clip(MiniPlayerShape)
                 .hazeEffect(state = hazeState)
-                .background(Color(0xFF141118).copy(alpha = 0.85f))
-                .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.2f), Color.Transparent)), RoundedCornerShape(24.dp))
-                .clickable { onClick() }
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            // TOP ROW
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AnimatedContent<String?>(
-                    targetState = thumbnail,
-                    transitionSpec = {
-                        (fadeIn(tween(300)) + scaleIn(initialScale = 0.96f, animationSpec = tween(300))) togetherWith fadeOut(tween(300))
-                    },
-                    label = "artAnim"
-                ) { targetUrl ->
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalPlatformContext.current).data(targetUrl).crossfade(true).build(),
-                        contentDescription = "Cover Art",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                .background(Color(0xE817171B))
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.20f),
+                            MiniPlayerPurple.copy(alpha = 0.20f),
+                            Color.White.copy(alpha = 0.045f)
+                        )
+                    ),
+                    shape = MiniPlayerShape
+                )
+                .pointerInput(isClosing) {
+                    detectVerticalDragGestures(
+                        onVerticalDrag = { change: PointerInputChange, dragAmount: Float ->
+                            if (!isClosing && offsetY.value + dragAmount > 0f) {
+                                change.consume()
+                                coroutineScope.launch {
+                                    offsetY.snapTo(
+                                        (offsetY.value + dragAmount * 1.15f)
+                                            .coerceAtMost(size.height.toFloat() * 1.5f)
+                                    )
+                                }
+                            }
+                        },
+                        onDragCancel = {
+                            coroutineScope.launch {
+                                offsetY.animateTo(0f, tween(220))
+                            }
+                        },
+                        onDragEnd = {
+                            coroutineScope.launch {
+                                if (offsetY.value > 70f) {
+                                    isClosing = true
+                                    onClose()
+                                } else {
+                                    offsetY.animateTo(0f, tween(220))
+                                }
+                            }
+                        }
                     )
                 }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                AnimatedContent<String>(
-                    targetState = title,
-                    transitionSpec = {
-                        (fadeIn(tween(250)) + slideInVertically(initialOffsetY = { it / 2 }, animationSpec = tween(250))) togetherWith
-                                (fadeOut(tween(250)) + slideOutVertically(targetOffsetY = { -it / 2 }, animationSpec = tween(250)))
-                    },
-                    label = "textAnim"
-                ) { targetTitle ->
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = targetTitle, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text = artist, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            // Artwork and track information
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                ) {
+                    AnimatedContent(
+                        targetState = thumbnail,
+                        transitionSpec = {
+                            (
+                                fadeIn(tween(260)) +
+                                    scaleIn(
+                                        initialScale = 0.96f,
+                                        animationSpec = tween(260)
+                                    )
+                            ) togetherWith fadeOut(tween(220))
+                        },
+                        label = "miniPlayerArtwork"
+                    ) { targetUrl ->
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalPlatformContext.current)
+                                .data(targetUrl)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = "Cover Art",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
 
-                Box(
-                    modifier = Modifier.size(32.dp).clip(CircleShape).background(Color(0xFFA855F7).copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(painter = painterResource(Res.drawable.ic_headphones), contentDescription = "Audio Output", modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(11.dp))
+
+                AnimatedContent(
+                    targetState = title to artist,
+                    transitionSpec = {
+                        (
+                            fadeIn(tween(240)) +
+                                slideInVertically(
+                                    initialOffsetY = { it / 3 },
+                                    animationSpec = tween(240)
+                                )
+                        ) togetherWith fadeOut(tween(180))
+                    },
+                    label = "miniPlayerTrackInfo",
+                    modifier = Modifier.weight(1f)
+                ) { trackInfo ->
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = trackInfo.first,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = trackInfo.second,
+                            color = Color.White.copy(alpha = 0.58f),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // MIDDLE ROW
-            val progress = if (duration > 0) currentPosition.toFloat() / duration.toFloat() else 0f
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = formatTime(currentPosition), color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Slider(
-                    value = progress,
-                    onValueChange = { sharedViewModel.onUIEvent(UIEvent.UpdateProgress((it * duration).toFloat())) },
-                    modifier = Modifier.weight(1f).height(16.dp),
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = Color(0xFFA855F7),
-                        inactiveTrackColor = Color.White.copy(alpha = 0.1f)
-                    )
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = formatTime(duration), color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp)
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // BOTTOM ROW
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.onUIEvent(UIEvent.Previous) }, contentAlignment = Alignment.Center) {
-                    Image(painter = painterResource(Res.drawable.ic_prev), contentDescription = "Previous", modifier = Modifier.size(24.dp))
-                }
+                Spacer(Modifier.width(8.dp))
 
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.1f))
-                        .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                        .clickable { sharedViewModel.onUIEvent(UIEvent.PlayPause) },
+                        .background(MiniPlayerPurple.copy(alpha = 0.14f))
+                        .clickable { onClick() },
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painter = painterResource(if (isPlaying) Res.drawable.ic_pause else Res.drawable.ic_play),
-                        contentDescription = "Play/Pause",
-                        modifier = Modifier.size(28.dp)
+                        painter = painterResource(Res.drawable.ic_headphones),
+                        contentDescription = "Open Player",
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Thin timeline with elapsed and total time
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = formatTime(currentPosition),
+                    color = Color.White.copy(alpha = 0.48f),
+                    fontSize = 9.sp
+                )
+
+                Spacer(Modifier.width(7.dp))
+
+                Slider(
+                    value = progress,
+                    onValueChange = { value ->
+                        if (duration > 0L) {
+                            sharedViewModel.onUIEvent(
+                                UIEvent.UpdateProgress(
+                                    (value.coerceIn(0f, 1f) * duration).toFloat()
+                                )
+                            )
+                        }
+                    },
+                    enabled = duration > 0L,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(18.dp),
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = MiniPlayerPurple,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.12f),
+                        disabledThumbColor = Color.White.copy(alpha = 0.3f),
+                        disabledActiveTrackColor = MiniPlayerPurple.copy(alpha = 0.35f),
+                        disabledInactiveTrackColor = Color.White.copy(alpha = 0.07f)
+                    )
+                )
+
+                Spacer(Modifier.width(7.dp))
+
+                Text(
+                    text = formatTime(duration),
+                    color = Color.White.copy(alpha = 0.48f),
+                    fontSize = 9.sp
+                )
+            }
+
+            Spacer(Modifier.height(5.dp))
+
+            // Playback controls
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            sharedViewModel.onUIEvent(UIEvent.Previous)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.ic_prev),
+                        contentDescription = "Previous",
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
-                Box(modifier = Modifier.size(40.dp).clip(CircleShape).clickable { sharedViewModel.onUIEvent(UIEvent.Next) }, contentAlignment = Alignment.Center) {
-                    Image(painter = painterResource(Res.drawable.ic_next), contentDescription = "Next", modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(30.dp))
+
+                Box(
+                    modifier = Modifier
+                        .size(43.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.19f),
+                            shape = CircleShape
+                        )
+                        .clickable {
+                            sharedViewModel.onUIEvent(UIEvent.PlayPause)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(
+                            if (isPlaying) Res.drawable.ic_pause else Res.drawable.ic_play
+                        ),
+                        contentDescription = if (isPlaying) "Pause" else "Play",
+                        modifier = Modifier.size(25.dp)
+                    )
+                }
+
+                Spacer(Modifier.width(30.dp))
+
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            sharedViewModel.onUIEvent(UIEvent.Next)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.ic_next),
+                        contentDescription = "Next",
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
         }
@@ -199,8 +392,9 @@ fun MiniPlayer(
 }
 
 private fun formatTime(ms: Long): String {
-    val totalSec = ms / 1000
-    val min = totalSec / 60
-    val sec = totalSec % 60
+    val safeMs = ms.coerceAtLeast(0L)
+    val totalSec = safeMs / 1000L
+    val min = totalSec / 60L
+    val sec = totalSec % 60L
     return "%d:%02d".format(min, sec)
 }
