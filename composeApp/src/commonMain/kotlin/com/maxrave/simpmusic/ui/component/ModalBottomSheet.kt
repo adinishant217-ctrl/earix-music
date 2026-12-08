@@ -89,6 +89,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
@@ -310,7 +311,7 @@ fun InfoPlayerBottomSheet(
         onDismissRequest = {
             onDismiss()
         },
-        containerColor = rememberSurfaceDarkColors().container,
+        containerColor = Color.Transparent,
         contentColor = Color.Transparent,
         dragHandle = {},
         scrimColor = Color.Black.copy(alpha = .5f),
@@ -451,9 +452,17 @@ fun InfoPlayerBottomSheet(
                     .fillMaxWidth()
                     .fillMaxHeight(),
             shape = RectangleShape,
-            colors = CardDefaults.cardColors().copy(containerColor = rememberSurfaceDarkColors().container),
+            colors = CardDefaults.cardColors().copy(containerColor = Color.Transparent),
         ) {
-            Column(
+            Box(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = screenDataState.thumbnailURL,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(38.dp),
+                )
+                Box(Modifier.fillMaxSize().background(Color(0xE6090B10)))
+                Column(
                 modifier =
                     Modifier
                         .verticalScroll(scrollState)
@@ -1236,6 +1245,7 @@ fun QueueBottomSheet(
                         EndOfPage()
                     }
                 }
+                }
             }
         }
     }
@@ -1663,19 +1673,18 @@ fun NowPlayingBottomSheet(
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
                 colors = CardDefaults.cardColors().copy(containerColor = Color.Transparent),
             ) {
-                // Earix cosmic backdrop: nebula image + dark purple overlay.
+                // Neutral frosted artwork backdrop for the player action menu.
                 Box {
-                    Image(
-                        painter = painterResource(Res.drawable.earix_background),
+                    AsyncImage(
+                        model = uiState.songUIState.thumbnails,
                         contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().blur(38.dp),
                         contentScale = ContentScale.Crop,
-                        alpha = 0.6f,
                     )
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(Color(0xD91A0B2E)),
+                            .background(Color(0xE6090B10)),
                     )
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
