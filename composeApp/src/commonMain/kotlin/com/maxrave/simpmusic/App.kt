@@ -521,7 +521,8 @@ fun App(
                                         },
                                         backdrop = backdrop,
                                         hazeState = hazeState,
-                                        onClick = { isShowNowPlaylistScreen = true },
+                                        onClick = { isMiniPlayerExpanded = true },
+                                        onDoubleClick = { isMiniPlayerExpanded = false; isShowNowPlaylistScreen = true },
                                         onClose = {
                                             viewModel.stopPlayer()
                                             viewModel.isServiceRunning = false
