@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -284,12 +285,14 @@ internal fun ExpressiveArtworkCardPage(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
+                         .padding(horizontal = 28.dp)
+                        .widthIn(max = 320.dp)
+                        .align(Alignment.CenterHorizontally)
                         .alpha(if (pageHasCanvas) 0f else 1f)
                         .aspectRatio(cardAspectRatio)
                         .clip(ArtworkCardShape)
-                        .background(Color.White.copy(alpha = 0.055f))
-                        .border(1.dp, Color.White.copy(alpha = 0.22f), ArtworkCardShape),
+                        .background(Color.White.copy(alpha = 0.075f))
+                        .border(1.dp, Color.White.copy(alpha = 0.30f), ArtworkCardShape),
             ) {
                 if (isCurrentArtworkPage) {
                     // Live artwork — kept composed even under canvas/video (alpha 0) so

@@ -3,6 +3,7 @@ package com.maxrave.simpmusic.ui.screen.player.content.expressive
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -89,7 +90,7 @@ fun ExpressiveTransportRow(
     )
 
     val playCorner by animateDpAsState(
-        targetValue = if (controllerState.isPlaying) 22.dp else 34.dp,
+        targetValue = if (controllerState.isPlaying) 19.dp else 29.dp,
         animationSpec = motionScheme.defaultSpatialSpec(),
         label = "playCorner",
     )
@@ -100,7 +101,7 @@ fun ExpressiveTransportRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(68.dp),
+                .height(58.dp),
     ) {
         // Previous — full pill on secondaryContainer.
         Surface(
@@ -115,7 +116,8 @@ fun ExpressiveTransportRow(
             modifier =
                 Modifier
                     .weight(prevWeight)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(34.dp)),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
@@ -125,7 +127,7 @@ fun ExpressiveTransportRow(
                         colorScheme.onSecondaryContainer.copy(
                             alpha = if (controllerState.isPreviousAvailable) 1f else 0.4f,
                         ),
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(26.dp),
                 )
             }
         }
@@ -142,7 +144,8 @@ fun ExpressiveTransportRow(
             modifier =
                 Modifier
                     .weight(playWeight)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .border(1.dp, Color.White.copy(alpha = 0.48f), RoundedCornerShape(playCorner)),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Crossfade(
@@ -174,7 +177,7 @@ fun ExpressiveTransportRow(
                                     imageVector = if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
                                     contentDescription = "",
                                     tint = Color(0xFF17181B),
-                                    modifier = Modifier.size(36.dp),
+                                    modifier = Modifier.size(30.dp),
                                 )
                             }
                         }
@@ -195,7 +198,8 @@ fun ExpressiveTransportRow(
             modifier =
                 Modifier
                     .weight(nextWeight)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(34.dp)),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
@@ -205,7 +209,7 @@ fun ExpressiveTransportRow(
                         colorScheme.onSecondaryContainer.copy(
                             alpha = if (controllerState.isNextAvailable) 1f else 0.4f,
                         ),
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(26.dp),
                 )
             }
         }

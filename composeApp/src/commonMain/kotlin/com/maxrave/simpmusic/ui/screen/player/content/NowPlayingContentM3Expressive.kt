@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
@@ -259,10 +260,10 @@ private fun NowPlayingM3ExpressiveLayout(
                     .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().blur(42.dp).alpha(0.30f),
+            modifier = Modifier.fillMaxSize().blur(52.dp).alpha(0.46f),
         )
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)),
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.54f)),
         )
         Column(
             Modifier
@@ -330,7 +331,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                 containerColor = Color.White.copy(alpha = 0.12f),
                                 contentColor = Color.White,
                             ),
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(40.dp).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
                     ) {
                         Icon(
                             imageVector = state.dismissIcon,
@@ -368,13 +369,13 @@ private fun NowPlayingM3ExpressiveLayout(
                     }
                     IconButton(
                         onClick = { actions.onShowMoreSheet() },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
-                                containerColor = colorScheme.surfaceContainerHigh,
-                                contentColor = colorScheme.onSurface,
+                                containerColor = Color.White.copy(alpha = 0.12f),
+                                contentColor = Color.White,
                             ),
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(40.dp).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
                     ) {
                         Icon(
                             imageVector = SimpIcons.MoreVert,
@@ -412,7 +413,9 @@ private fun NowPlayingM3ExpressiveLayout(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp)
+                                    .padding(horizontal = 28.dp)
+                                    .widthIn(max = 320.dp)
+                                    .align(Alignment.CenterHorizontally)
                                     .onGloballyPositioned { coords ->
                                         middleLayoutHeightDp =
                                             with(localDensity) {
@@ -832,7 +835,7 @@ private fun ExpressiveTrackInfoRow(
                         containerColor = Color.White.copy(alpha = 0.12f),
                         contentColor = Color.White,
                     ),
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(40.dp).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
             ) {
                 Crossfade(targetState = state.likeStatus) { liked ->
                     Icon(
@@ -861,7 +864,7 @@ private fun ExpressiveTrackInfoRow(
                 ),
             // The burst draws outside the 48dp bounds; the button's own shape clip is internal
             // (on its Surface), so sparks fired from this outer modifier are not trimmed.
-            modifier = Modifier.size(48.dp).heartBurst(likeBurst),
+            modifier = Modifier.size(40.dp).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape).heartBurst(likeBurst),
         ) {
             Crossfade(targetState = state.controllerState.isLiked) { liked ->
                 Icon(
@@ -892,8 +895,8 @@ private fun ExpressiveConnectedGroup(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .height(48.dp),
+                .padding(horizontal = 28.dp)
+                .height(42.dp),
     ) {
         ExpressiveConnectedSlot(
             shape = startCap,
@@ -903,7 +906,7 @@ private fun ExpressiveConnectedGroup(
                 imageVector = SimpIcons.Info,
                 contentDescription = "",
                 tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
         // Cast — PlatformCastButton owns its own click and hides itself when Cast is
@@ -915,7 +918,7 @@ private fun ExpressiveConnectedGroup(
                 onClick = null,
             ) {
                 PlatformCastButton(
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(21.dp),
                     tint = if (state.castState.isRemote) colorScheme.primary else colorScheme.onSurfaceVariant,
                 )
             }
@@ -930,7 +933,7 @@ private fun ExpressiveConnectedGroup(
                     imageVector = SimpIcons.Shuffle,
                     contentDescription = "",
                     tint = if (isShuffle) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }
@@ -946,7 +949,7 @@ private fun ExpressiveConnectedGroup(
                             imageVector = SimpIcons.Repeat,
                             contentDescription = "",
                             tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(19.dp),
                         )
                     }
 
@@ -955,7 +958,7 @@ private fun ExpressiveConnectedGroup(
                             imageVector = SimpIcons.Repeat,
                             contentDescription = "",
                             tint = colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(19.dp),
                         )
                     }
 
@@ -964,7 +967,7 @@ private fun ExpressiveConnectedGroup(
                             imageVector = SimpIcons.RepeatOne,
                             contentDescription = "",
                             tint = colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(19.dp),
                         )
                     }
                 }
@@ -978,7 +981,7 @@ private fun ExpressiveConnectedGroup(
                 imageVector = SimpIcons.PlaylistAdd,
                 contentDescription = "Add to Playlist",
                 tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
         ExpressiveConnectedSlot(
@@ -989,7 +992,7 @@ private fun ExpressiveConnectedGroup(
                 imageVector = SimpIcons.QueueMusic,
                 contentDescription = "",
                 tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
     }
@@ -1003,7 +1006,7 @@ private fun RowScope.ExpressiveConnectedSlot(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val container = if (active) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.10f)
+    val container = if (active) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.075f)
     if (onClick != null) {
         Surface(
             onClick = onClick,
@@ -1012,7 +1015,8 @@ private fun RowScope.ExpressiveConnectedSlot(
             modifier =
                 Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 content()
@@ -1025,7 +1029,8 @@ private fun RowScope.ExpressiveConnectedSlot(
             modifier =
                 Modifier
                     .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 content()
