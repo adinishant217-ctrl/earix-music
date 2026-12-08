@@ -75,6 +75,8 @@ class ListenTogetherPlaybackBridge(
     private var lastAppliedTrackId: String? = null
     private var lastAppliedQueueIds: List<String> = emptyList()
     private var guestPreparedTrackId: String? = null
+    private var guestPreparingTrackId: String? = null
+    private var guestPreparationJob: Job? = null
 
     /**
      * Whether the room was playing before the command currently being applied.
@@ -115,6 +117,9 @@ class ListenTogetherPlaybackBridge(
                 if (!inRoom) {
                     lastRoomPlaying = false
                     guestPreparedTrackId = null
+                    guestPreparingTrackId = null
+                    guestPreparationJob?.cancel()
+                    guestPreparationJob = null
                 } else if (!repository.room.value.isHost) {
                     // Ask for the live position the moment we are in. The state pushed on join
                     // carries the position as of the host's LAST command, which can be minutes old
@@ -156,8 +161,6 @@ class ListenTogetherPlaybackBridge(
 
     private suspend fun watchRoomForGuests() {
         repository.room
-            // The queue is part of the key: without it a room state that changed ONLY its queue
-            // compares equal here and is dropped, so the guest never builds the host's queue at all.
             .map {
                 RoomSnapshot(
                     track = it.currentTrack,
@@ -171,57 +174,75 @@ class ListenTogetherPlaybackBridge(
                 if (!shouldFollow) return@collect
                 val (track, isPlaying, position, queueIds) = snapshot
                 Logger.i(TAG, "Room says: track=${track?.id} playing=$isPlaying pos=$position queue=${queueIds.size}")
+
+                val queueChanged = queueIds != lastAppliedQueueIds
+                val trackChanged =
+                    track != null && track.id.isNotBlank() && (track.id != lastAppliedTrackId || queueChanged)
+
+                // The server sets isPlaying=false on change_track, even when the host was playing.
+                // Preserve the previous intent until a real PLAY/PAUSE update arrives.
+                val playing = if (trackChanged && !isPlaying) lastRoomPlaying else isPlaying
+                lastRoomPlaying = playing
+
+                if (trackChanged && track != null) {
+                    val sameTrack = track.id == lastAppliedTrackId
+                    lastAppliedTrackId = track.id
+                    lastAppliedQueueIds = queueIds
+                    val startAt =
+                        when {
+                            sameTrack -> handler.player.currentPosition
+                            position <= 0L -> 0L
+                            else -> session.positionAt(position, playing)
+                        }
+                    scheduleGuestPreparation(track, startAt)
+                    return@collect
+                }
+
+                // Retry a failed/slow preparation on the next room snapshot. The job runs separately
+                // so this collector remains free to process a newer track or a PAUSE while loading.
+                if (track != null && guestPreparedTrackId != track.id) {
+                    val startAt = if (position <= 0L) 0L else session.positionAt(position, playing)
+                    scheduleGuestPreparation(track, startAt)
+                    return@collect
+                }
+
                 applyingRemote = true
                 try {
-                    // Rebuild when the track changes OR when the queue behind it does — the queue
-                    // can legitimately arrive while the same track keeps playing.
-                    val queueChanged = queueIds != lastAppliedQueueIds
-                    val trackChanged =
-                        track != null && track.id.isNotBlank() && (track.id != lastAppliedTrackId || queueChanged)
-                    // The server forces IsPlaying=false on EVERY change_track — protocol default,
-                    // not the host pausing. Obeying it pauses the track just loaded, which is why
-                    // the guest sat silent on next, prev AND end-of-song alike. Carry the room's
-                    // previous intent across the change; a real pause arrives as its own command,
-                    // with the track unchanged, and is applied normally.
-                    val playing = if (trackChanged && !isPlaying) lastRoomPlaying else isPlaying
-                    lastRoomPlaying = playing
-                    if (trackChanged && track != null) {
-                        val sameTrack = track.id == lastAppliedTrackId
-                        lastAppliedTrackId = track.id
-                        lastAppliedQueueIds = queueIds
-                        // Decided BEFORE loading, not corrected afterwards: loading with a hardcoded
-                        // playWhenReady=true and letting applyTransport pause it is a race, and the
-                        // guest wins it by starting to play in a room the host has paused.
-                        // A NEW track still starts where the room is, not at zero: someone joining
-                        // a room mid-song must land next to everyone else. Only the same track
-                        // being rebuilt (the queue arrived late) keeps the local playhead.
-                        val startAt =
-                            when {
-                                sameTrack -> handler.player.currentPosition
-                                // change_track carries position 0, and 0 means "from the top" —
-                                // running it through the clock correction turns it into however
-                                // long ago the last command was, which can seek past the end.
-                                position <= 0L -> 0L
-                                else -> session.positionAt(position, playing)
-                            }
-                        guestPreparedTrackId = null
-                        if (!playTrack(track, keepPosition = startAt)) {
-                            Logger.w(TAG, "Guest is waiting for ${track.id} to finish buffering")
-                            return@collect
-                        }
-                    }
-                    // A later sync event retries preparation if the previous load timed out. Never
-                    // issue PLAY to an unprepared local stream.
-                    if (playing && guestPreparedTrackId != track?.id) {
-                        val retryTrack = track ?: return@collect
-                        val retryPosition = if (position <= 0L) 0L else session.positionAt(position, true)
-                        if (!playTrack(retryTrack, keepPosition = retryPosition)) return@collect
-                    }
                     applyTransport(playing, position)
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to apply remote state: ${e.message}")
                 } finally {
                     applyingRemote = false
+                }
+            }
+    }
+
+    /**
+     * Prepare a guest's stream while paused, then apply the newest room position and play intent.
+     * This job is deliberately separate from watchRoomForGuests: a slow stream must never block
+     * incoming PAUSE, a newer track, or periodic recovery snapshots.
+     */
+    private fun scheduleGuestPreparation(
+        track: RoomTrack,
+        startAt: Long,
+    ) {
+        if (guestPreparingTrackId == track.id && guestPreparationJob?.isActive == true) return
+        guestPreparationJob?.cancel()
+        guestPreparingTrackId = track.id
+        guestPreparationJob =
+            scope.launch {
+                applyingRemote = true
+                try {
+                    if (!playTrack(track, keepPosition = startAt)) return@launch
+                    val latest = repository.room.value
+                    if (latest.inRoom && !latest.isHost && latest.currentTrack?.id == track.id) {
+                        applyTransport(lastRoomPlaying, latest.position)
+                    }
+                } catch (e: Exception) {
+                    Logger.e(TAG, "Guest preparation failed for ${track.id}: ${e.message}")
+                } finally {
+                    applyingRemote = false
+                    if (guestPreparingTrackId == track.id) guestPreparingTrackId = null
                 }
             }
     }
