@@ -320,12 +320,12 @@ class ListenTogetherPlaybackBridge(
 
         val prepared =
             withTimeoutOrNull(TRACK_PREPARE_TIMEOUT_MS) {
-                while (true) {
-                    val currentId = handler.nowPlaying.value?.mediaId
-                    val buffered = withContext(Dispatchers.Main) {
-                        handler.player.bufferedPercentage >= READY_BUFFER_PERCENT
+                while (
+                    handler.nowPlaying.value?.mediaId != info.id ||
+                    withContext(Dispatchers.Main) {
+                        handler.player.bufferedPercentage < READY_BUFFER_PERCENT
                     }
-                    if (currentId == info.id && buffered) break
+                ) {
                     delay(TRACK_PREPARE_POLL_MS)
                 }
                 true
