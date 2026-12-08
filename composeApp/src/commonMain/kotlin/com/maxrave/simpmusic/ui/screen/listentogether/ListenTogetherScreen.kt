@@ -546,7 +546,7 @@ private fun WorkArea(
                 onCreateRoom = viewModel::createRoom,
                 onJoinRoom = viewModel::joinRoom,
             )
-            FooterActions(onLeave = null, onSettings = onSettings)
+            FooterActions(onLeave = null, backdrop = backdrop, onSettings = onSettings)
         }
     }
 
