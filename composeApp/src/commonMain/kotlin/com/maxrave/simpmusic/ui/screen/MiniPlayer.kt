@@ -228,6 +228,7 @@ fun ExpandedMiniPlayer(
     val title = songEntity?.title ?: mediaItem.metadata.title ?: "Unknown Title"
     val artist = songEntity?.artistName?.joinToString(", ")?.takeIf { it.isNotBlank() }
         ?: mediaItem.metadata.artist ?: "Unknown Artist"
+    val album = mediaItem.metadata.albumTitle?.takeIf { it.isNotBlank() }
     val duration = timeline.total.coerceAtLeast(0L)
     val position = timeline.current.coerceIn(0L, duration)
     val progress = if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
@@ -242,6 +243,23 @@ fun ExpandedMiniPlayer(
             .hazeEffect(state = hazeState)
             .background(Color(0xED17171C))
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.22f), MiniPlayerPurple.copy(.22f), Color.White.copy(.06f))), RoundedCornerShape(32.dp))
+            .pointerInput(Unit) {
+                var downwardDrag = 0f
+                detectVerticalDragGestures(
+                    onVerticalDrag = { change, amount ->
+                        if (amount > 0f) {
+                            downwardDrag += amount
+                            change.consume()
+                            if (downwardDrag > 80f) {
+                                downwardDrag = 0f
+                                onCollapse()
+                            }
+                        }
+                    },
+                    onDragEnd = { downwardDrag = 0f },
+                    onDragCancel = { downwardDrag = 0f },
+                )
+            }
             .padding(horizontal = 22.dp, vertical = 19.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -266,6 +284,10 @@ fun ExpandedMiniPlayer(
                 Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text(artist, color = Color.White.copy(.60f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (album != null) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(album, color = Color.White.copy(.40f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             if (isPlaying) PlayingEqualizer()
         }
