@@ -959,6 +959,8 @@ private fun ExpressiveConnectedSlot(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { content() }
         }
     }
+}
+
 @Composable
 private fun ExpressiveOverflowRow(
     icon: ImageVector,
@@ -980,6 +982,4 @@ private fun ExpressiveOverflowRow(
             Text(label, style = typo().bodyMedium, color = Color.White)
         }
     }
-}
-
 }
