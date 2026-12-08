@@ -362,7 +362,7 @@ fun App(
             it.hasRoute(HomeDestination::class)
         } == true
 
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
             if (!isHomeRoute) {
                 Image(
                     painter = painterResource(Res.drawable.earix_background),
@@ -449,8 +449,7 @@ fun App(
                                 } else {
                                     Modifier
                                 }
-                            )
-                            .hazeSource(hazeState),
+                            ),
                     ) {
                         Row(Modifier.fillMaxSize()) {
                             if (isTablet && !isInFullscreen) {
