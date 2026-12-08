@@ -73,10 +73,13 @@ fun MiniPlayer(
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
 
-    val mediaItem = nowPlayingData?.mediaItem
-    if (nowPlayingData?.isNotEmpty() != true || mediaItem == null) return
+    // Keep the delegated state in a stable local variable for smart casting.
+    val currentData = nowPlayingData
+    if (currentData?.isNotEmpty() != true) return
 
-    val songEntity = nowPlayingData.songEntity
+    val mediaItem = currentData.mediaItem ?: return
+    val songEntity = currentData.songEntity
+
     val thumbnail = mediaItem.metadata.artworkUri
     val title = songEntity?.title
         ?: mediaItem.metadata.title
@@ -175,6 +178,11 @@ fun MiniPlayer(
                         }
                     )
                 }
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClick = onClick
+                )
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             // Artwork and track information
@@ -273,7 +281,7 @@ fun MiniPlayer(
 
             Spacer(Modifier.height(8.dp))
 
-            // Thin timeline with elapsed and total time
+            // Timeline
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
