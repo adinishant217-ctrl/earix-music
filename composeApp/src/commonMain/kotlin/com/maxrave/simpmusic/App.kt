@@ -367,7 +367,7 @@ fun App(
                 Image(
                     painter = painterResource(Res.drawable.earix_background),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                     contentScale = ContentScale.Crop,
                     alpha = 0.6f,
                 )
