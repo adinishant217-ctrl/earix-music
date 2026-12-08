@@ -256,6 +256,11 @@ private fun NowPlayingM3ExpressiveLayout(
     }
 
     Box {
+        // Blur the complete player layer only while a floating surface is open.
+        // This keeps the menu/lyrics surface sharp and restores the player immediately on close.
+        Box(
+            modifier = Modifier.fillMaxSize().blur(if (showMoreOptions || showLyricsWindow) 8.dp else 0.dp),
+        ) {
         // Fixed, softly blurred artwork backdrop. The album cover colours remain in the
         // photograph only; all controls and glass surfaces use a neutral silver palette.
         AsyncImage(
@@ -268,7 +273,7 @@ private fun NowPlayingM3ExpressiveLayout(
                     .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().blur(if (showLyricsWindow) 26.dp else 16.dp).alpha(0.74f),
+            modifier = Modifier.fillMaxSize().blur(if (showLyricsWindow) 26.dp else if (showMoreOptions) 24.dp else 18.dp).alpha(0.74f),
         )
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.08f)),
@@ -333,7 +338,7 @@ private fun NowPlayingM3ExpressiveLayout(
                         shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.055f),
+                                containerColor = Color.White.copy(alpha = 0.085f),
                                 contentColor = Color.White,
                             ),
                         modifier = Modifier.size(40.dp).shadow(8.dp, CircleShape).border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.38f), Color(0xFFA855F7).copy(alpha = 0.18f), Color.Transparent)), CircleShape),
@@ -362,7 +367,7 @@ private fun NowPlayingM3ExpressiveLayout(
                         shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.055f),
+                                containerColor = Color.White.copy(alpha = 0.085f),
                                 contentColor = Color.White,
                             ),
                         modifier = Modifier.size(40.dp).shadow(8.dp, CircleShape).border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.38f), Color(0xFFA855F7).copy(alpha = 0.18f), Color.Transparent)), CircleShape),
@@ -587,6 +592,7 @@ private fun NowPlayingM3ExpressiveLayout(
                 }
             }
         }
+        }
         if (showMoreOptions) {
             Box(
                 modifier = Modifier
@@ -753,7 +759,7 @@ private fun ExpressiveInlineLyricStrip(state: NowPlayingContentState, modifier: 
 @Composable
 private fun ExpressiveGlassIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = CircleShape
-    Surface(onClick = onClick, shape = shape, color = Color.White.copy(.055f), shadowElevation = 8.dp,
+    Surface(onClick = onClick, shape = shape, color = Color.White.copy(.085f), shadowElevation = 8.dp,
         modifier = modifier.size(38.dp).border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.38f), Color(0xFFA855F7).copy(.18f), Color.Transparent)), shape)) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(icon, description, tint = Color.White.copy(.9f), modifier = Modifier.size(18.dp)) }
     }
@@ -763,7 +769,7 @@ private fun ExpressiveGlassIconButton(icon: ImageVector, description: String, on
 private fun ExpressiveLikeButton(state: NowPlayingContentState, actions: NowPlayingContentActions, modifier: Modifier = Modifier) {
     val burst = rememberHeartBurstState()
     FilledIconToggleButton(checked = state.controllerState.isLiked, onCheckedChange = { if (!state.controllerState.isLiked) burst.fire(); actions.onUIEvent(UIEvent.ToggleLike) }, shape = CircleShape,
-        colors = IconButtonDefaults.filledIconToggleButtonColors(containerColor = Color.White.copy(.055f), contentColor = Color.White.copy(.9f), checkedContainerColor = Color.White.copy(.14f), checkedContentColor = Color.White),
+        colors = IconButtonDefaults.filledIconToggleButtonColors(containerColor = Color.White.copy(.085f), contentColor = Color.White.copy(.9f), checkedContainerColor = Color.White.copy(.14f), checkedContentColor = Color.White),
         modifier = modifier.size(38.dp).shadow(8.dp, CircleShape, ambientColor = Color.Black.copy(.45f), spotColor = Color.Black.copy(.45f))
             .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.38f), Color(0xFFA855F7).copy(.18f), Color.Transparent)), CircleShape).heartBurst(burst)) {
         Crossfade(state.controllerState.isLiked, label = "expressiveLike") { liked -> Icon(if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder, "Like", modifier = Modifier.size(18.dp)) }
@@ -820,7 +826,7 @@ private fun ExpressiveConnectedSlot(
     active: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val fill = if (active) Color.White.copy(alpha = 0.13f) else Color.White.copy(alpha = 0.055f)
+    val fill = if (active) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.085f)
     val surfaceModifier = Modifier.size(34.dp).shadow(7.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f)).border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.36f), Color(0xFFA855F7).copy(alpha = 0.16f), Color.Transparent)), CircleShape)
     if (onClick != null) {
         Surface(onClick = onClick, shape = CircleShape, color = fill, modifier = surfaceModifier) {
