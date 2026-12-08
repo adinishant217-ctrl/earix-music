@@ -84,9 +84,6 @@ fun MiniPlayer(
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
-    val screenData by sharedViewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
-    val lyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
-
     val currentData = nowPlayingData
     if (currentData?.isNotEmpty() != true) return
 
@@ -375,6 +372,9 @@ fun ExpandedMiniPlayer(
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    val screenData by sharedViewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
+    val lyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
+
 
     val currentData = nowPlayingData
     if (currentData?.isNotEmpty() != true) return
