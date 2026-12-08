@@ -124,8 +124,8 @@ fun ExpressiveTransportRow(
                     imageVector = SimpIcons.SkipPrevious,
                     contentDescription = "",
                     tint =
-                        colorScheme.onSecondaryContainer.copy(
-                            alpha = if (controllerState.isPreviousAvailable) 1f else 0.4f,
+                        Color.White.copy(
+                            alpha = if (controllerState.isPreviousAvailable) 0.92f else 0.4f,
                         ),
                     modifier = Modifier.size(26.dp),
                 )
@@ -193,7 +193,7 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = RoundedCornerShape(34.dp),
-            color = colorScheme.secondaryContainer,
+            color = Color.White.copy(alpha = 0.12f),
             interactionSource = nextInteraction,
             modifier =
                 Modifier
@@ -206,8 +206,8 @@ fun ExpressiveTransportRow(
                     imageVector = SimpIcons.SkipNext,
                     contentDescription = "",
                     tint =
-                        colorScheme.onSecondaryContainer.copy(
-                            alpha = if (controllerState.isNextAvailable) 1f else 0.4f,
+                        Color.White.copy(
+                            alpha = if (controllerState.isNextAvailable) 0.92f else 0.4f,
                         ),
                     modifier = Modifier.size(26.dp),
                 )

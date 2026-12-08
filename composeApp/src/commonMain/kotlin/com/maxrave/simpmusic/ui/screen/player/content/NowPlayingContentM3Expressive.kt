@@ -905,7 +905,7 @@ private fun ExpressiveConnectedGroup(
             Icon(
                 imageVector = SimpIcons.Info,
                 contentDescription = "",
-                tint = colorScheme.onSurfaceVariant,
+                tint = Color.White.copy(alpha = 0.82f),
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -919,7 +919,7 @@ private fun ExpressiveConnectedGroup(
             ) {
                 PlatformCastButton(
                     modifier = Modifier.size(21.dp),
-                    tint = if (state.castState.isRemote) colorScheme.primary else colorScheme.onSurfaceVariant,
+                    tint = Color.White.copy(alpha = if (state.castState.isRemote) 1f else 0.78f),
                 )
             }
         }
@@ -932,7 +932,7 @@ private fun ExpressiveConnectedGroup(
                 Icon(
                     imageVector = SimpIcons.Shuffle,
                     contentDescription = "",
-                    tint = if (isShuffle) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                    tint = Color.White.copy(alpha = if (isShuffle) 1f else 0.72f),
                     modifier = Modifier.size(19.dp),
                 )
             }
@@ -948,7 +948,7 @@ private fun ExpressiveConnectedGroup(
                         Icon(
                             imageVector = SimpIcons.Repeat,
                             contentDescription = "",
-                            tint = colorScheme.onSurfaceVariant,
+                            tint = Color.White.copy(alpha = 0.82f),
                             modifier = Modifier.size(19.dp),
                         )
                     }
@@ -957,7 +957,7 @@ private fun ExpressiveConnectedGroup(
                         Icon(
                             imageVector = SimpIcons.Repeat,
                             contentDescription = "",
-                            tint = colorScheme.onPrimaryContainer,
+                            tint = Color.White,
                             modifier = Modifier.size(19.dp),
                         )
                     }
@@ -966,7 +966,7 @@ private fun ExpressiveConnectedGroup(
                         Icon(
                             imageVector = SimpIcons.RepeatOne,
                             contentDescription = "",
-                            tint = colorScheme.onPrimaryContainer,
+                            tint = Color.White,
                             modifier = Modifier.size(19.dp),
                         )
                     }
@@ -980,7 +980,7 @@ private fun ExpressiveConnectedGroup(
             Icon(
                 imageVector = SimpIcons.PlaylistAdd,
                 contentDescription = "Add to Playlist",
-                tint = colorScheme.onSurfaceVariant,
+                tint = Color.White.copy(alpha = 0.82f),
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -991,7 +991,7 @@ private fun ExpressiveConnectedGroup(
             Icon(
                 imageVector = SimpIcons.QueueMusic,
                 contentDescription = "",
-                tint = colorScheme.onSurfaceVariant,
+                tint = Color.White.copy(alpha = 0.82f),
                 modifier = Modifier.size(19.dp),
             )
         }
