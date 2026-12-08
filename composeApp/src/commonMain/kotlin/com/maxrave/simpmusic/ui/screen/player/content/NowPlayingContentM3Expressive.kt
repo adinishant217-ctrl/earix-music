@@ -71,6 +71,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -180,6 +181,7 @@ private fun NowPlayingM3ExpressiveLayout(
     val localDensity = LocalDensity.current
     val colorScheme = MaterialTheme.colorScheme
     var showLyricsWindow by rememberSaveable { mutableStateOf(false) }
+    var showMoreOptions by rememberSaveable { mutableStateOf(false) }
 
     val isRepeatOne = state.controllerState.repeatState is RepeatState.One
 
@@ -365,7 +367,7 @@ private fun NowPlayingM3ExpressiveLayout(
                         )
                     }
                     IconButton(
-                        onClick = { actions.onShowMoreSheet() },
+                        onClick = { showMoreOptions = true },
                         shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
@@ -615,6 +617,76 @@ private fun NowPlayingM3ExpressiveLayout(
                         }
                     }
                     // No below-the-fold cards in the compact player.
+                }
+            }
+        }
+        if (showMoreOptions) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.22f))
+                    .clickable(
+                        onClick = { showMoreOptions = false },
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                    ),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xDD1A0B2E),
+                    shadowElevation = 16.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(
+                            top = with(localDensity) { WindowInsets.statusBars.getTop(localDensity).toDp() } + 56.dp,
+                            end = 16.dp,
+                        )
+                        .width(232.dp)
+                        .border(1.dp, Color(0x99C084FC), RoundedCornerShape(24.dp)),
+                ) {
+                    Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "Player options",
+                            style = typo().labelMedium,
+                            color = Color(0xFFD8B4FE),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                        ExpressiveOverflowRow(SimpIcons.QueueMusic, "Queue") {
+                            showMoreOptions = false
+                            actions.onShowQueue()
+                        }
+                        ExpressiveOverflowRow(SimpIcons.PlaylistAdd, "Add to playlist") {
+                            showMoreOptions = false
+                            actions.onShowAddToPlaylist()
+                        }
+                        ExpressiveOverflowRow(SimpIcons.Info, "Song information") {
+                            showMoreOptions = false
+                            actions.onShowInfo()
+                        }
+                        if (state.isUserLoggedIn) {
+                            ExpressiveOverflowRow(SimpIcons.AddCircleOutline, "Add to YouTube liked") {
+                                showMoreOptions = false
+                                actions.onAddToYouTubeLiked()
+                            }
+                        }
+                        if (isPlatformCastAvailable()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PlatformCastButton(
+                                    modifier = Modifier.size(21.dp),
+                                    tint = Color.White,
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text("Cast", style = typo().bodyMedium, color = Color.White)
+                            }
+                        }
+                        ExpressiveOverflowRow(SimpIcons.MoreVert, "More settings") {
+                            showMoreOptions = false
+                            actions.onShowMoreSheet()
+                        }
+                    }
                 }
             }
         }
@@ -887,4 +959,27 @@ private fun ExpressiveConnectedSlot(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { content() }
         }
     }
+@Composable
+private fun ExpressiveOverflowRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0x333A1C55),
+        modifier = Modifier.fillMaxWidth().height(44.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(label, style = typo().bodyMedium, color = Color.White)
+        }
+    }
+}
+
 }
