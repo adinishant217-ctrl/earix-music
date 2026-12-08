@@ -51,6 +51,18 @@ jobs:
             printf 'Earix v%s\n\nPerformance improvements, refinements, and fixes.\n' "$VERSION_NAME" > release-notes.md
           fi
 
+      - name: Check whether this version is already published
+        id: release_check
+        if: github.ref == "refs/heads/main"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "v${{ steps.version.outputs.name }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build signed release APK
         if: github.ref == 'refs/heads/main'
         run: |
@@ -88,7 +100,7 @@ jobs:
           retention-days: 30
 
       - name: Publish or update GitHub release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.release_check.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.name }}
