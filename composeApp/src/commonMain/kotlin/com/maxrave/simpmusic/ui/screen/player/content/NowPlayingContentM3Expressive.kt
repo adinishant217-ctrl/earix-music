@@ -64,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -157,7 +159,7 @@ fun NowPlayingContentM3Expressive(
         rememberDynamicColorScheme(
             seedColor = animatedSeedColor,
             isDark = true,
-            isAmoled = false,
+            isAmoled = true,
             style = PaletteStyle.Monochrome,
         )
     MaterialExpressiveTheme(colorScheme = derivedScheme) {
@@ -245,6 +247,23 @@ private fun NowPlayingM3ExpressiveLayout(
     }
 
     Box {
+        // Fixed, softly blurred artwork backdrop. The album cover colours remain in the
+        // photograph only; all controls and glass surfaces use a neutral silver palette.
+        AsyncImage(
+            model =
+                ImageRequest.Builder(LocalPlatformContext.current)
+                    .data(state.screenData.thumbnailURL)
+                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .diskCacheKey(state.screenData.thumbnailURL)
+                    .crossfade(500)
+                    .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().blur(42.dp).alpha(0.30f),
+        )
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)),
+        )
         Column(
             Modifier
                 .verticalScroll(
@@ -254,7 +273,7 @@ private fun NowPlayingM3ExpressiveLayout(
                 // Tonal design: the page is a plain surface — the artwork card carries the
                 // color. While a canvas is active (showHideMiddleLayout is false exactly
                 // then) the page goes flat black instead, exactly like Classic.
-                .background(if (state.showHideMiddleLayout) colorScheme.surface else Color.Black),
+                .background(if (state.showHideMiddleLayout) Color.Transparent else Color.Black),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 // === 4. Artwork pager — same state/sync as Classic, card presentation ===
@@ -308,8 +327,8 @@ private fun NowPlayingM3ExpressiveLayout(
                         shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
-                                containerColor = colorScheme.surfaceContainerHigh,
-                                contentColor = colorScheme.onSurface,
+                                containerColor = Color.White.copy(alpha = 0.12f),
+                                contentColor = Color.White,
                             ),
                         modifier = Modifier.size(44.dp),
                     ) {
@@ -491,14 +510,9 @@ private fun NowPlayingM3ExpressiveLayout(
                                             // Classic swaps the slider color to the rainbow while
                                             // crossfading (state.sliderTrackColor); tonal primary
                                             // otherwise.
-                                            activeColor =
-                                                if (state.timelineState.isCrossfading) {
-                                                    state.sliderTrackColor
-                                                } else {
-                                                    colorScheme.primary
-                                                },
-                                            trackColor = colorScheme.secondaryContainer,
-                                            thumbColor = colorScheme.primary,
+                                            activeColor = Color.White,
+                                            trackColor = Color.White.copy(alpha = 0.24f),
+                                            thumbColor = Color.White,
                                             onSliderChange = actions.onSliderChange,
                                             onSliderChangeFinished = actions.onSliderChangeFinished,
                                         )
@@ -815,8 +829,8 @@ private fun ExpressiveTrackInfoRow(
                 shape = CircleShape,
                 colors =
                     IconButtonDefaults.iconButtonColors(
-                        containerColor = colorScheme.surfaceContainerHigh,
-                        contentColor = colorScheme.onSurface,
+                        containerColor = Color.White.copy(alpha = 0.12f),
+                        contentColor = Color.White,
                     ),
                 modifier = Modifier.size(48.dp),
             ) {
@@ -840,10 +854,10 @@ private fun ExpressiveTrackInfoRow(
             shape = CircleShape,
             colors =
                 IconButtonDefaults.filledIconToggleButtonColors(
-                    containerColor = colorScheme.surfaceContainerHigh,
-                    contentColor = colorScheme.onSurfaceVariant,
-                    checkedContainerColor = colorScheme.primaryContainer,
-                    checkedContentColor = colorScheme.onPrimaryContainer,
+                    containerColor = Color.White.copy(alpha = 0.12f),
+                    contentColor = Color.White.copy(alpha = 0.82f),
+                    checkedContainerColor = Color.White.copy(alpha = 0.24f),
+                    checkedContentColor = Color.White,
                 ),
             // The burst draws outside the 48dp bounds; the button's own shape clip is internal
             // (on its Surface), so sparks fired from this outer modifier are not trimmed.
@@ -989,7 +1003,7 @@ private fun RowScope.ExpressiveConnectedSlot(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val container = if (active) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh
+    val container = if (active) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.10f)
     if (onClick != null) {
         Surface(
             onClick = onClick,

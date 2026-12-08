@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.maxrave.domain.mediaservice.handler.ControlState
 import com.maxrave.simpmusic.ui.icon.Pause
 import com.maxrave.simpmusic.ui.icon.PlayArrow
@@ -109,7 +110,7 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = RoundedCornerShape(34.dp),
-            color = colorScheme.secondaryContainer,
+            color = Color.White.copy(alpha = 0.12f),
             interactionSource = prevInteraction,
             modifier =
                 Modifier
@@ -136,7 +137,7 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = RoundedCornerShape(playCorner),
-            color = colorScheme.primary,
+            color = Color.White.copy(alpha = 0.92f),
             interactionSource = playInteraction,
             modifier =
                 Modifier
@@ -157,7 +158,7 @@ fun ExpressiveTransportRow(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
-                                color = colorScheme.onPrimary,
+                                color = Color(0xFF17181B),
                                 strokeWidth = 3.dp,
                             )
                         }
@@ -172,7 +173,7 @@ fun ExpressiveTransportRow(
                                 Icon(
                                     imageVector = if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
                                     contentDescription = "",
-                                    tint = colorScheme.onPrimary,
+                                    tint = Color(0xFF17181B),
                                     modifier = Modifier.size(36.dp),
                                 )
                             }

@@ -60,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -128,10 +129,10 @@ import simpmusic.composeapp.generated.resources.unsynced
 import simpmusic.composeapp.generated.resources.view_count
 
 // Shared shape for the below-the-fold tonal cards.
-private val ExpressiveCardShape = RoundedCornerShape(20.dp)
+private val ExpressiveCardShape = RoundedCornerShape(24.dp)
 
 // Artwork card corner radius — the signature shape of the "Tonal pills" design.
-private val ArtworkCardShape = RoundedCornerShape(28.dp)
+private val ArtworkCardShape = RoundedCornerShape(24.dp)
 
 /**
  * One pager page: a rounded square card (width = screen − 40dp, 1:1, 28dp corners).
@@ -287,7 +288,8 @@ internal fun ExpressiveArtworkCardPage(
                         .alpha(if (pageHasCanvas) 0f else 1f)
                         .aspectRatio(cardAspectRatio)
                         .clip(ArtworkCardShape)
-                        .background(colorScheme.surfaceContainer),
+                        .background(Color.White.copy(alpha = 0.055f))
+                        .border(1.dp, Color.White.copy(alpha = 0.22f), ArtworkCardShape),
             ) {
                 if (isCurrentArtworkPage) {
                     // Live artwork — kept composed even under canvas/video (alpha 0) so
@@ -543,7 +545,7 @@ internal fun ExpressiveBelowTheFold(
         ) {
             Surface(
                 shape = ExpressiveCardShape,
-                color = colorScheme.surfaceContainer,
+                color = Color.White.copy(alpha = 0.075f),
             ) {
                 Column(modifier = Modifier.padding(15.dp)) {
                     Spacer(modifier = Modifier.height(5.dp))
@@ -620,7 +622,7 @@ internal fun ExpressiveBelowTheFold(
                                 onLineClick = { f ->
                                     actions.onUIEvent(UIEvent.UpdateProgress(f))
                                 },
-                                backgroundColor = colorScheme.surfaceContainer,
+                                backgroundColor = Color.White.copy(alpha = 0.055f),
                             )
                         }
                     }
@@ -875,7 +877,7 @@ internal fun ExpressiveCollapsedToolbar(
             shape = RectangleShape,
             colors =
                 CardDefaults.elevatedCardColors(
-                    containerColor = colorScheme.surfaceContainerHigh,
+                    containerColor = Color.White.copy(alpha = 0.10f),
                 ),
             modifier =
                 Modifier

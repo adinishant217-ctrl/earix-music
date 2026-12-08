@@ -740,25 +740,10 @@ fun NowPlayingScreenContent(
                 mediaPlayerHandler.removeMediaItem(index)
             },
         )
-    when (nowPlayingStyle) {
-        DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE ->
-            NowPlayingContentM3Expressive(
-                state = state,
-                actions = actions,
-            )
-
-        DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC ->
-            NowPlayingContentAppleMusic(
-                state = state,
-                actions = actions,
-            )
-
-        else ->
-            NowPlayingContentSpotify(
-                state = state,
-                actions = actions,
-                navController = navController,
-                sharedViewModel = sharedViewModel,
-            )
-    }
+    // Earix's unified neutral-glass player. Legacy layouts remain available in
+    // source, but the redesigned player is now the consistent Now Playing experience.
+    NowPlayingContentM3Expressive(
+        state = state,
+        actions = actions,
+    )
 }
