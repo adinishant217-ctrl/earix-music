@@ -5,6 +5,7 @@ on:
     branches:
       - test-future
       - listen-together-test
+      - earix-updater-test
       - main
   workflow_dispatch:
 
