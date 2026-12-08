@@ -268,7 +268,10 @@ private fun NowPlayingM3ExpressiveLayout(
                     .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().blur(if (showLyricsWindow) 28.dp else 18.dp).alpha(0.74f),
+            modifier = Modifier.fillMaxSize().blur(if (showLyricsWindow) 26.dp else 16.dp).alpha(0.74f),
+        )
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.08f)),
         )
         Box(
             Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x180D0618), Color(0x330D0618)))),
@@ -276,7 +279,7 @@ private fun NowPlayingM3ExpressiveLayout(
         Column(
             Modifier
                 // Fixed-height compact player; no below-the-fold scrolling.
-                .background(if (state.showHideMiddleLayout) Color.Transparent else Color.Black.copy(alpha = 0.16f)),
+                .background(if (state.showHideMiddleLayout) Color.Transparent else Color.Black.copy(alpha = 0.20f)),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 // === 4. Artwork pager — same state/sync as Classic, card presentation ===
@@ -382,9 +385,10 @@ private fun NowPlayingM3ExpressiveLayout(
                         Modifier
                             .fillMaxWidth(),
                     ) {
-                        // Keep the synced lyric strip above the artwork with a clear gap.
-                        // Its fixed slot remains even when no timed lyric is available.
-                        ExpressiveInlineLyricStrip(state, Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(42.dp))
+                        // Keep the synced lyric strip below the header controls, with its own
+                        // breathing room so it cannot touch the dismiss or overflow buttons.
+                        Spacer(Modifier.height(8.dp))
+                        ExpressiveInlineLyricStrip(state, Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(38.dp))
                         Spacer(Modifier.height((middleLayoutPaddingDp - 28).coerceAtLeast(0).dp))
 
                         // The artwork card is rendered by the pager above; reserve its exact
@@ -396,7 +400,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                     middleLayoutHeightDp = with(localDensity) { coords.size.height.toDp().value.toInt() }
                                 }.aspectRatio(if (state.screenData.isVideo && state.shouldShowVideo) 16f / 9 else 1f),
                         )
-                        Spacer(Modifier.height((middleLayoutPaddingDp - 14).coerceAtLeast(0).dp))
+                        Spacer(Modifier.height((middleLayoutPaddingDp - 18).coerceAtLeast(0).dp))
 
                         // === 6. Info block ===
                         Box {
