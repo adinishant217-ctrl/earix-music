@@ -49,6 +49,8 @@ fun SettingItem(
     // so clearing it during composition could erase a saved preference before login state is known.
     // Clearing child flags belongs to the logout event that invalidates them.
     val shape = RoundedCornerShape(20.dp)
+    val glassSurface = MaterialTheme.colorScheme.surface
+    val glassTint = glassSurface.copy(alpha = 0.22f)
     Box(
         Modifier
             .fillMaxWidth()
@@ -58,8 +60,8 @@ fun SettingItem(
                 if (hazeState != null) {
                     Modifier.hazeEffect(hazeState) {
                         blurRadius = 22.dp
-                        backgroundColor = MaterialTheme.colorScheme.surface
-                        tints = listOf(HazeTint(MaterialTheme.colorScheme.surface.copy(alpha = 0.22f)))
+                        backgroundColor = glassSurface
+                        tints = listOf(HazeTint(glassTint))
                     }
                 } else {
                     Modifier
