@@ -286,13 +286,13 @@ internal fun ExpressiveArtworkCardPage(
                     Modifier
                         .fillMaxWidth()
                          .padding(horizontal = 28.dp)
-                        .widthIn(max = 320.dp)
+                        .widthIn(max = 220.dp)
                         .align(Alignment.CenterHorizontally)
                         .alpha(if (pageHasCanvas) 0f else 1f)
                         .aspectRatio(cardAspectRatio)
                         .clip(ArtworkCardShape)
-                        .background(Color.White.copy(alpha = 0.075f))
-                        .border(1.dp, Color.White.copy(alpha = 0.30f), ArtworkCardShape),
+                        .background(Color(0x332A1740))
+                        .border(1.dp, Color(0x99C084FC), ArtworkCardShape),
             ) {
                 if (isCurrentArtworkPage) {
                     // Live artwork — kept composed even under canvas/video (alpha 0) so

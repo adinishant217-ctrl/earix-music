@@ -97,6 +97,7 @@ import com.maxrave.simpmusic.ui.component.ExplicitBadge
 import com.maxrave.simpmusic.ui.component.heartBurst
 import com.maxrave.simpmusic.ui.component.rememberHeartBurstState
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
+import com.maxrave.simpmusic.ui.component.LyricsView
 import com.maxrave.simpmusic.ui.icon.AddCircleOutline
 import com.maxrave.simpmusic.ui.icon.CheckCircle
 import com.maxrave.simpmusic.ui.icon.Favorite
@@ -105,6 +106,7 @@ import com.maxrave.simpmusic.ui.icon.Info
 import com.maxrave.simpmusic.ui.icon.MoreVert
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
 import com.maxrave.simpmusic.ui.icon.QueueMusic
+import com.maxrave.simpmusic.ui.icon.Lyrics
 import com.maxrave.simpmusic.ui.icon.Repeat
 import com.maxrave.simpmusic.ui.icon.RepeatOne
 import com.maxrave.simpmusic.ui.icon.Shuffle
@@ -147,7 +149,7 @@ fun NowPlayingContentM3Expressive(
     // === 1. Earix neutral glass color system ===
     // Keep controls and surfaces consistently silver/white instead of recoloring the
     // player from each album cover. The artwork remains the visual focus.
-    val seedColor = Color(0xFFBFC3CC)
+    val seedColor = Color(0xFFA855F7)
     // Track changes must GLIDE between palettes: the shell's startColor spring is quick, and a
     // whole tonal scheme snapping at once reads as a flash. 800ms matches the palette crossfade
     // feel of the other immersive screens.
@@ -161,7 +163,7 @@ fun NowPlayingContentM3Expressive(
             seedColor = animatedSeedColor,
             isDark = true,
             isAmoled = true,
-            style = PaletteStyle.Monochrome,
+            style = PaletteStyle.TonalSpot,
         )
     MaterialExpressiveTheme(colorScheme = derivedScheme) {
         NowPlayingM3ExpressiveLayout(state = state, actions = actions)
@@ -177,6 +179,7 @@ private fun NowPlayingM3ExpressiveLayout(
     val screenInfo = getScreenSizeInfo()
     val localDensity = LocalDensity.current
     val colorScheme = MaterialTheme.colorScheme
+    var showLyricsWindow by rememberSaveable { mutableStateOf(false) }
 
     val isRepeatOne = state.controllerState.repeatState is RepeatState.One
 
@@ -260,20 +263,14 @@ private fun NowPlayingM3ExpressiveLayout(
                     .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().blur(52.dp).alpha(0.46f),
+            modifier = Modifier.fillMaxSize().blur(58.dp).alpha(0.66f),
         )
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.54f)),
+            Modifier.fillMaxSize().background(Color(0x660D0618)),
         )
         Column(
             Modifier
-                .verticalScroll(
-                    state.mainScrollState,
-                    enabled = state.isExpanded,
-                )
-                // Tonal design: the page is a plain surface — the artwork card carries the
-                // color. While a canvas is active (showHideMiddleLayout is false exactly
-                // then) the page goes flat black instead, exactly like Classic.
+                // Fixed-height compact player; no below-the-fold scrolling.
                 .background(if (state.showHideMiddleLayout) Color.Transparent else Color.Black),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -414,7 +411,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                 Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 28.dp)
-                                    .widthIn(max = 320.dp)
+                                    .widthIn(max = 220.dp)
                                     .align(Alignment.CenterHorizontally)
                                     .onGloballyPositioned { coords ->
                                         middleLayoutHeightDp =
@@ -430,56 +427,11 @@ private fun NowPlayingM3ExpressiveLayout(
                         )
 
                         // === 5. Inline current-lyric line, centered in the lower gap ===
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier =
-                                Modifier
-                                    .animateContentSize()
-                                    .height(
-                                        middleLayoutPaddingDp.dp,
-                                    ).fillMaxWidth(),
-                        ) {
-                            val inlineLyrics = state.screenData.lyricsData?.lyrics
-                            val hasSyncedLyrics =
-                                inlineLyrics != null &&
-                                    inlineLyrics.syncType != null &&
-                                    inlineLyrics.syncType != "UNSYNCED" &&
-                                    inlineLyrics.lines != null
-                            val currentLyricLineText =
-                                if (!hasSyncedLyrics ||
-                                    state.screenData.canvasData != null ||
-                                    state.currentLyricLineIndex < 0
-                                ) {
-                                    ""
-                                } else {
-                                    inlineLyrics
-                                        ?.lines
-                                        ?.getOrNull(state.currentLyricLineIndex)
-                                        ?.words
-                                        ?.stripRichSyncTimestamps()
-                                        .orEmpty()
-                                }
-                            Crossfade(
-                                targetState = currentLyricLineText,
-                                animationSpec = tween(durationMillis = 300),
-                                label = "inlineLyricLineExpressive",
-                            ) { lineText ->
-                                Text(
-                                    text = lineText,
-                                    style = typo().labelSmall,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 20.dp)
-                                            .basicMarquee(
-                                                iterations = Int.MAX_VALUE,
-                                                animationMode = MarqueeAnimationMode.Immediately,
-                                            ).focusable(),
-                                )
-                            }
-                        }
+                        Spacer(
+                            modifier = Modifier
+                                .height(middleLayoutPaddingDp.dp)
+                                .fillMaxWidth(),
+                        )
 
                         // === 6. Info block ===
                         Box {
@@ -725,13 +677,11 @@ private fun NowPlayingM3ExpressiveLayout(
                             }
                         }
                     }
-                    // === 7. Below the fold ===
-                    ExpressiveBelowTheFold(state = state, actions = actions)
+                    // No below-the-fold cards in the compact player.
                 }
             }
         }
-        // === 8. Collapsed sticky toolbar ===
-        ExpressiveCollapsedToolbar(state = state, actions = actions)
+        // No collapsed toolbar in the compact player.
     }
 }
 

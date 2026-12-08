@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -101,7 +102,7 @@ fun ExpressiveTransportRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(58.dp),
+                .height(54.dp),
     ) {
         // Previous — full pill on secondaryContainer.
         Surface(
@@ -110,14 +111,13 @@ fun ExpressiveTransportRow(
                     onUIEvent(UIEvent.Previous)
                 }
             },
-            shape = RoundedCornerShape(34.dp),
-            color = Color.White.copy(alpha = 0.12f),
+            shape = CircleShape,
+            color = Color(0x443A1C55),
             interactionSource = prevInteraction,
             modifier =
                 Modifier
-                    .weight(prevWeight)
-                    .fillMaxHeight()
-                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(34.dp)),
+                    .size(46.dp)
+                    .border(1.dp, Color(0x99C084FC), CircleShape),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
@@ -127,7 +127,7 @@ fun ExpressiveTransportRow(
                         Color.White.copy(
                             alpha = if (controllerState.isPreviousAvailable) 0.92f else 0.4f,
                         ),
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -138,14 +138,13 @@ fun ExpressiveTransportRow(
                     onUIEvent(UIEvent.PlayPause)
                 }
             },
-            shape = RoundedCornerShape(playCorner),
-            color = Color.White.copy(alpha = 0.92f),
+            shape = CircleShape,
+            color = Color(0xFFA855F7),
             interactionSource = playInteraction,
             modifier =
                 Modifier
-                    .weight(playWeight)
-                    .fillMaxHeight()
-                    .border(1.dp, Color.White.copy(alpha = 0.48f), RoundedCornerShape(playCorner)),
+                    .size(54.dp)
+                    .border(1.dp, Color(0xFFE9D5FF), CircleShape),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Crossfade(
@@ -176,8 +175,8 @@ fun ExpressiveTransportRow(
                                 Icon(
                                     imageVector = if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
                                     contentDescription = "",
-                                    tint = Color(0xFF17181B),
-                                    modifier = Modifier.size(30.dp),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(25.dp),
                                 )
                             }
                         }
@@ -192,14 +191,13 @@ fun ExpressiveTransportRow(
                     onUIEvent(UIEvent.Next)
                 }
             },
-            shape = RoundedCornerShape(34.dp),
-            color = Color.White.copy(alpha = 0.12f),
+            shape = CircleShape,
+            color = Color(0x443A1C55),
             interactionSource = nextInteraction,
             modifier =
                 Modifier
-                    .weight(nextWeight)
-                    .fillMaxHeight()
-                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(34.dp)),
+                    .size(46.dp)
+                    .border(1.dp, Color(0x99C084FC), CircleShape),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
@@ -209,7 +207,7 @@ fun ExpressiveTransportRow(
                         Color.White.copy(
                             alpha = if (controllerState.isNextAvailable) 0.92f else 0.4f,
                         ),
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
