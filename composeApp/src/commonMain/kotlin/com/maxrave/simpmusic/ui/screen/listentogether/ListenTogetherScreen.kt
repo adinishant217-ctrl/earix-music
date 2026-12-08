@@ -528,12 +528,12 @@ private fun WorkArea(
                 BufferStatus(state = state, backdrop = backdrop)
             }
             Members(state, backdrop)
-            FooterActions(onLeave = viewModel::leaveRoom, onSettings = onSettings)
+            FooterActions(onLeave = viewModel::leaveRoom, backdrop = backdrop, onSettings = onSettings)
         }
 
         state.pendingJoinCode != null -> {
             WaitingForApproval(code = state.pendingJoinCode.orEmpty(), backdrop = backdrop, onCancel = viewModel::cancelJoin)
-            FooterActions(onLeave = null, onSettings = onSettings)
+            FooterActions(onLeave = null, backdrop = backdrop, onSettings = onSettings)
         }
 
         else -> {
