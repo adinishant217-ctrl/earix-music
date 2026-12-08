@@ -448,7 +448,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                             }
                                     },
                             ) {
-                                ExpressiveTrackInfoRow(state = state, actions = actions)
+                                ExpressiveTrackInfoRow(state = state, actions = actions, onOpenLyrics = { showLyricsWindow = true })
                                 if (getPlatform() == Platform.Android) {
                                     Box(
                                         Modifier
@@ -609,75 +609,81 @@ private fun NowPlayingM3ExpressiveLayout(
                                                 .fillMaxWidth()
                                                 .animateContentSize(),
                                     ) {
-                                        this@Column.AnimatedVisibility(
-                                            visible = state.currentLyricLineIndex > -1,
-                                            enter = fadeIn() + expandVertically(),
-                                            exit = fadeOut() + shrinkVertically(),
-                                        ) {
-                                            // Canvas subtitle — lyric line above the metadata
-                                            // row. White/yellow kept from Classic: the backdrop
-                                            // is black in both styles.
-                                            val lineText =
-                                                state.screenData.lyricsData
-                                                    ?.lyrics
-                                                    ?.lines
-                                                    ?.getOrNull(state.currentLyricLineIndex)
-                                                    ?.words
-                                                    ?.stripRichSyncTimestamps()
-                                            if (!lineText.isNullOrBlank()) {
-                                                Column(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                ) {
-                                                    Text(
-                                                        modifier =
-                                                            Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(horizontal = 20.dp)
-                                                                .padding(bottom = 4.dp)
-                                                                .basicMarquee(
-                                                                    iterations = Int.MAX_VALUE,
-                                                                    animationMode = MarqueeAnimationMode.Immediately,
-                                                                ).focusable(),
-                                                        text = lineText,
-                                                        style = typo().bodyMedium,
-                                                        color = Color.White,
-                                                        maxLines = 1,
-                                                    )
-                                                    val translatedLineText =
-                                                        state.screenData.lyricsData
-                                                            ?.translatedLyrics
-                                                            ?.first
-                                                            ?.lines
-                                                            ?.getOrNull(state.currentLyricLineIndex)
-                                                            ?.words
-                                                            ?.stripRichSyncTimestamps()
-                                                    if (!translatedLineText.isNullOrBlank()) {
-                                                        Text(
-                                                            modifier =
-                                                                Modifier
-                                                                    .fillMaxWidth()
-                                                                    .padding(horizontal = 20.dp)
-                                                                    .padding(bottom = 8.dp)
-                                                                    .basicMarquee(
-                                                                        iterations = Int.MAX_VALUE,
-                                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                                    ).focusable(),
-                                                            text = translatedLineText,
-                                                            style = typo().bodyMedium,
-                                                            color = Color.Yellow,
-                                                            maxLines = 1,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        ExpressiveTrackInfoRow(state = state, actions = actions)
+                                        ExpressiveTrackInfoRow(state = state, actions = actions, onOpenLyrics = { showLyricsWindow = true })
                                     }
                                 }
                             }
                         }
                     }
                     // No below-the-fold cards in the compact player.
+                }
+            }
+        }
+        if (showLyricsWindow) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.58f))
+                    .clickable(
+                        onClick = { showLyricsWindow = false },
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color(0xE61A0B2E),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .heightIn(max = (screenInfo.hDP * 0.76f).dp)
+                        .border(1.dp, Color(0xBFC084FC), RoundedCornerShape(28.dp))
+                        .clickable(
+                            onClick = {},
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                        ),
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Lyrics",
+                                style = typo().titleMedium,
+                                color = Color.White,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = { showLyricsWindow = false }, modifier = Modifier.size(36.dp)) {
+                                Icon(state.dismissIcon, contentDescription = "Close lyrics", tint = Color.White)
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height((screenInfo.hDP * 0.56f).dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0x443A1C55)),
+                        ) {
+                            val lyricsData = state.screenData.lyricsData
+                            if (lyricsData != null) {
+                                LyricsView(
+                                    lyricsData = lyricsData,
+                                    timeLine = state.timelineFlow,
+                                    onLineClick = { fraction ->
+                                        actions.onUIEvent(UIEvent.UpdateProgress(fraction))
+                                    },
+                                    backgroundColor = Color.Transparent,
+                                )
+                            } else {
+                                Text(
+                                    text = "Lyrics are not available for this track.",
+                                    color = Color.White.copy(alpha = 0.75f),
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -693,6 +699,7 @@ private fun NowPlayingM3ExpressiveLayout(
 private fun ExpressiveTrackInfoRow(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
+    onOpenLyrics: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -775,27 +782,22 @@ private fun ExpressiveTrackInfoRow(
                 )
             }
         }
-        if (state.isUserLoggedIn) {
-            Spacer(modifier = Modifier.size(12.dp))
-            IconButton(
-                onClick = { actions.onAddToYouTubeLiked() },
-                shape = CircleShape,
-                colors =
-                    IconButtonDefaults.iconButtonColors(
-                        containerColor = Color.White.copy(alpha = 0.12f),
-                        contentColor = Color.White,
-                    ),
-                modifier = Modifier.size(40.dp).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
-            ) {
-                Crossfade(targetState = state.likeStatus) { liked ->
-                    Icon(
-                        imageVector = if (liked) SimpIcons.CheckCircle else SimpIcons.AddCircleOutline,
-                        contentDescription = "",
-                    )
-                }
-            }
+        IconButton(
+            onClick = onOpenLyrics,
+            shape = CircleShape,
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = Color(0x553A1C55),
+                contentColor = Color.White,
+            ),
+            modifier = Modifier.size(38.dp).border(1.dp, Color(0x99C084FC), CircleShape),
+        ) {
+            Icon(
+                imageVector = SimpIcons.Lyrics,
+                contentDescription = "Open lyrics",
+                modifier = Modifier.size(18.dp),
+            )
         }
-        Spacer(modifier = Modifier.size(8.dp))
+        Spacer(modifier = Modifier.size(6.dp))
         val likeBurst = rememberHeartBurstState()
         FilledIconToggleButton(
             checked = state.controllerState.isLiked,
@@ -814,7 +816,7 @@ private fun ExpressiveTrackInfoRow(
                 ),
             // The burst draws outside the 48dp bounds; the button's own shape clip is internal
             // (on its Surface), so sparks fired from this outer modifier are not trimmed.
-            modifier = Modifier.size(40.dp).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape).heartBurst(likeBurst),
+            modifier = Modifier.size(38.dp).border(1.dp, Color(0x99C084FC), CircleShape).heartBurst(likeBurst),
         ) {
             Crossfade(targetState = state.controllerState.isLiked) { liked ->
                 Icon(
@@ -835,156 +837,55 @@ private fun ExpressiveConnectedGroup(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val startCap = RoundedCornerShape(topStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp, bottomStart = 24.dp)
-    val endCap = RoundedCornerShape(topStart = 6.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp)
-    val middle = RoundedCornerShape(6.dp)
     Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp)
-                .height(42.dp),
+        modifier = Modifier.fillMaxWidth().height(40.dp),
     ) {
         ExpressiveConnectedSlot(
-            shape = startCap,
-            onClick = { actions.onShowInfo() },
-        ) {
-            Icon(
-                imageVector = SimpIcons.Info,
-                contentDescription = "",
-                tint = Color.White.copy(alpha = 0.82f),
-                modifier = Modifier.size(19.dp),
-            )
-        }
-        // Cast — PlatformCastButton owns its own click and hides itself when Cast is
-        // unavailable, but it can't hide this wrapper slot, so the slot is gated too.
-        // Active session tints primary, like Classic's cyan.
-        if (isPlatformCastAvailable()) {
-            ExpressiveConnectedSlot(
-                shape = middle,
-                onClick = null,
-            ) {
-                PlatformCastButton(
-                    modifier = Modifier.size(21.dp),
-                    tint = Color.White.copy(alpha = if (state.castState.isRemote) 1f else 0.78f),
-                )
-            }
-        }
-        ExpressiveConnectedSlot(
-            shape = middle,
-            active = state.controllerState.isShuffle,
+            shape = CircleShape,
             onClick = { actions.onUIEvent(UIEvent.Shuffle) },
+            active = state.controllerState.isShuffle,
         ) {
-            Crossfade(targetState = state.controllerState.isShuffle, label = "expressiveShuffle") { isShuffle ->
+            Icon(
+                imageVector = SimpIcons.Shuffle,
+                contentDescription = "Shuffle",
+                tint = Color.White.copy(alpha = if (state.controllerState.isShuffle) 1f else 0.78f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        ExpressiveConnectedSlot(
+            shape = CircleShape,
+            onClick = { actions.onUIEvent(UIEvent.Repeat) },
+            active = state.controllerState.repeatState !is RepeatState.None,
+        ) {
+            Crossfade(targetState = state.controllerState.repeatState, label = "expressiveRepeat") { repeatState ->
                 Icon(
-                    imageVector = SimpIcons.Shuffle,
-                    contentDescription = "",
-                    tint = Color.White.copy(alpha = if (isShuffle) 1f else 0.72f),
-                    modifier = Modifier.size(19.dp),
+                    imageVector = if (repeatState is RepeatState.One) SimpIcons.RepeatOne else SimpIcons.Repeat,
+                    contentDescription = "Repeat",
+                    tint = Color.White.copy(alpha = if (repeatState is RepeatState.None) 0.78f else 1f),
+                    modifier = Modifier.size(18.dp),
                 )
             }
-        }
-        ExpressiveConnectedSlot(
-            shape = middle,
-            active = state.controllerState.repeatState !is RepeatState.None,
-            onClick = { actions.onUIEvent(UIEvent.Repeat) },
-        ) {
-            Crossfade(targetState = state.controllerState.repeatState, label = "expressiveRepeat") { rs ->
-                when (rs) {
-                    is RepeatState.None -> {
-                        Icon(
-                            imageVector = SimpIcons.Repeat,
-                            contentDescription = "",
-                            tint = Color.White.copy(alpha = 0.82f),
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
-
-                    RepeatState.All -> {
-                        Icon(
-                            imageVector = SimpIcons.Repeat,
-                            contentDescription = "",
-                            tint = Color.White,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
-
-                    RepeatState.One -> {
-                        Icon(
-                            imageVector = SimpIcons.RepeatOne,
-                            contentDescription = "",
-                            tint = Color.White,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
-                }
-            }
-        }
-        ExpressiveConnectedSlot(
-            shape = middle,
-            onClick = { actions.onShowAddToPlaylist() },
-        ) {
-            Icon(
-                imageVector = SimpIcons.PlaylistAdd,
-                contentDescription = "Add to Playlist",
-                tint = Color.White.copy(alpha = 0.82f),
-                modifier = Modifier.size(19.dp),
-            )
-        }
-        ExpressiveConnectedSlot(
-            shape = endCap,
-            onClick = { actions.onShowQueue() },
-        ) {
-            Icon(
-                imageVector = SimpIcons.QueueMusic,
-                contentDescription = "",
-                tint = Color.White.copy(alpha = 0.82f),
-                modifier = Modifier.size(19.dp),
-            )
         }
     }
-}
 
 @Composable
-private fun RowScope.ExpressiveConnectedSlot(
+private fun ExpressiveConnectedSlot(
     shape: Shape,
     onClick: (() -> Unit)?,
     active: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val container = if (active) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.075f)
+    val fill = if (active) Color(0x995E2B86) else Color(0x553A1C55)
+    val surfaceModifier = Modifier.size(38.dp).border(1.dp, Color(0x99C084FC), CircleShape)
     if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            shape = shape,
-            color = container,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                content()
-            }
+        Surface(onClick = onClick, shape = CircleShape, color = fill, modifier = surfaceModifier) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { content() }
         }
     } else {
-        Surface(
-            shape = shape,
-            color = container,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), shape),
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                content()
-            }
+        Surface(shape = CircleShape, color = fill, modifier = surfaceModifier) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { content() }
         }
     }
 }
