@@ -392,7 +392,7 @@ private fun NowPlayingM3ExpressiveLayout(
                     ) {
                         // Keep the synced lyric strip below the header controls, with its own
                         // breathing room so it cannot touch the dismiss or overflow buttons.
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(12.dp))
                         ExpressiveInlineLyricStrip(state, Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(42.dp))
                         Spacer(Modifier.height((middleLayoutPaddingDp - 28).coerceAtLeast(0).dp))
 
