@@ -141,11 +141,10 @@ fun NowPlayingContentM3Expressive(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
 ) {
-    // === 1. Color system: full dark scheme derived from the artwork ===
-    // startColor is animated by the shell from Color.Black (initial) to the palette color;
-    // fall back to the app seed while it still sits on the initial black.
-    val paletteColor = state.startColor.value
-    val seedColor = if (paletteColor == Color.Black) seed else paletteColor
+    // === 1. Earix neutral glass color system ===
+    // Keep controls and surfaces consistently silver/white instead of recoloring the
+    // player from each album cover. The artwork remains the visual focus.
+    val seedColor = Color(0xFFBFC3CC)
     // Track changes must GLIDE between palettes: the shell's startColor spring is quick, and a
     // whole tonal scheme snapping at once reads as a flash. 800ms matches the palette crossfade
     // feel of the other immersive screens.
@@ -159,7 +158,7 @@ fun NowPlayingContentM3Expressive(
             seedColor = animatedSeedColor,
             isDark = true,
             isAmoled = false,
-            style = PaletteStyle.Vibrant,
+            style = PaletteStyle.Monochrome,
         )
     MaterialExpressiveTheme(colorScheme = derivedScheme) {
         NowPlayingM3ExpressiveLayout(state = state, actions = actions)
