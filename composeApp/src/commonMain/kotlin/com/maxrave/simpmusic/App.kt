@@ -488,8 +488,7 @@ fun App(
                                             } else {
                                                 Modifier
                                             }
-                                        )
-                                        ,
+                                        ),
                                 ) {
                                     AppNavigationGraph(
                                         innerPadding = innerPadding,
