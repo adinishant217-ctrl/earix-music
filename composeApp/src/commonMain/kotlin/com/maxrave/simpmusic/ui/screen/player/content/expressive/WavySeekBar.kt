@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -69,6 +70,9 @@ fun WavySeekBar(
     var widthPx by remember { mutableIntStateOf(0) }
 
     val displayedFraction = (if (isInteracting) dragFraction else progressFraction).coerceIn(0f, 1f)
+    val density = LocalDensity.current
+    val canvasTopPx = with(density) { 6.dp.toPx() }
+    val canvasHeightPx = with(density) { 28.dp.toPx() }
 
     val waveTransition = rememberInfiniteTransition(label = "seekWaveFlow")
     val animatedWavePhase by waveTransition.animateFloat(
@@ -183,9 +187,20 @@ fun WavySeekBar(
                 Modifier
                     .offset {
                         val thumbWidthPx = thumbWidthDp.toPx()
+                        val thumbHeightPx = thumbHeightDp.toPx()
+                        val t = displayedFraction
+                        val centerY = canvasHeightPx / 2f
+                        val amplitude = canvasHeightPx * 0.40f
+                        val twoPi = (2.0 * kotlin.math.PI).toFloat()
+                        val envelope = 0.30f + 0.70f * (
+                            0.5f + 0.5f * kotlin.math.sin((t * twoPi * 2.15f) + wavePhase * 0.35f)
+                        )
+                        val carrier = kotlin.math.sin((t * twoPi * 8.0f) + wavePhase)
+                        val harmonic = 0.20f * kotlin.math.sin((t * twoPi * 15.0f) + wavePhase * 1.35f)
+                        val waveY = centerY + (carrier + harmonic) * envelope * amplitude
                         IntOffset(
                             x = ((widthPx - thumbWidthPx) * displayedFraction).roundToInt(),
-                            y = 0,
+                            y = (canvasTopPx + waveY - thumbHeightPx / 2f).roundToInt(),
                         )
                     }.size(width = thumbWidthDp, height = thumbHeightDp)
                     .clip(RoundedCornerShape(percent = 50))
