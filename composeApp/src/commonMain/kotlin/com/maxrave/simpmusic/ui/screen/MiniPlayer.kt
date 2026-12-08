@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -63,6 +64,7 @@ import simpmusic.composeapp.generated.resources.ic_pause
 import simpmusic.composeapp.generated.resources.ic_play
 import simpmusic.composeapp.generated.resources.ic_prev
 import kotlin.math.roundToInt
+import kotlin.math.PI
 import kotlin.math.sin
 
 private val MiniPlayerPurple = Color(0xFFA855F7)
@@ -137,6 +139,7 @@ fun MiniPlayer(
                         }
                     )
                 }
+                .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
                 .padding(horizontal = 14.dp, vertical = 11.dp)
         ) {
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -157,7 +160,7 @@ fun MiniPlayer(
                     Modifier.weight(1f).combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick),
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 1200), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Clip)
                     Spacer(Modifier.height(2.dp))
                     Text(artist, color = Color.White.copy(.58f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -372,7 +375,7 @@ private fun WaveProgress(
         val steps = size.width.toInt().coerceAtLeast(2)
         for (i in 0..steps) {
             val x = size.width * i / steps
-            val y = centerY + sin((x / size.width.coerceAtLeast(1f)) * 5.2f * Math.PI).toFloat() * amplitude
+            val y = centerY + sin((x / size.width.coerceAtLeast(1f)) * 5.2f * PI.toFloat()).toFloat() * amplitude
             if (i == 0) {
                 wave.moveTo(x, y)
                 activeWave.moveTo(x, y)
@@ -383,7 +386,7 @@ private fun WaveProgress(
         }
         drawPath(wave, Color.White.copy(alpha = .22f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
         drawPath(activeWave, MiniPlayerPurple, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()))
-        drawCircle(Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width * preview, centerY + sin(preview * 5.2f * Math.PI).toFloat() * amplitude))
+        drawCircle(Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width * preview, centerY + sin(preview * 5.2f * PI.toFloat()).toFloat() * amplitude))
     }
 }
 
