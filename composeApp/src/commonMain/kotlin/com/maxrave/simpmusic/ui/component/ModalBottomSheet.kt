@@ -1043,9 +1043,17 @@ fun QueueBottomSheet(
                     .fillMaxWidth()
                     .fillMaxHeight(),
             shape = RectangleShape,
-            colors = CardDefaults.cardColors().copy(containerColor = rememberSurfaceDarkColors().container),
+            colors = CardDefaults.cardColors().copy(containerColor = Color.Transparent),
         ) {
-            Column(
+            Box(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = screenDataState.thumbnailURL,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(38.dp),
+                )
+                Box(Modifier.fillMaxSize().background(Color(0xE6090B10)))
+                Column(
                 modifier =
                     Modifier.padding(
                         top =
