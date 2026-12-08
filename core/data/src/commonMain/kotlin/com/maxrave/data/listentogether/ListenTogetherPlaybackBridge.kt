@@ -97,6 +97,7 @@ class ListenTogetherPlaybackBridge(
         scope.launch { publishPlayPauseAsHost() }
         scope.launch { publishSeeksAsHost() }
         scope.launch { answerBufferBarrier() }
+        scope.launch { refreshGuestRoomState() }
     }
 
     /**
@@ -509,18 +510,53 @@ class ListenTogetherPlaybackBridge(
      */
     private suspend fun answerBufferBarrier() {
         repository.room
-            .map { it.waitingFor to it.currentTrack?.id }
+            .map { Triple(it.waitingFor, it.currentTrack?.id, it.selfUserId) to it.inRoom }
             .distinctUntilChanged()
-            .collect { (waitingFor, trackId) ->
-                val state = repository.room.value
-                if (trackId.isNullOrBlank() || !state.inRoom) return@collect
-                if (state.selfUserId !in waitingFor) return@collect
-                // bufferedPercentage, not isPlaying: the barrier asks whether the track is loaded,
-                // and playback is exactly what it is holding back.
-                if (handler.player.bufferedPercentage >= READY_BUFFER_PERCENT) {
-                    session.reportBufferReady(trackId)
+            .collect { (barrier, inRoom) ->
+                val (waitingFor, trackId, selfUserId) = barrier
+                if (!inRoom || trackId.isNullOrBlank() || selfUserId !in waitingFor) return@collect
+
+                // BUFFER_WAIT is an event, not a stream of buffer progress. Sample repeatedly while
+                // this client is listed so a slow stream resolver can still become ready later.
+                // The old one-shot sample ran immediately (often at 0%) and never retried.
+                var reported = false
+                while (!reported) {
+                    val current = repository.room.value
+                    if (!current.inRoom || current.currentTrack?.id != trackId ||
+                        current.selfUserId !in current.waitingFor
+                    ) {
+                        break
+                    }
+
+                    val loadedTrackId = handler.nowPlaying.value?.mediaId
+                    val ready = loadedTrackId == trackId &&
+                        withContext(Dispatchers.Main) {
+                            handler.player.bufferedPercentage >= READY_BUFFER_PERCENT
+                        }
+                    if (ready) {
+                        session.reportBufferReady(trackId)
+                        reported = true
+                        Logger.i(TAG, "Reported buffer_ready for $trackId")
+                    } else {
+                        delay(BUFFER_READY_POLL_MS)
+                    }
                 }
             }
+    }
+
+    /**
+     * The socket ping loop keeps the connection alive and calibrates clocks. This slower room-state
+     * refresh also repairs a guest that missed a transport event or drifted while its player stalled.
+     * It deliberately uses REQUEST_SYNC (not a new wire message), at a conservative interval.
+     */
+    private suspend fun refreshGuestRoomState() {
+        while (true) {
+            delay(GUEST_SYNC_INTERVAL_MS)
+            val room = repository.room.value
+            if (room.inRoom && !room.isHost) {
+                repository.requestSync()
+            }
+        }
     }
 
     private fun RoomTrack.toProtocol(): TrackInfo =
@@ -570,5 +606,7 @@ class ListenTogetherPlaybackBridge(
          */
         const val SEEK_DETECT_MS = 2_500L
         const val READY_BUFFER_PERCENT = 5
+        const val BUFFER_READY_POLL_MS = 400L
+        const val GUEST_SYNC_INTERVAL_MS = 12_000L
     }
 }
