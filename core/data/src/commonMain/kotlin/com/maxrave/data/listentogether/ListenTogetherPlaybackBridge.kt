@@ -121,6 +121,7 @@ class ListenTogetherPlaybackBridge(
                     guestPreparingTrackId = null
                     guestPreparationJob?.cancel()
                     guestPreparationJob = null
+                    applyingRemote = false
                 } else if (!repository.room.value.isHost) {
                     // Ask for the live position the moment we are in. The state pushed on join
                     // carries the position as of the host's LAST command, which can be minutes old
@@ -242,8 +243,12 @@ class ListenTogetherPlaybackBridge(
                 } catch (e: Exception) {
                     Logger.e(TAG, "Guest preparation failed for ${track.id}: ${e.message}")
                 } finally {
-                    applyingRemote = false
-                    if (guestPreparingTrackId == track.id) guestPreparingTrackId = null
+                    // A canceled older preparation must not clear the guard belonging to a newer
+                    // track's job.
+                    if (guestPreparingTrackId == track.id) {
+                        applyingRemote = false
+                        guestPreparingTrackId = null
+                    }
                 }
             }
     }
