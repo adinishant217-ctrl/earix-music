@@ -205,6 +205,7 @@ fun MiniPlayer(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExpandedMiniPlayer(
     modifier: Modifier = Modifier,
@@ -386,6 +387,7 @@ private fun WaveProgress(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PlayerIcon(resource: org.jetbrains.compose.resources.DrawableResource, description: String, onClick: () -> Unit) {
     Box(
