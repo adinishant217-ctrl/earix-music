@@ -325,10 +325,10 @@ private fun NowPlayingM3ExpressiveLayout(
                         shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.12f),
+                                containerColor = Color(0x553A1C55),
                                 contentColor = Color.White,
                             ),
-                        modifier = Modifier.size(40.dp).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
+                        modifier = Modifier.size(40.dp).border(1.dp, Color(0x99C084FC), CircleShape),
                     ) {
                         Icon(
                             imageVector = state.dismissIcon,
@@ -369,10 +369,10 @@ private fun NowPlayingM3ExpressiveLayout(
                         shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
-                                containerColor = Color.White.copy(alpha = 0.12f),
+                                containerColor = Color(0x553A1C55),
                                 contentColor = Color.White,
                             ),
-                        modifier = Modifier.size(40.dp).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
+                        modifier = Modifier.size(40.dp).border(1.dp, Color(0x99C084FC), CircleShape),
                     ) {
                         Icon(
                             imageVector = SimpIcons.MoreVert,
@@ -632,7 +632,7 @@ private fun NowPlayingM3ExpressiveLayout(
             ) {
                 Surface(
                     shape = RoundedCornerShape(28.dp),
-                    color = Color(0xE61A0B2E),
+                    color = Color(0xCC1A0B2E),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
@@ -837,7 +837,7 @@ private fun ExpressiveConnectedGroup(
     actions: NowPlayingContentActions,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().height(40.dp),
     ) {
