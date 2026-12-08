@@ -375,7 +375,7 @@ private fun WaveProgress(
         val steps = size.width.toInt().coerceAtLeast(2)
         for (i in 0..steps) {
             val x = size.width * i / steps
-            val y = centerY + sin((x / size.width.coerceAtLeast(1f)) * 5.2f * PI.toFloat()).toFloat() * amplitude
+            val y = centerY + sin(((x / size.width.coerceAtLeast(1f)) * 5.2f * PI.toFloat()).toDouble()).toFloat() * amplitude
             if (i == 0) {
                 wave.moveTo(x, y)
                 activeWave.moveTo(x, y)
@@ -386,7 +386,7 @@ private fun WaveProgress(
         }
         drawPath(wave, Color.White.copy(alpha = .22f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
         drawPath(activeWave, MiniPlayerPurple, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()))
-        drawCircle(Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width * preview, centerY + sin(preview * 5.2f * PI.toFloat()).toFloat() * amplitude))
+        drawCircle(Color.White, radius = 3.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width * preview, centerY + sin((preview * 5.2f * PI.toFloat()).toDouble()).toFloat() * amplitude))
     }
 }
 
