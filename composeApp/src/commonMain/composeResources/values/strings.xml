@@ -140,6 +140,9 @@
     <string name="version">Version</string>
     <string name="check_for_updates">Check for updates</string>
     <string name="checking_for_updates">Checking for updates…</string>
+    <string name="check_for_updates_subtitle">Check whether a newer Earix version is available</string>
+    <string name="help_support">Help &amp; support</string>
+    <string name="help_support_subtitle">Email Earix about problems, bugs, or suggestions</string>
     <string name="update_available">Update available</string>
     <string name="update_available_message">Version %1$s is available. You have %2$s.</string>
     <string name="app_up_to_date">You\'re up to date</string>
