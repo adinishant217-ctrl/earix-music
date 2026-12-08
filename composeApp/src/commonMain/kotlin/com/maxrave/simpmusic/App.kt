@@ -7,6 +7,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -94,6 +98,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.SyncLyricsDestinatio
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
 import com.maxrave.simpmusic.ui.navigation.graph.AppNavigationGraph
 import com.maxrave.simpmusic.ui.screen.MiniPlayer
+import com.maxrave.simpmusic.ui.screen.ExpandedMiniPlayer
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
 import com.maxrave.simpmusic.ui.theme.AppTheme
@@ -178,6 +183,7 @@ fun App(
     }
 
     var isShowNowPlaylistScreen by rememberSaveable { mutableStateOf(false) }
+    var isMiniPlayerExpanded by rememberSaveable { mutableStateOf(false) }
     var isInFullscreen by rememberSaveable { mutableStateOf(false) }
     var isNavBarVisible by rememberSaveable { mutableStateOf(true) }
 
@@ -387,7 +393,7 @@ fun App(
                                     .padding(horizontal = 20.dp, vertical = 8.dp)
                             ) {
                                 AnimatedVisibility(
-                                    isShowMiniPlayer && isLiquidGlassEnabled == DataStoreManager.FALSE,
+                                    isShowMiniPlayer && !isMiniPlayerExpanded && isLiquidGlassEnabled == DataStoreManager.FALSE,
                                     enter = fadeIn() + slideInHorizontally(),
                                     exit = fadeOut(),
                                 ) {
@@ -397,7 +403,8 @@ fun App(
                                             .padding(top = 8.dp),
                                         backdrop = backdrop,
                                         hazeState = hazeState,
-                                        onClick = { isShowNowPlaylistScreen = true },
+                                        onClick = { isMiniPlayerExpanded = true },
+                                        onDoubleClick = { isMiniPlayerExpanded = false; isShowNowPlaylistScreen = true },
                                         onClose = {
                                             viewModel.stopPlayer()
                                             viewModel.isServiceRunning = false
@@ -498,7 +505,7 @@ fun App(
                                     modifier = Modifier
                                         .padding(innerPadding)
                                         .align(Alignment.BottomCenter),
-                                    visible = isShowMiniPlayer && isTablet && !isInFullscreen,
+                                    visible = isShowMiniPlayer && isTablet && !isInFullscreen && !isMiniPlayerExpanded,
                                     enter = fadeIn() + slideInHorizontally(),
                                     exit = fadeOut(),
                                 ) {
@@ -709,6 +716,44 @@ fun App(
                     }
                 },
             )
+
+            AnimatedVisibility(
+                visible = isMiniPlayerExpanded && isShowMiniPlayer && !isShowNowPlaylistScreen,
+                modifier = Modifier.fillMaxSize(),
+                enter = fadeIn() +
+                    slideInVertically(initialOffsetY = { it / 5 }) +
+                    scaleIn(initialScale = 0.94f),
+                exit = fadeOut() +
+                    slideOutVertically(targetOffsetY = { it / 5 }) +
+                    scaleOut(targetScale = 0.96f),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.44f))
+                        .clickable(interactionSource = null, indication = null) {
+                            isMiniPlayerExpanded = false
+                        },
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    ExpandedMiniPlayer(
+                        modifier = Modifier
+                            .fillMaxWidth(0.92f)
+                            .padding(bottom = if (isTablet) 30.dp else 24.dp)
+                            .clickable(interactionSource = null, indication = null) {
+                                isMiniPlayerExpanded = false
+                                isShowNowPlaylistScreen = true
+                            },
+                        hazeState = hazeState,
+                        onClick = {
+                            isMiniPlayerExpanded = false
+                            isShowNowPlaylistScreen = true
+                        },
+                        onCollapse = { isMiniPlayerExpanded = false },
+                        sharedViewModel = viewModel,
+                    )
+                }
+            }
 
             EarixSplashOverlay()
         }
