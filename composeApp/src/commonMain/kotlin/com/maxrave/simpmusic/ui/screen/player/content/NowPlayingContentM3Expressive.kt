@@ -940,6 +940,7 @@ private fun ExpressiveConnectedGroup(
             }
         }
     }
+}
 
 @Composable
 private fun ExpressiveConnectedSlot(
