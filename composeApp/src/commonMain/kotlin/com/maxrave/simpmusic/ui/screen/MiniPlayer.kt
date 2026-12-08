@@ -2,6 +2,7 @@
 package com.maxrave.simpmusic.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -83,6 +84,8 @@ fun MiniPlayer(
     val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    val screenData by sharedViewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
+    val lyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
 
     val currentData = nowPlayingData
     if (currentData?.isNotEmpty() != true) return
@@ -137,10 +140,10 @@ fun MiniPlayer(
                     )
                 }
                 .shadow(
-                    16.dp,
+                    12.dp,
                     MiniPlayerShape,
-                    ambientColor = Color.Black.copy(alpha = .30f),
-                    spotColor = MiniPlayerPurple.copy(alpha = .13f)
+                    ambientColor = Color.Black.copy(alpha = .60f),
+                    spotColor = Color.Black.copy(alpha = .60f)
                 )
                 .clip(MiniPlayerShape)
                 .hazeEffect(state = hazeState)
@@ -149,9 +152,9 @@ fun MiniPlayer(
                     1.dp,
                     Brush.linearGradient(
                         listOf(
-                            Color.White.copy(.19f),
+                            Color.White.copy(.40f),
                             MiniPlayerPurple.copy(.20f),
-                            Color.White.copy(.045f)
+                            Color.Transparent
                         )
                     ),
                     MiniPlayerShape
@@ -207,15 +210,17 @@ fun MiniPlayer(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalPlatformContext.current)
-                            .data(thumbnail)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = "Album artwork",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    Crossfade(targetState = mediaItem.mediaId, animationSpec = tween(240), label = "mini-player-artwork") { _ ->
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalPlatformContext.current)
+                                .data(thumbnail)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = "Album artwork",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
 
                 Spacer(Modifier.width(12.dp))
@@ -229,8 +234,9 @@ fun MiniPlayer(
                         ),
                     verticalArrangement = Arrangement.Center
                 ) {
+                    Crossfade(targetState = title, animationSpec = tween(220), label = "mini-player-title") { animatedTitle ->
                     Text(
-                        title,
+                        animatedTitle,
                         modifier = Modifier.basicMarquee(
                             iterations = Int.MAX_VALUE,
                             repeatDelayMillis = 1200
@@ -241,16 +247,19 @@ fun MiniPlayer(
                         maxLines = 1,
                         overflow = TextOverflow.Clip
                     )
+                    }
 
                     Spacer(Modifier.height(2.dp))
 
+                    Crossfade(targetState = artist, animationSpec = tween(220), label = "mini-player-artist") { animatedArtist ->
                     Text(
-                        artist,
+                        animatedArtist,
                         color = Color.White.copy(.58f),
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    }
                 }
 
                 Spacer(Modifier.width(8.dp))
@@ -388,6 +397,14 @@ fun ExpandedMiniPlayer(
     }
 
     val isPlaying = controllerState.isPlaying
+    val syncedLyrics = screenData.lyricsData?.lyrics?.takeIf {
+        it.syncType != null && it.syncType != "UNSYNCED"
+    }?.lines.orEmpty()
+    val lyricPosition = (position - lyricsOffsetMs).coerceAtLeast(0L)
+    val activeLyricIndex = syncedLyrics.indexOfLast {
+        (it.startTimeMs.toLongOrNull() ?: Long.MAX_VALUE) <= lyricPosition
+    }
+    val activeLyric = syncedLyrics.getOrNull(activeLyricIndex)?.words?.takeIf { it.isNotBlank() }
 
     Column(
         modifier = modifier
@@ -439,52 +456,66 @@ fun ExpandedMiniPlayer(
             .padding(horizontal = 22.dp, vertical = 19.dp)
     ) {
         Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
+            Modifier.fillMaxWidth().height(126.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Crossfade(
+                targetState = mediaItem.mediaId,
+                animationSpec = tween(260),
+                label = "expanded-mini-artwork"
+            ) { _ ->
+                Box(
+                    Modifier
+                        .size(112.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(MiniPlayerPurple.copy(.10f))
+                        .border(1.dp, MiniPlayerPurple.copy(.24f), RoundedCornerShape(22.dp))
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(19.dp))
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(thumbnail)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Album artwork",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(19.dp))
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(15.dp))
+
             Box(
                 Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(.08f))
-                    .combinedClickable(
-                        onClick = onCollapse,
-                        onDoubleClick = onCollapse
-                    ),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White.copy(.035f))
+                    .border(1.dp, Color.White.copy(.075f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                contentAlignment = Alignment.CenterStart
             ) {
-                Text("⌄", color = Color.White, fontSize = 23.sp)
+                Crossfade(
+                    targetState = activeLyric,
+                    animationSpec = tween(220),
+                    label = "expanded-mini-synced-lyrics"
+                ) { lyric ->
+                    Text(
+                        text = lyric ?: "Lyrics not available",
+                        color = if (lyric == null) Color.White.copy(.38f) else Color.White.copy(.92f),
+                        fontSize = if (lyric == null) 12.sp else 14.sp,
+                        fontWeight = if (lyric == null) FontWeight.Normal else FontWeight.Medium,
+                        lineHeight = 20.sp,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(2.dp))
-
-        Box(
-            Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                Modifier
-                    .size(154.dp)
-                    .clip(CircleShape)
-                    .background(MiniPlayerPurple.copy(.10f))
-                    .border(1.dp, MiniPlayerPurple.copy(.24f), CircleShape)
-                    .padding(5.dp)
-                    .clip(CircleShape)
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalPlatformContext.current)
-                        .data(thumbnail)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = "Album artwork",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().clip(CircleShape)
-                )
-            }
-        }
-
-        Spacer(Modifier.height(19.dp))
+        Spacer(Modifier.height(15.dp))
 
         Row(
             Modifier.fillMaxWidth(),
@@ -605,51 +636,59 @@ fun ExpandedMiniPlayer(
             }
         }
 
-        Spacer(Modifier.height(15.dp))
+        Spacer(Modifier.height(14.dp))
 
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "⤨  Shuffle",
-                color = if (controllerState.isShuffle) {
-                    MiniPlayerPurple
-                } else {
-                    Color.White.copy(.62f)
-                },
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(.055f))
-                    .combinedClickable(
-                        onClick = {
-                            sharedViewModel.onUIEvent(UIEvent.Shuffle)
-                        },
-                        onDoubleClick = {}
-                    )
-                    .padding(horizontal = 16.dp, vertical = 9.dp)
-            )
+            MiniPlayerModeButton(
+                symbol = "⤨",
+                description = "Shuffle",
+                selected = controllerState.isShuffle
+            ) {
+                sharedViewModel.onUIEvent(UIEvent.Shuffle)
+            }
 
-            Spacer(Modifier.width(12.dp))
-
-            Text(
-                "↻  Repeat",
-                color = Color.White.copy(.62f),
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(.055f))
-                    .combinedClickable(
-                        onClick = {
-                            sharedViewModel.onUIEvent(UIEvent.Repeat)
-                        },
-                        onDoubleClick = {}
-                    )
-                    .padding(horizontal = 16.dp, vertical = 9.dp)
-            )
+            MiniPlayerModeButton(
+                symbol = "↻",
+                description = "Repeat",
+                selected = false
+            ) {
+                sharedViewModel.onUIEvent(UIEvent.Repeat)
+            }
         }
+    }
+}
+
+@Composable
+private fun MiniPlayerModeButton(
+    symbol: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(
+                if (selected) MiniPlayerPurple.copy(.18f) else Color.White.copy(.055f)
+            )
+            .border(
+                1.dp,
+                if (selected) MiniPlayerPurple.copy(.45f) else Color.White.copy(.14f),
+                CircleShape
+            )
+            .combinedClickable(onClick = onClick, onDoubleClick = {}),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = symbol,
+            color = if (selected) MiniPlayerPurple else Color.White.copy(.78f),
+            fontSize = 19.sp
+        )
     }
 }
 
