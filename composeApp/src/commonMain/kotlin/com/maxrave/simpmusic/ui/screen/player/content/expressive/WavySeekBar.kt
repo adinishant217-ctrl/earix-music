@@ -1,5 +1,10 @@
 package com.maxrave.simpmusic.ui.screen.player.content.expressive
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -21,7 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
@@ -32,8 +41,8 @@ import kotlin.math.roundToInt
  * Seekable vertical-bar waveform for the M3 Expressive Now Playing style.
  *
  * Behavior (same pattern as Metrolist / ArchiveTune / PixelPlayer):
- * - A compact waveform uses varied vertical bar heights, with played bars in the accent color
- *   and the remaining bars in a translucent track color.
+ * - A continuous, gently animated waveform uses a smooth flowing curve, with played progress
+ *   in the accent color and the remaining curve in a translucent track color.
  * - A transparent pointer layer maps taps and horizontal drags to a 0..100 percent scale
  *   (the scale [onSliderChange] / UIEvent.UpdateProgress are built around). While the user
  *   is interacting the displayed fraction comes from the drag, not from the player, so the
@@ -60,6 +69,17 @@ fun WavySeekBar(
     var widthPx by remember { mutableIntStateOf(0) }
 
     val displayedFraction = (if (isInteracting) dragFraction else progressFraction).coerceIn(0f, 1f)
+
+    val waveTransition = rememberInfiniteTransition(label = "seekWaveFlow")
+    val animatedWavePhase by waveTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * kotlin.math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2400, easing = LinearEasing),
+        ),
+        label = "seekWavePhase",
+    )
+    val wavePhase = if (isPlaying && !isInteracting) animatedWavePhase else 0f
 
     // 0f = idle circle, 1f = dragging tall bar.
     val thumbMorph by androidx.compose.animation.core.animateFloatAsState(
@@ -118,29 +138,40 @@ fun WavySeekBar(
                 .height(28.dp)
                 .align(Alignment.Center),
         ) {
-            val barWidth = 2.4.dp.toPx()
-            val barGap = 2.0.dp.toPx()
-            val stride = barWidth + barGap
-            val count = (size.width / stride).toInt().coerceAtLeast(1)
             val centerY = size.height / 2f
-            val maxBarHeight = size.height * 0.88f
-            for (index in 0 until count) {
-                val x = index * stride + barWidth / 2f
-                val wave = (
-                    kotlin.math.abs(kotlin.math.sin(index * 0.43)) * 0.52 +
-                    kotlin.math.abs(kotlin.math.sin(index * 0.17 + 1.2)) * 0.32 +
-                    kotlin.math.abs(kotlin.math.sin(index * 0.071 + 2.4)) * 0.16
-                ).toFloat()
-                val barHeight = (0.16f + wave * 0.84f) * maxBarHeight
-                val barProgress = x / size.width
-                val barColor = if (barProgress <= displayedFraction) activeColor else trackColor
-                drawLine(
-                    color = barColor,
-                    start = androidx.compose.ui.geometry.Offset(x, centerY - barHeight / 2f),
-                    end = androidx.compose.ui.geometry.Offset(x, centerY + barHeight / 2f),
-                    strokeWidth = barWidth,
-                    cap = StrokeCap.Round,
+            val amplitude = size.height * 0.40f
+            val path = Path()
+            val sampleStep = 2f
+            var x = 0f
+            while (x <= size.width) {
+                val t = (x / size.width).coerceIn(0f, 1f)
+                val envelope = 0.30f + 0.70f * (
+                    0.5f + 0.5f * kotlin.math.sin((t * 2f * kotlin.math.PI * 2.15f).toFloat() + wavePhase * 0.35f)
                 )
+                val carrier = kotlin.math.sin((t * 2f * kotlin.math.PI * 8.0f) + wavePhase)
+                val harmonic = 0.20f * kotlin.math.sin((t * 2f * kotlin.math.PI * 15.0f) + wavePhase * 1.35f)
+                val y = centerY + (carrier + harmonic) * envelope * amplitude
+                if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
+                x += sampleStep
+            }
+            if (x - sampleStep < size.width) {
+                val t = 1f
+                val envelope = 0.30f + 0.70f * (
+                    0.5f + 0.5f * kotlin.math.sin((t * 2f * kotlin.math.PI * 2.15f).toFloat() + wavePhase * 0.35f)
+                )
+                val carrier = kotlin.math.sin((t * 2f * kotlin.math.PI * 8.0f) + wavePhase)
+                val harmonic = 0.20f * kotlin.math.sin((t * 2f * kotlin.math.PI * 15.0f) + wavePhase * 1.35f)
+                path.lineTo(size.width, centerY + (carrier + harmonic) * envelope * amplitude)
+            }
+
+            val waveStroke = Stroke(
+                width = 2.6.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            )
+            drawPath(path = path, color = trackColor, style = waveStroke)
+            clipRect(right = size.width * displayedFraction) {
+                drawPath(path = path, color = activeColor, style = waveStroke)
             }
         }
         // Thumb: Ø14dp circle morphing to a 6×22dp rounded bar while dragging.
