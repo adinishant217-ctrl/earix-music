@@ -268,15 +268,15 @@ private fun NowPlayingM3ExpressiveLayout(
                     .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().blur(34.dp).alpha(0.62f),
+            modifier = Modifier.fillMaxSize().blur(if (showLyricsWindow) 28.dp else 18.dp).alpha(0.74f),
         )
         Box(
-            Modifier.fillMaxSize().background(Color(0x660D0618)),
+            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x180D0618), Color(0x330D0618)))),
         )
         Column(
             Modifier
                 // Fixed-height compact player; no below-the-fold scrolling.
-                .background(if (state.showHideMiddleLayout) Color.Transparent else Color.Black),
+                .background(if (state.showHideMiddleLayout) Color.Transparent else Color.Black.copy(alpha = 0.16f)),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 // === 4. Artwork pager — same state/sync as Classic, card presentation ===
@@ -349,24 +349,9 @@ private fun NowPlayingM3ExpressiveLayout(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = stringResource(Res.string.now_playing_upper),
+                            text = "Now Listening",
                             style = typo().bodyMedium,
                             color = Color.White,
-                        )
-                        Text(
-                            text = state.screenData.playlistName,
-                            style = typo().labelMedium,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .wrapContentHeight(align = Alignment.CenterVertically)
-                                    .basicMarquee(
-                                        iterations = Int.MAX_VALUE,
-                                        animationMode = MarqueeAnimationMode.Immediately,
-                                    ).focusable(),
                         )
                     }
                     IconButton(
@@ -397,42 +382,21 @@ private fun NowPlayingM3ExpressiveLayout(
                         Modifier
                             .fillMaxWidth(),
                     ) {
-                        Spacer(
-                            modifier =
-                                Modifier
-                                    .animateContentSize()
-                                    .height(
-                                        middleLayoutPaddingDp.dp,
-                                    ).fillMaxWidth(),
-                        )
-
-                        // The artwork card is rendered by the pager above; reserve the same
-                        // vertical space so the info layout keeps its Y position. Spacer has
-                        // no pointer input so pager swipes fall through. Its ratio MUST match
-                        // the card's (16:9 while a video plays, else square) or the fold math
-                        // drifts from what the pager actually draws.
-                        Spacer(
-                            modifier =
-                                Modifier
-                                    .widthIn(max = 216.dp)
-                                    .fillMaxWidth()
-                                    .align(Alignment.CenterHorizontally)
-                                    .onGloballyPositioned { coords ->
-                                        middleLayoutHeightDp =
-                                            with(localDensity) {
-                                                coords.size.height
-                                                    .toDp()
-                                                    .value
-                                                    .toInt()
-                                            }
-                                    }.aspectRatio(
-                                        if (state.screenData.isVideo && state.shouldShowVideo) 16f / 9 else 1f,
-                                    ),
-                        )
-
-                        // Thin, synced lyric strip; keep its slot when lyrics are unavailable.
+                        // Keep the synced lyric strip above the artwork with a clear gap.
+                        // Its fixed slot remains even when no timed lyric is available.
                         ExpressiveInlineLyricStrip(state, Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(42.dp))
-                        Spacer(Modifier.height((middleLayoutPaddingDp - 42).coerceAtLeast(0).dp))
+                        Spacer(Modifier.height((middleLayoutPaddingDp - 28).coerceAtLeast(0).dp))
+
+                        // The artwork card is rendered by the pager above; reserve its exact
+                        // dimensions here so the metadata below remains aligned.
+                        Spacer(
+                            modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth()
+                                .align(Alignment.CenterHorizontally)
+                                .onGloballyPositioned { coords ->
+                                    middleLayoutHeightDp = with(localDensity) { coords.size.height.toDp().value.toInt() }
+                                }.aspectRatio(if (state.screenData.isVideo && state.shouldShowVideo) 16f / 9 else 1f),
+                        )
+                        Spacer(Modifier.height((middleLayoutPaddingDp - 14).coerceAtLeast(0).dp))
 
                         // === 6. Info block ===
                         Box {
@@ -467,7 +431,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                             // crossfading (state.sliderTrackColor); tonal primary
                                             // otherwise.
                                             activeColor = Color(0xFFA855F7),
-                                            trackColor = Color(0x66A855F7),
+                                            trackColor = Color.White.copy(alpha = 0.42f),
                                             thumbColor = Color.White,
                                             onSliderChange = actions.onSliderChange,
                                             onSliderChangeFinished = actions.onSliderChangeFinished,
@@ -666,19 +630,6 @@ private fun NowPlayingM3ExpressiveLayout(
                             ExpressiveOverflowRow(SimpIcons.AddCircleOutline, "Add to YouTube liked") {
                                 showMoreOptions = false
                                 actions.onAddToYouTubeLiked()
-                            }
-                        }
-                        if (isPlatformCastAvailable()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                PlatformCastButton(
-                                    modifier = Modifier.size(21.dp),
-                                    tint = Color.White,
-                                )
-                                Spacer(Modifier.width(12.dp))
-                                Text("Cast", style = typo().bodyMedium, color = Color.White)
                             }
                         }
                         ExpressiveOverflowRow(SimpIcons.MoreVert, "More settings") {

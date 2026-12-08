@@ -276,7 +276,7 @@ internal fun ExpressiveArtworkCardPage(
                 modifier =
                     Modifier
                         .animateContentSize()
-                        .height(middleLayoutPaddingDp.dp)
+                        .height(42.dp + (middleLayoutPaddingDp - 28).coerceAtLeast(0).dp)
                         .fillMaxWidth(),
             )
             // While the canvas covers the page the card hides (alpha 0) but keeps its
@@ -284,7 +284,7 @@ internal fun ExpressiveArtworkCardPage(
             Box(
                 modifier =
                     Modifier
-                        .widthIn(max = 216.dp)
+                        .widthIn(max = 260.dp)
                         .fillMaxWidth()
                         .align(Alignment.CenterHorizontally)
                         .alpha(if (pageHasCanvas) 0f else 1f)
