@@ -405,7 +405,7 @@ private fun WaveProgress(
                 dragging = false
             }
         }
-{
+    ) {
         val centerY = size.height / 2f
         val amplitude = size.height * .22f
         val wave = Path()
