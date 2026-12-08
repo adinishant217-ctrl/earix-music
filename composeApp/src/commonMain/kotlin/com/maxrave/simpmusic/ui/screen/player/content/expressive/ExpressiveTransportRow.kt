@@ -112,7 +112,8 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = CircleShape,
-            color = Color(0x443A1C55),
+            color = Color(0x663A1C55),
+            shadowElevation = 8.dp,
             interactionSource = prevInteraction,
             modifier =
                 Modifier
@@ -139,7 +140,8 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = CircleShape,
-            color = Color(0xFFA855F7),
+            color = Color(0xDDA855F7),
+            shadowElevation = 12.dp,
             interactionSource = playInteraction,
             modifier =
                 Modifier
@@ -192,7 +194,8 @@ fun ExpressiveTransportRow(
                 }
             },
             shape = CircleShape,
-            color = Color(0x443A1C55),
+            color = Color(0x663A1C55),
+            shadowElevation = 8.dp,
             interactionSource = nextInteraction,
             modifier =
                 Modifier

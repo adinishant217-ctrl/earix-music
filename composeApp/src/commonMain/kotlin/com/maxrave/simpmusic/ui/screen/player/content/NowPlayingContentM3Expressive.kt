@@ -464,8 +464,8 @@ private fun NowPlayingM3ExpressiveLayout(
                                             // Classic swaps the slider color to the rainbow while
                                             // crossfading (state.sliderTrackColor); tonal primary
                                             // otherwise.
-                                            activeColor = Color.White,
-                                            trackColor = Color.White.copy(alpha = 0.24f),
+                                            activeColor = Color(0xFFA855F7),
+                                            trackColor = Color(0x66A855F7),
                                             thumbColor = Color.White,
                                             onSliderChange = actions.onSliderChange,
                                             onSliderChangeFinished = actions.onSliderChangeFinished,
@@ -808,9 +808,9 @@ private fun ExpressiveTrackInfoRow(
             shape = CircleShape,
             colors =
                 IconButtonDefaults.filledIconToggleButtonColors(
-                    containerColor = Color.White.copy(alpha = 0.12f),
-                    contentColor = Color.White.copy(alpha = 0.82f),
-                    checkedContainerColor = Color.White.copy(alpha = 0.24f),
+                    containerColor = Color(0x553A1C55),
+                    contentColor = Color.White.copy(alpha = 0.88f),
+                    checkedContainerColor = Color(0x995E2B86),
                     checkedContentColor = Color.White,
                 ),
             // The burst draws outside the 48dp bounds; the button's own shape clip is internal
