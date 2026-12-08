@@ -493,6 +493,16 @@ private fun WorkArea(
 
     when {
         state.inRoom -> {
+            if (state.isHost && state.joinRequests.isNotEmpty()) {
+                JoinRequests(
+                    requests = state.joinRequests,
+                    onApprove = viewModel::approveJoin,
+                    onReject = viewModel::rejectJoin,
+                )
+            }
+            if (state.waitingFor.isNotEmpty()) {
+                BufferStatus(state = state)
+            }
             Members(state)
             FooterActions(onLeave = viewModel::leaveRoom, onSettings = onSettings)
         }
@@ -715,11 +725,87 @@ private fun ErrorBanner(
     }
 }
 
+/** Host inbox: requests remain visible until the host explicitly accepts or rejects them. */
+@Composable
+private fun JoinRequests(
+    requests: List<com.maxrave.domain.data.model.listentogether.RoomJoinRequest>,
+    onApprove: (String) -> Unit,
+    onReject: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeader("Waiting to join", requests.size)
+        GlassCard {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                requests.forEachIndexed { index, request ->
+                    if (index > 0) {
+                        Box(
+                            Modifier.padding(start = 14.dp).fillMaxWidth().height(1.dp)
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)),
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            Modifier.size(34.dp).clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(initialOf(request.username), style = typo().titleSmall,
+                                color = MaterialTheme.colorScheme.tertiary)
+                        }
+                        Text(
+                            request.username,
+                            modifier = Modifier.weight(1f),
+                            style = typo().bodyMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        TextButton(onClick = { onReject(request.userId) }) {
+                            Text("Decline", color = MaterialTheme.colorScheme.error, style = typo().labelMedium)
+                        }
+                        Button(
+                            onClick = { onApprove(request.userId) },
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Text("Allow", style = typo().labelMedium)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Visible room-wide barrier feedback; the server releases playback after every listed client is ready. */
+@Composable
+private fun BufferStatus(state: ListenTogetherRoom) {
+    val names = state.waitingForNames
+    GlassCard {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                "Preparing synchronized playback",
+                style = typo().titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                if (names.isEmpty()) "Waiting for connected listeners to finish loading…"
+                else "Waiting for ${names.joinToString()} to finish loading…",
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 /**
  * The people in the room.
- *
- * Stage 1 deliberately stops at identity and host status: buffering, sync state, moderation and the
- * host's request/suggestion inboxes all arrive with the full room screen.
  */
 @Composable
 private fun Members(state: ListenTogetherRoom) {
@@ -795,8 +881,13 @@ private fun MemberRow(
                 }
             }
         }
-        if (isSelf) {
-            Text(
+        when {
+            member.isBuffering -> Text(
+                text = "Loading",
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+            isSelf -> Text(
                 text = stringResource(Res.string.lt_you),
                 style = typo().bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -850,8 +941,8 @@ private fun GlassCard(content: @Composable () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .clip(CardShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), CardShape),
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.105f))
+                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.13f), CardShape),
     ) { content() }
 }
 
