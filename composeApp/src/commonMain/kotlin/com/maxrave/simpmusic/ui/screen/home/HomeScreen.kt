@@ -1,6 +1,7 @@
 package com.maxrave.simpmusic.ui.screen.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.maxrave.simpmusic.extension.isScrollingUp
@@ -27,8 +29,14 @@ import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassShowcase
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Notifications
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.NotificationDestination
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import com.maxrave.simpmusic.update.UpdateCheckResult
+import com.maxrave.simpmusic.update.UpdateResultDialog
+import com.maxrave.simpmusic.update.downloadUpdateApk
+import com.maxrave.simpmusic.update.fetchLatestUpdate
+import com.maxrave.simpmusic.utils.VersionManager
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -52,6 +60,17 @@ fun HomeScreen(
 
     val openAppTime by sharedViewModel.openAppTime.collectAsStateWithLifecycle()
     val shareLyricsPermissions by sharedViewModel.shareSavedLyrics.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var hasCheckedForUpdate by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!hasCheckedForUpdate) {
+            hasCheckedForUpdate = true
+            val result = fetchLatestUpdate()
+            if (result is UpdateCheckResult.Available) updateResult = result
+        }
+    }
 
     var showRequestShareLyricsPermissions by rememberSaveable { mutableStateOf(false) }
     var showLiquidGlassShowcase by rememberSaveable { mutableStateOf(false) }
@@ -136,7 +155,8 @@ fun HomeScreen(
                             .clip(CircleShape)
                             .hazeEffect(state = hazeState)
                             .background(Color.White.copy(alpha = 0.1f))
-                            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.4f), Color.Transparent)), CircleShape),
+                            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.4f), Color.Transparent)), CircleShape)
+                            .clickable { navController.navigate(NotificationDestination) },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -174,6 +194,15 @@ fun HomeScreen(
 
         if (showLiquidGlassShowcase) {
             LiquidGlassShowcase(onClose = { showLiquidGlassShowcase = false })
+        }
+        updateResult?.let { result ->
+            UpdateResultDialog(
+                result = result,
+                currentVersion = VersionManager.getVersionName(),
+                onDownload = { info -> downloadUpdateApk(info.apkUrl, info.fileName) },
+                onOpenReleases = { uriHandler.openUri(it) },
+                onDismiss = { updateResult = null },
+            )
         }
     }
 }
