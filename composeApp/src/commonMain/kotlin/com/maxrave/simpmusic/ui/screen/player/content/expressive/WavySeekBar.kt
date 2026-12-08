@@ -140,16 +140,17 @@ fun WavySeekBar(
         ) {
             val centerY = size.height / 2f
             val amplitude = size.height * 0.40f
+            val twoPi = (2.0 * kotlin.math.PI).toFloat()
             val path = Path()
             val sampleStep = 2f
             var x = 0f
             while (x <= size.width) {
                 val t = (x / size.width).coerceIn(0f, 1f)
                 val envelope = 0.30f + 0.70f * (
-                    0.5f + 0.5f * kotlin.math.sin((t * 2f * kotlin.math.PI * 2.15f).toFloat() + wavePhase * 0.35f)
+                    0.5f + 0.5f * kotlin.math.sin((t * twoPi * 2.15f) + wavePhase * 0.35f)
                 )
-                val carrier = kotlin.math.sin((t * 2f * kotlin.math.PI * 8.0f) + wavePhase)
-                val harmonic = 0.20f * kotlin.math.sin((t * 2f * kotlin.math.PI * 15.0f) + wavePhase * 1.35f)
+                val carrier = kotlin.math.sin((t * twoPi * 8.0f) + wavePhase)
+                val harmonic = 0.20f * kotlin.math.sin((t * twoPi * 15.0f) + wavePhase * 1.35f)
                 val y = centerY + (carrier + harmonic) * envelope * amplitude
                 if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
                 x += sampleStep
