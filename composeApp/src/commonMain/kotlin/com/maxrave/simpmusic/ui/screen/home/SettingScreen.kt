@@ -497,6 +497,8 @@ fun SettingScreen(
     ) {
         item(key = "content") {
             Column {
+                Spacer(Modifier.height(64.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = stringResource(Res.string.content),
                     style = typo().labelMedium,
@@ -961,6 +963,22 @@ fun SettingScreen(
                     },
                 )
 
+            }
+        }
+        item(key = "about_us") {
+            Column {
+                Text(
+                    text = stringResource(Res.string.about_us),
+                    style = typo().labelMedium,
+                    color = Color(0xFFA78BFA),
+                    modifier = Modifier.padding(top = 22.dp, bottom = 10.dp),
+                )
+                SettingItem(
+                    hazeState = hazeState,
+                    title = stringResource(Res.string.version),
+                    subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
+                    onClick = { navController.navigate(CreditDestination) },
+                )
             }
         }
         item(key = "end") {
