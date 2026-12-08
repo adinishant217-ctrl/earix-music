@@ -9,6 +9,7 @@ on:
   # a GitHub release or reach users.
   push:
     branches:
+      - test-future
       - listen-together-test
       - main
 
