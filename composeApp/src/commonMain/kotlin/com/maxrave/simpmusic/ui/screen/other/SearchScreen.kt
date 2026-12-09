@@ -1053,6 +1053,21 @@ fun SuggestItemRow(
                 }
             }
 
+        val platformContext = LocalPlatformContext.current
+        val thumbnailRequest =
+            remember(url, platformContext) {
+                ImageRequest
+                    .Builder(platformContext)
+                    .data(url)
+                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .diskCacheKey(url)
+                    // Search lists can show many thumbnails at once. Avoid a crossfade animation
+                    // for every recycled row; cached images appear immediately and scrolling stays
+                    // focused on stable frame delivery.
+                    .crossfade(false)
+                    .build()
+            }
+
         Box(
             modifier =
                 Modifier
@@ -1060,14 +1075,7 @@ fun SuggestItemRow(
                     .clip(RoundedCornerShape(4.dp)),
         ) {
             AsyncImage(
-                model =
-                    ImageRequest
-                        .Builder(LocalPlatformContext.current)
-                        .data(url)
-                        .diskCachePolicy(CachePolicy.ENABLED)
-                        .diskCacheKey(url)
-                        .crossfade(true)
-                        .build(),
+                model = thumbnailRequest,
                 placeholder = rememberHolderPainter(),
                 error = rememberHolderPainter(),
                 contentDescription = null,
