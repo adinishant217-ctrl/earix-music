@@ -9,8 +9,6 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -81,6 +79,8 @@ import com.maxrave.simpmusic.expect.currentOrientation
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberBackdrop
 import com.maxrave.simpmusic.extension.copy
+import com.maxrave.simpmusic.ui.EarixMotion
+import com.maxrave.simpmusic.expect.ui.rememberReducedMotionEnabled
 import com.maxrave.simpmusic.ui.component.AppBottomNavigationBar
 import com.maxrave.simpmusic.ui.component.AppNavigationRail
 import com.maxrave.simpmusic.ui.component.LiquidGlassAppBottomNavigationBar
@@ -161,6 +161,10 @@ fun App(
     val windowSize = currentWindowAdaptiveInfo().windowSizeClass
     val navController = rememberNavController()
     val isDesktopShell = getPlatform() == Platform.Desktop
+    val reducedMotion = rememberReducedMotionEnabled()
+    val miniPlayerMotionMs = if (reducedMotion) EarixMotion.REDUCED_MOTION_MS else EarixMotion.MINI_PLAYER_TRANSITION_MS
+    val playerEnterMotionMs = if (reducedMotion) EarixMotion.REDUCED_MOTION_MS else EarixMotion.PLAYER_TRANSITION_MS
+    val playerExitMotionMs = if (reducedMotion) EarixMotion.REDUCED_MOTION_MS else EarixMotion.PLAYER_EXIT_MS
 
     val sleepTimerState by viewModel.sleepTimerState.collectAsStateWithLifecycle()
     val nowPlayingData by viewModel.nowPlayingState.collectAsStateWithLifecycle()
@@ -402,8 +406,10 @@ fun App(
                             ) {
                                 AnimatedVisibility(
                                     isShowMiniPlayer && !isMiniPlayerExpanded && isLiquidGlassEnabled == DataStoreManager.FALSE,
-                                    enter = fadeIn() + slideInHorizontally(),
-                                    exit = fadeOut(),
+                                    // MiniPlayer owns its entrance animation; avoid stacking a
+                                    // second parent slide on top of it. Keep only a light exit fade.
+                                    enter = fadeIn(animationSpec = tween(1)),
+                                    exit = fadeOut(animationSpec = tween(if (reducedMotion) 1 else 140)),
                                 ) {
                                     MiniPlayer(
                                         modifier = Modifier
@@ -514,8 +520,10 @@ fun App(
                                         .padding(innerPadding)
                                         .align(Alignment.BottomCenter),
                                     visible = isShowMiniPlayer && isTablet && !isInFullscreen && !isMiniPlayerExpanded,
-                                    enter = fadeIn() + slideInHorizontally(),
-                                    exit = fadeOut(),
+                                    // MiniPlayer owns its entrance animation; avoid stacking a
+                                    // second parent slide on top of it. Keep only a light exit fade.
+                                    enter = fadeIn(animationSpec = tween(1)),
+                                    exit = fadeOut(animationSpec = tween(if (reducedMotion) 1 else 140)),
                                 ) {
                                     MiniPlayer(
                                         modifier = if (getPlatform() == Platform.Android) {
@@ -542,8 +550,12 @@ fun App(
                             if (isTablet && isTabletLandscape && !isInFullscreen) {
                                 AnimatedVisibility(
                                     isShowNowPlaylistScreen,
-                                    enter = expandHorizontally() + fadeIn(),
-                                    exit = fadeOut(),
+                                    enter = fadeIn(animationSpec = tween(miniPlayerMotionMs)) +
+                                        slideInHorizontally(
+                                            initialOffsetX = { if (reducedMotion) 0 else it / 10 },
+                                            animationSpec = tween(miniPlayerMotionMs, easing = FastOutSlowInEasing),
+                                        ),
+                                    exit = fadeOut(animationSpec = tween(if (reducedMotion) 1 else 180)),
                                 ) {
                                     Row(Modifier.fillMaxHeight().fillMaxWidth(0.35f)) {
                                         Spacer(Modifier.width(8.dp))
@@ -583,23 +595,17 @@ fun App(
                     AnimatedVisibility(
                         visible = isShowNowPlaylistScreen && !isTabletLandscape,
                         modifier = Modifier.fillMaxSize(),
-                        enter = fadeIn(animationSpec = tween(380, easing = FastOutSlowInEasing)) +
+                        // A restrained vertical reveal avoids scaling the entire player surface,
+                        // which is expensive while artwork, lyrics and progress are active.
+                        enter = fadeIn(animationSpec = tween(playerEnterMotionMs, easing = FastOutSlowInEasing)) +
                             slideInVertically(
-                                initialOffsetY = { it / 14 },
-                                animationSpec = tween(380, easing = FastOutSlowInEasing),
-                            ) +
-                            scaleIn(
-                                initialScale = 0.985f,
-                                animationSpec = tween(380, easing = FastOutSlowInEasing),
+                                initialOffsetY = { if (reducedMotion) 0 else it / 18 },
+                                animationSpec = tween(playerEnterMotionMs, easing = FastOutSlowInEasing),
                             ),
-                        exit = fadeOut(animationSpec = tween(260, easing = FastOutSlowInEasing)) +
+                        exit = fadeOut(animationSpec = tween(playerExitMotionMs, easing = FastOutSlowInEasing)) +
                             slideOutVertically(
-                                targetOffsetY = { it / 18 },
-                                animationSpec = tween(260, easing = FastOutSlowInEasing),
-                            ) +
-                            scaleOut(
-                                targetScale = 0.99f,
-                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                targetOffsetY = { if (reducedMotion) 0 else it / 24 },
+                                animationSpec = tween(playerExitMotionMs, easing = FastOutSlowInEasing),
                             ),
                     ) {
                         ForceDarkContent {
@@ -750,12 +756,17 @@ fun App(
             AnimatedVisibility(
                 visible = isMiniPlayerExpanded && isShowMiniPlayer && !isShowNowPlaylistScreen,
                 modifier = Modifier.fillMaxSize(),
-                enter = fadeIn() +
-                    slideInVertically(initialOffsetY = { it / 5 }) +
-                    scaleIn(initialScale = 0.94f),
-                exit = fadeOut() +
-                    slideOutVertically(targetOffsetY = { it / 5 }) +
-                    scaleOut(targetScale = 0.96f),
+                // Expanded mini-player is a light overlay reveal, not a full-screen scale.
+                enter = fadeIn(animationSpec = tween(miniPlayerMotionMs, easing = FastOutSlowInEasing)) +
+                    slideInVertically(
+                        initialOffsetY = { if (reducedMotion) 0 else it / 9 },
+                        animationSpec = tween(miniPlayerMotionMs, easing = FastOutSlowInEasing),
+                    ),
+                exit = fadeOut(animationSpec = tween(if (reducedMotion) 1 else 180, easing = FastOutSlowInEasing)) +
+                    slideOutVertically(
+                        targetOffsetY = { if (reducedMotion) 0 else it / 12 },
+                        animationSpec = tween(if (reducedMotion) 1 else 180, easing = FastOutSlowInEasing),
+                    ),
             ) {
                 Box(
                     modifier = Modifier
