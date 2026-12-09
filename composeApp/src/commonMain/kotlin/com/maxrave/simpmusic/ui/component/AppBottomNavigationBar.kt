@@ -63,10 +63,7 @@ import kotlin.reflect.KClass
 
 private val EarixPurple = Color(0xFFA855F7)
 private val EarixMuted = Color(0xFFB0A5C0)
-private val PillShape = RoundedCornerShape(24.dp)
 private val CircleBtnSize = 44.dp
-private val CircleBg = Color(0x1FA855F7)
-private val CircleBorder = Color(0x33A855F7)
 
 @Composable
 fun AppBottomNavigationBar(
@@ -187,7 +184,6 @@ fun AppBottomNavigationBar(
                 icon = SimpIcons.Home,
                 contentDescription = stringResource(Res.string.home),
                 isSelected = selectedIndex == 0,
-                selectedColor = EarixPurple,
                 onClick = {
                     selectedIndex = 0
                     checkAndReload(HomeDestination, HomeDestination::class)
@@ -264,7 +260,6 @@ private fun DockIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String?,
     isSelected: Boolean,
-    selectedColor: Color,
     onClick: () -> Unit,
     buttonShape: RoundedCornerShape,
 ) {
