@@ -6,6 +6,7 @@ on:
       - test-future
       - listen-together-test
       - earix-updater-test
+      - earix-final-polish-test
       - main
   workflow_dispatch:
 
