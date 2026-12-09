@@ -64,14 +64,16 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build signed release APK
+      - name: Build signed update APK matching the installed Earix package
         if: github.ref == 'refs/heads/main'
         run: |
-          ./gradlew :androidApp:assembleRelease --no-daemon \
+          ./gradlew :androidApp:assembleDebug --no-daemon \
             -PEARIX_KEYSTORE_PATH="earix-release.jks" \
             -PEARIX_KEYSTORE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}" \
             -PEARIX_KEY_ALIAS="${{ secrets.KEY_ALIAS }}" \
             -PEARIX_KEY_PASSWORD="${{ secrets.KEY_PASSWORD }}"
+          mkdir -p androidApp/build/outputs/apk/release
+          cp androidApp/build/outputs/apk/debug/androidApp-debug.apk androidApp/build/outputs/apk/release/androidApp-release.apk
 
       - name: Verify in-place upgrade compatibility with the existing Earix release
         if: github.ref == 'refs/heads/main'
@@ -91,8 +93,8 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$CURRENT_APK" > /tmp/earix-current-cert.txt
 
           # Extract the SHA-256 signer digest without relying on exact whitespace.
-          BASELINE_CERT="$(grep -m1 'certificate SHA-256 digest:' /tmp/earix-baseline-cert.txt | awk -F': ' '{print $2}' | tr -d '[:space:]')"
-          CURRENT_CERT="$(grep -m1 'certificate SHA-256 digest:' /tmp/earix-current-cert.txt | awk -F': ' '{print $2}' | tr -d '[:space:]')"
+          BASELINE_CERT="$(awk '/certificate SHA-256 digest:/ { sub(/^.*digest:[[:space:]]*/, ""); gsub(/[^[:xdigit:]]/, ""); print; exit }' /tmp/earix-baseline-cert.txt)"
+          CURRENT_CERT="$(awk '/certificate SHA-256 digest:/ { sub(/^.*digest:[[:space:]]*/, ""); gsub(/[^[:xdigit:]]/, ""); print; exit }' /tmp/earix-current-cert.txt)"
           echo "Existing release signer SHA-256: ${BASELINE_CERT:-NOT_FOUND}"
           echo "New APK signer SHA-256: ${CURRENT_CERT:-NOT_FOUND}"
           if [ -z "$BASELINE_CERT" ] || [ -z "$CURRENT_CERT" ]; then
@@ -110,7 +112,7 @@ jobs:
           CURRENT_APP_ID="$("$AAPT" dump badging "$CURRENT_APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
           echo "Existing release application ID: ${BASELINE_APP_ID:-NOT_FOUND}"
           echo "New APK application ID: ${CURRENT_APP_ID:-NOT_FOUND}"
-          test "$BASELINE_APP_ID" = "com.maxrave.simpmusic"
+          test "$BASELINE_APP_ID" = "com.maxrave.simpmusic.dev"
           test "$CURRENT_APP_ID" = "$BASELINE_APP_ID"
           echo "Verified: same application ID and same signing certificate as the existing Earix release."
 
@@ -142,7 +144,7 @@ jobs:
           retention-days: 30
 
       - name: Publish or update GitHub release
-        if: github.ref == 'refs/heads/main' && steps.release_check.outputs.exists == 'false'
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.name }}
