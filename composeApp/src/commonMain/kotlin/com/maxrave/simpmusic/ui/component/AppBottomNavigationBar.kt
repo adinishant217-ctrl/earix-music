@@ -135,7 +135,7 @@ fun AppBottomNavigationBar(
     val dockShape = RoundedCornerShape(32.dp)
     val buttonShape = RoundedCornerShape(20.dp)
     val selectedBubbleOffset by animateDpAsState(
-        targetValue = (CircleBtnSize + 2.dp) * selectedIndex,
+        targetValue = (CircleBtnSize + 2.dp) * selectedIndex.toFloat(),
         animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
         label = "dock-selection-bubble",
     )
