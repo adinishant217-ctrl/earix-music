@@ -87,19 +87,29 @@ jobs:
             "https://github.com/adinishant217-ctrl/earix-music/releases/download/v1.0.18/Earix_v1.0.18.apk" \
             -o "$BASELINE_APK"
 
-          "$APKSIGNER" verify --print-certs "$BASELINE_APK" > /tmp/earix-baseline-cert.txt
-          "$APKSIGNER" verify --print-certs "$CURRENT_APK" > /tmp/earix-current-cert.txt
-          BASELINE_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' /tmp/earix-baseline-cert.txt | head -n 1)"
-          CURRENT_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' /tmp/earix-current-cert.txt | head -n 1)"
-          test -n "$BASELINE_CERT"
-          test -n "$CURRENT_CERT"
+          "$APKSIGNER" verify --verbose --print-certs "$BASELINE_APK" > /tmp/earix-baseline-cert.txt
+          "$APKSIGNER" verify --verbose --print-certs "$CURRENT_APK" > /tmp/earix-current-cert.txt
+
+          # Extract the SHA-256 signer digest without relying on exact whitespace.
+          BASELINE_CERT="$(grep -m1 'certificate SHA-256 digest:' /tmp/earix-baseline-cert.txt | awk -F': ' '{print $2}' | tr -d '[:space:]')"
+          CURRENT_CERT="$(grep -m1 'certificate SHA-256 digest:' /tmp/earix-current-cert.txt | awk -F': ' '{print $2}' | tr -d '[:space:]')"
+          echo "Existing release signer SHA-256: ${BASELINE_CERT:-NOT_FOUND}"
+          echo "New APK signer SHA-256: ${CURRENT_CERT:-NOT_FOUND}"
+          if [ -z "$BASELINE_CERT" ] || [ -z "$CURRENT_CERT" ]; then
+            echo "::error::Could not read the signing certificate digest from one of the APKs."
+            cat /tmp/earix-baseline-cert.txt
+            cat /tmp/earix-current-cert.txt
+            exit 1
+          fi
           if [ "$BASELINE_CERT" != "$CURRENT_CERT" ]; then
             echo "::error::Signing certificate changed. Android would not install this APK as an update over the existing Earix app."
             exit 1
           fi
 
-          BASELINE_APP_ID="$("$AAPT" dump badging "$BASELINE_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
-          CURRENT_APP_ID="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          BASELINE_APP_ID="$("$AAPT" dump badging "$BASELINE_APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
+          CURRENT_APP_ID="$("$AAPT" dump badging "$CURRENT_APK" | awk -F"'" '/^package: name=/{print $2; exit}')"
+          echo "Existing release application ID: ${BASELINE_APP_ID:-NOT_FOUND}"
+          echo "New APK application ID: ${CURRENT_APP_ID:-NOT_FOUND}"
           test "$BASELINE_APP_ID" = "com.maxrave.simpmusic"
           test "$CURRENT_APP_ID" = "$BASELINE_APP_ID"
           echo "Verified: same application ID and same signing certificate as the existing Earix release."
