@@ -599,7 +599,7 @@ fun App(
                         // which is expensive while artwork, lyrics and progress are active.
                         enter = fadeIn(animationSpec = tween(playerEnterMotionMs, easing = FastOutSlowInEasing)) +
                             slideInVertically(
-                                initialOffsetY = { if (reducedMotion) 0 else it / 18 },
+                                initialOffsetY = { if (reducedMotion) 0 else it / 28 },
                                 animationSpec = tween(playerEnterMotionMs, easing = FastOutSlowInEasing),
                             ),
                         exit = fadeOut(animationSpec = tween(playerExitMotionMs, easing = FastOutSlowInEasing)) +
