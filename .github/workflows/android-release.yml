@@ -73,7 +73,7 @@ jobs:
             -PEARIX_KEY_ALIAS="${{ secrets.KEY_ALIAS }}" \
             -PEARIX_KEY_PASSWORD="${{ secrets.KEY_PASSWORD }}"
 
-      - name: Build signed debug test APK
+      - name: Build signed debug test APK (final polish validation)
         if: github.ref != 'refs/heads/main'
         run: |
           ./gradlew :androidApp:assembleDebug --no-daemon \
