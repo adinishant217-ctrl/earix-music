@@ -222,7 +222,7 @@ fun AppBottomNavigationBar(
             DockIconButton(
                 icon = SimpIcons.Groups,
                 contentDescription = null,
-                isSelected = false,
+                isSelected = selectedIndex == 3,
                 selectedColor = EarixPurple,
                 onClick = {
                     selectedIndex = 3
@@ -234,7 +234,7 @@ fun AppBottomNavigationBar(
             DockIconButton(
                 icon = SimpIcons.Notifications,
                 contentDescription = null,
-                isSelected = false,
+                isSelected = selectedIndex == 4,
                 selectedColor = EarixPurple,
                 onClick = {
                     selectedIndex = 4
@@ -246,7 +246,7 @@ fun AppBottomNavigationBar(
             DockIconButton(
                 icon = SimpIcons.Settings,
                 contentDescription = null,
-                isSelected = false,
+                isSelected = selectedIndex == 5,
                 selectedColor = EarixPurple,
                 onClick = {
                     selectedIndex = 5
