@@ -24,6 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import coil3.compose.AsyncImage
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
@@ -56,8 +59,8 @@ import simpmusic.composeapp.generated.resources.rich_synced
 import simpmusic.composeapp.generated.resources.spotify_lyrics_provider
 import simpmusic.composeapp.generated.resources.unsynced
 
-private val EarixPurple = Color(0xFFA855F7)
-private val EarixMuted = Color(0xFFB0A5C0)
+private val EarixSilver = Color(0xFFBFC3CC)
+private val EarixMuted = Color(0xFFB8BDC8)
 
 /** Horizontal swipe with a 120px slop so taps and vertical scrolls never trigger it. */
 fun Modifier.onSwipeRight(onSwipe: () -> Unit): Modifier =
@@ -107,24 +110,24 @@ fun NowPlayingLyricsPage(
                 .fillMaxSize()
                 .onSwipeLeft(onBack),
     ) {
-        Image(
-            painter = painterResource(Res.drawable.earix_background),
+        AsyncImage(
+            model = state.screenData.thumbnailURL,
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().blur(38.dp).alpha(0.32f),
             contentScale = ContentScale.Crop,
-            alpha = 0.6f,
         )
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color(0x8C0D0618)),
+                .background(Color(0xD9090B10)),
         )
         Column(Modifier.fillMaxSize()) {
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .background(Color.White.copy(alpha = 0.07f), androidx.compose.foundation.shape.RoundedCornerShape(22.dp)),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -175,7 +178,8 @@ fun NowPlayingLyricsPage(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = 12.dp, horizontal = 16.dp)
+                            .background(Color.White.copy(alpha = 0.055f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -228,13 +232,13 @@ fun NowPlayingLyricsPage(
                         }
                 }
             }
-            // Purple home indicator to match the player controls.
+            // Neutral silver home indicator to match the player controls.
             Box(
                 modifier =
                     Modifier
                         .padding(bottom = 8.dp)
                         .size(width = 48.dp, height = 4.dp)
-                        .background(EarixPurple, shape = androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
+                        .background(EarixSilver, shape = androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
                         .align(Alignment.CenterHorizontally),
             )
         }
@@ -246,7 +250,7 @@ fun NowPlayingLyricsPage(
             songTitle = state.screenData.nowPlayingTitle,
             artistName = state.screenData.artistName,
             artwork = state.screenData.bitmap,
-            seedColor = EarixPurple,
+            seedColor = EarixSilver,
             initialLineIndex = state.currentLyricLineIndex,
             onDismiss = { showShareSheet = false },
         )

@@ -89,6 +89,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
@@ -310,7 +311,7 @@ fun InfoPlayerBottomSheet(
         onDismissRequest = {
             onDismiss()
         },
-        containerColor = rememberSurfaceDarkColors().container,
+        containerColor = Color.Transparent,
         contentColor = Color.Transparent,
         dragHandle = {},
         scrimColor = Color.Black.copy(alpha = .5f),
@@ -451,9 +452,17 @@ fun InfoPlayerBottomSheet(
                     .fillMaxWidth()
                     .fillMaxHeight(),
             shape = RectangleShape,
-            colors = CardDefaults.cardColors().copy(containerColor = rememberSurfaceDarkColors().container),
+            colors = CardDefaults.cardColors().copy(containerColor = Color.Transparent),
         ) {
-            Column(
+            Box(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = screenDataState.thumbnailURL,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(38.dp),
+                )
+                Box(Modifier.fillMaxSize().background(Color(0xE6090B10)))
+                Column(
                 modifier =
                     Modifier
                         .verticalScroll(scrollState)
@@ -923,6 +932,7 @@ fun InfoPlayerBottomSheet(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 EndOfModalBottomSheet()
+                }
             }
         }
     }
@@ -1034,9 +1044,17 @@ fun QueueBottomSheet(
                     .fillMaxWidth()
                     .fillMaxHeight(),
             shape = RectangleShape,
-            colors = CardDefaults.cardColors().copy(containerColor = rememberSurfaceDarkColors().container),
+            colors = CardDefaults.cardColors().copy(containerColor = Color.Transparent),
         ) {
-            Column(
+            Box(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = screenDataState.thumbnailURL,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(38.dp),
+                )
+                Box(Modifier.fillMaxSize().background(Color(0xE6090B10)))
+                Column(
                 modifier =
                     Modifier.padding(
                         top =
@@ -1235,6 +1253,7 @@ fun QueueBottomSheet(
                     item {
                         EndOfPage()
                     }
+                }
                 }
             }
         }
@@ -1663,19 +1682,18 @@ fun NowPlayingBottomSheet(
                 shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
                 colors = CardDefaults.cardColors().copy(containerColor = Color.Transparent),
             ) {
-                // Earix cosmic backdrop: nebula image + dark purple overlay.
+                // Neutral frosted artwork backdrop for the player action menu.
                 Box {
-                    Image(
-                        painter = painterResource(Res.drawable.earix_background),
+                    AsyncImage(
+                        model = uiState.songUIState.thumbnails,
                         contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().blur(38.dp),
                         contentScale = ContentScale.Crop,
-                        alpha = 0.6f,
                     )
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(Color(0xD91A0B2E)),
+                            .background(Color(0xE6090B10)),
                     )
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1743,7 +1761,7 @@ fun NowPlayingBottomSheet(
                                         .toListName()
                                         .connectArtists(),
                                 style = typo().bodyMedium,
-                                color = Color(0xFFB0A5C0),
+                                color = Color(0xFFB8BDC8),
                                 maxLines = 1,
                                 modifier =
                                     Modifier
@@ -1757,7 +1775,7 @@ fun NowPlayingBottomSheet(
                     HorizontalDivider(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                         thickness = 1.dp,
-                        color = Color(0x26A855F7),
+                        color = Color(0x33FFFFFF),
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Crossfade(targetState = onDelete != null) {
@@ -1891,8 +1909,8 @@ fun NowPlayingBottomSheet(
                                                 stringResource(Res.string.sleep_timer, sleepTimerState.timeRemaining.toString())
                                             },
                                         text = null,
-                                        textColor = seed,
-                                        iconColor = seed,
+                                        textColor = Color.White,
+                                        iconColor = Color.White,
                                     ) {
                                         sleepTimerWarning = true
                                     }
@@ -1965,7 +1983,7 @@ fun ActionButton(
 ) {
     val c = rememberSurfaceDarkColors()
     val resolvedIconColor = if (iconColor == Color.Unspecified) c.content else iconColor
-    // Earix: purple wash while pressed (replaces the default ripple).
+    // Neutral silver wash while pressed (replaces the default ripple).
     val rowInteractionSource = remember { MutableInteractionSource() }
     val rowPressed by rowInteractionSource.collectIsPressedAsState()
     Box(
@@ -1973,7 +1991,7 @@ fun ActionButton(
             Modifier
                 .fillMaxWidth()
                 .wrapContentHeight(Alignment.CenterVertically)
-                .background(if (rowPressed) Color(0xFFA855F7).copy(alpha = 0.18f) else Color.Transparent)
+                .background(if (rowPressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                 .then(
                     if (enable) {
                         Modifier.clickable(
@@ -2029,7 +2047,7 @@ fun CheckBoxActionButton(
         modifier =
             Modifier
                 .wrapContentSize(align = Alignment.Center)
-                .background(if (likePressed) Color(0xFFA855F7).copy(alpha = 0.18f) else Color.Transparent)
+                .background(if (likePressed) Color.White.copy(alpha = 0.10f) else Color.Transparent)
                 .clickable(
                     indication = null,
                     interactionSource = likeInteractionSource,

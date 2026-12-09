@@ -3,6 +3,8 @@ package com.maxrave.simpmusic.ui.screen.player.content.expressive
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -24,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.maxrave.domain.mediaservice.handler.ControlState
 import com.maxrave.simpmusic.ui.icon.Pause
 import com.maxrave.simpmusic.ui.icon.PlayArrow
@@ -88,18 +92,18 @@ fun ExpressiveTransportRow(
     )
 
     val playCorner by animateDpAsState(
-        targetValue = if (controllerState.isPlaying) 22.dp else 34.dp,
+        targetValue = if (controllerState.isPlaying) 19.dp else 29.dp,
         animationSpec = motionScheme.defaultSpatialSpec(),
         label = "playCorner",
     )
 
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(68.dp),
+                .height(54.dp),
     ) {
         // Previous — full pill on secondaryContainer.
         Surface(
@@ -108,23 +112,21 @@ fun ExpressiveTransportRow(
                     onUIEvent(UIEvent.Previous)
                 }
             },
-            shape = RoundedCornerShape(34.dp),
-            color = colorScheme.secondaryContainer,
+            shape = CircleShape,
+            color = Color.Transparent,
+            shadowElevation = 0.dp,
             interactionSource = prevInteraction,
-            modifier =
-                Modifier
-                    .weight(prevWeight)
-                    .fillMaxHeight(),
+            modifier = Modifier.size(42.dp),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     imageVector = SimpIcons.SkipPrevious,
                     contentDescription = "",
                     tint =
-                        colorScheme.onSecondaryContainer.copy(
-                            alpha = if (controllerState.isPreviousAvailable) 1f else 0.4f,
+                        Color.White.copy(
+                            alpha = if (controllerState.isPreviousAvailable) 0.92f else 0.4f,
                         ),
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -135,13 +137,11 @@ fun ExpressiveTransportRow(
                     onUIEvent(UIEvent.PlayPause)
                 }
             },
-            shape = RoundedCornerShape(playCorner),
-            color = colorScheme.primary,
+            shape = CircleShape,
+            color = Color.White.copy(alpha = 0.12f),
+            shadowElevation = 8.dp,
             interactionSource = playInteraction,
-            modifier =
-                Modifier
-                    .weight(playWeight)
-                    .fillMaxHeight(),
+            modifier = Modifier.size(46.dp).shadow(8.dp, CircleShape).border(1.dp, Color.White.copy(alpha = 0.20f), CircleShape),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Crossfade(
@@ -156,8 +156,8 @@ fun ExpressiveTransportRow(
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                color = colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp),
+                                color = Color(0xFF17181B),
                                 strokeWidth = 3.dp,
                             )
                         }
@@ -172,8 +172,8 @@ fun ExpressiveTransportRow(
                                 Icon(
                                     imageVector = if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
                                     contentDescription = "",
-                                    tint = colorScheme.onPrimary,
-                                    modifier = Modifier.size(36.dp),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(23.dp),
                                 )
                             }
                         }
@@ -188,23 +188,21 @@ fun ExpressiveTransportRow(
                     onUIEvent(UIEvent.Next)
                 }
             },
-            shape = RoundedCornerShape(34.dp),
-            color = colorScheme.secondaryContainer,
+            shape = CircleShape,
+            color = Color.Transparent,
+            shadowElevation = 0.dp,
             interactionSource = nextInteraction,
-            modifier =
-                Modifier
-                    .weight(nextWeight)
-                    .fillMaxHeight(),
+            modifier = Modifier.size(42.dp),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     imageVector = SimpIcons.SkipNext,
                     contentDescription = "",
                     tint =
-                        colorScheme.onSecondaryContainer.copy(
-                            alpha = if (controllerState.isNextAvailable) 1f else 0.4f,
+                        Color.White.copy(
+                            alpha = if (controllerState.isNextAvailable) 0.92f else 0.4f,
                         ),
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

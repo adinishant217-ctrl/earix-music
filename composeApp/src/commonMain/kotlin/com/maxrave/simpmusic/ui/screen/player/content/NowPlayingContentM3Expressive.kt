@@ -18,6 +18,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -40,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
@@ -64,15 +66,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -94,6 +101,7 @@ import com.maxrave.simpmusic.ui.component.ExplicitBadge
 import com.maxrave.simpmusic.ui.component.heartBurst
 import com.maxrave.simpmusic.ui.component.rememberHeartBurstState
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
+import com.maxrave.simpmusic.ui.component.LyricsView
 import com.maxrave.simpmusic.ui.icon.AddCircleOutline
 import com.maxrave.simpmusic.ui.icon.CheckCircle
 import com.maxrave.simpmusic.ui.icon.Favorite
@@ -102,6 +110,7 @@ import com.maxrave.simpmusic.ui.icon.Info
 import com.maxrave.simpmusic.ui.icon.MoreVert
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
 import com.maxrave.simpmusic.ui.icon.QueueMusic
+import com.maxrave.simpmusic.ui.icon.Lyrics
 import com.maxrave.simpmusic.ui.icon.Repeat
 import com.maxrave.simpmusic.ui.icon.RepeatOne
 import com.maxrave.simpmusic.ui.icon.Shuffle
@@ -141,11 +150,10 @@ fun NowPlayingContentM3Expressive(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
 ) {
-    // === 1. Color system: full dark scheme derived from the artwork ===
-    // startColor is animated by the shell from Color.Black (initial) to the palette color;
-    // fall back to the app seed while it still sits on the initial black.
-    val paletteColor = state.startColor.value
-    val seedColor = if (paletteColor == Color.Black) seed else paletteColor
+    // === 1. Earix neutral glass color system ===
+    // Keep controls and surfaces consistently silver/white instead of recoloring the
+    // player from each album cover. The artwork remains the visual focus.
+    val seedColor = Color(0xFFA855F7)
     // Track changes must GLIDE between palettes: the shell's startColor spring is quick, and a
     // whole tonal scheme snapping at once reads as a flash. 800ms matches the palette crossfade
     // feel of the other immersive screens.
@@ -158,8 +166,8 @@ fun NowPlayingContentM3Expressive(
         rememberDynamicColorScheme(
             seedColor = animatedSeedColor,
             isDark = true,
-            isAmoled = false,
-            style = PaletteStyle.Vibrant,
+            isAmoled = true,
+            style = PaletteStyle.TonalSpot,
         )
     MaterialExpressiveTheme(colorScheme = derivedScheme) {
         NowPlayingM3ExpressiveLayout(state = state, actions = actions)
@@ -175,6 +183,8 @@ private fun NowPlayingM3ExpressiveLayout(
     val screenInfo = getScreenSizeInfo()
     val localDensity = LocalDensity.current
     val colorScheme = MaterialTheme.colorScheme
+    var showLyricsWindow by rememberSaveable { mutableStateOf(false) }
+    var showMoreOptions by rememberSaveable { mutableStateOf(false) }
 
     val isRepeatOne = state.controllerState.repeatState is RepeatState.One
 
@@ -246,16 +256,35 @@ private fun NowPlayingM3ExpressiveLayout(
     }
 
     Box {
+        // Blur the complete player layer only while a floating surface is open.
+        // This keeps the menu/lyrics surface sharp and restores the player immediately on close.
+        Box(
+            modifier = Modifier.fillMaxSize(),
+        ) {
+        // Fixed, softly blurred artwork backdrop. The album cover colours remain in the
+        // photograph only; all controls and glass surfaces use a neutral silver palette.
+        AsyncImage(
+            model =
+                ImageRequest.Builder(LocalPlatformContext.current)
+                    .data(state.screenData.thumbnailURL)
+                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .diskCacheKey(state.screenData.thumbnailURL)
+                    .crossfade(500)
+                    .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().alpha(0.52f),
+        )
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.08f)),
+        )
+        Box(
+            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x180D0618), Color(0x330D0618)))),
+        )
         Column(
             Modifier
-                .verticalScroll(
-                    state.mainScrollState,
-                    enabled = state.isExpanded,
-                )
-                // Tonal design: the page is a plain surface — the artwork card carries the
-                // color. While a canvas is active (showHideMiddleLayout is false exactly
-                // then) the page goes flat black instead, exactly like Classic.
-                .background(if (state.showHideMiddleLayout) colorScheme.surface else Color.Black),
+                // Fixed-height compact player; no below-the-fold scrolling.
+                .background(if (state.showHideMiddleLayout) Color.Transparent else Color.Black.copy(alpha = 0.20f)),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 // === 4. Artwork pager — same state/sync as Classic, card presentation ===
@@ -265,7 +294,7 @@ private fun NowPlayingM3ExpressiveLayout(
                         Modifier
                             .height(screenInfo.hDP.dp)
                             .fillMaxWidth(),
-                    beyondViewportPageCount = 1,
+                    beyondViewportPageCount = 0,
                     userScrollEnabled = !isRepeatOne && state.artworkQueue.isNotEmpty(),
                     key = { idx ->
                         val vid = state.artworkQueue.getOrNull(idx)?.videoId.orEmpty()
@@ -309,10 +338,10 @@ private fun NowPlayingM3ExpressiveLayout(
                         shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
-                                containerColor = colorScheme.surfaceContainerHigh,
-                                contentColor = colorScheme.onSurface,
+                                containerColor = Color.White.copy(alpha = 0.085f),
+                                contentColor = Color.White,
                             ),
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(40.dp),
                     ) {
                         Icon(
                             imageVector = state.dismissIcon,
@@ -328,35 +357,20 @@ private fun NowPlayingM3ExpressiveLayout(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Text(
-                            text = stringResource(Res.string.now_playing_upper),
+                            text = "Now Listening",
                             style = typo().bodyMedium,
                             color = Color.White,
                         )
-                        Text(
-                            text = state.screenData.playlistName,
-                            style = typo().labelMedium,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .wrapContentHeight(align = Alignment.CenterVertically)
-                                    .basicMarquee(
-                                        iterations = Int.MAX_VALUE,
-                                        animationMode = MarqueeAnimationMode.Immediately,
-                                    ).focusable(),
-                        )
                     }
                     IconButton(
-                        onClick = { actions.onShowMoreSheet() },
-                        shape = RoundedCornerShape(14.dp),
+                        onClick = { showMoreOptions = true },
+                        shape = CircleShape,
                         colors =
                             IconButtonDefaults.iconButtonColors(
-                                containerColor = colorScheme.surfaceContainerHigh,
-                                contentColor = colorScheme.onSurface,
+                                containerColor = Color.White.copy(alpha = 0.085f),
+                                contentColor = Color.White,
                             ),
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(40.dp),
                     ) {
                         Icon(
                             imageVector = SimpIcons.MoreVert,
@@ -376,89 +390,22 @@ private fun NowPlayingM3ExpressiveLayout(
                         Modifier
                             .fillMaxWidth(),
                     ) {
-                        Spacer(
-                            modifier =
-                                Modifier
-                                    .animateContentSize()
-                                    .height(
-                                        middleLayoutPaddingDp.dp,
-                                    ).fillMaxWidth(),
-                        )
+                        // Keep the synced lyric strip below the header controls, with its own
+                        // breathing room so it cannot touch the dismiss or overflow buttons.
+                        Spacer(Modifier.height(12.dp))
+                        ExpressiveInlineLyricStrip(state, Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(42.dp))
+                        Spacer(Modifier.height((middleLayoutPaddingDp - 28).coerceAtLeast(0).dp))
 
-                        // The artwork card is rendered by the pager above; reserve the same
-                        // vertical space so the info layout keeps its Y position. Spacer has
-                        // no pointer input so pager swipes fall through. Its ratio MUST match
-                        // the card's (16:9 while a video plays, else square) or the fold math
-                        // drifts from what the pager actually draws.
+                        // The artwork card is rendered by the pager above; reserve its exact
+                        // dimensions here so the metadata below remains aligned.
                         Spacer(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp)
-                                    .onGloballyPositioned { coords ->
-                                        middleLayoutHeightDp =
-                                            with(localDensity) {
-                                                coords.size.height
-                                                    .toDp()
-                                                    .value
-                                                    .toInt()
-                                            }
-                                    }.aspectRatio(
-                                        if (state.screenData.isVideo && state.shouldShowVideo) 16f / 9 else 1f,
-                                    ),
+                            modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth()
+                                .align(Alignment.CenterHorizontally)
+                                .onGloballyPositioned { coords ->
+                                    middleLayoutHeightDp = with(localDensity) { coords.size.height.toDp().value.toInt() }
+                                }.aspectRatio(if (state.screenData.isVideo && state.shouldShowVideo) 16f / 9 else 1f),
                         )
-
-                        // === 5. Inline current-lyric line, centered in the lower gap ===
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier =
-                                Modifier
-                                    .animateContentSize()
-                                    .height(
-                                        middleLayoutPaddingDp.dp,
-                                    ).fillMaxWidth(),
-                        ) {
-                            val inlineLyrics = state.screenData.lyricsData?.lyrics
-                            val hasSyncedLyrics =
-                                inlineLyrics != null &&
-                                    inlineLyrics.syncType != null &&
-                                    inlineLyrics.syncType != "UNSYNCED" &&
-                                    inlineLyrics.lines != null
-                            val currentLyricLineText =
-                                if (!hasSyncedLyrics ||
-                                    state.screenData.canvasData != null ||
-                                    state.currentLyricLineIndex < 0
-                                ) {
-                                    ""
-                                } else {
-                                    inlineLyrics
-                                        ?.lines
-                                        ?.getOrNull(state.currentLyricLineIndex)
-                                        ?.words
-                                        ?.stripRichSyncTimestamps()
-                                        .orEmpty()
-                                }
-                            Crossfade(
-                                targetState = currentLyricLineText,
-                                animationSpec = tween(durationMillis = 300),
-                                label = "inlineLyricLineExpressive",
-                            ) { lineText ->
-                                Text(
-                                    text = lineText,
-                                    style = typo().labelSmall,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 20.dp)
-                                            .basicMarquee(
-                                                iterations = Int.MAX_VALUE,
-                                                animationMode = MarqueeAnimationMode.Immediately,
-                                            ).focusable(),
-                                )
-                            }
-                        }
+                        Spacer(Modifier.height((middleLayoutPaddingDp - 22).coerceAtLeast(0).dp))
 
                         // === 6. Info block ===
                         Box {
@@ -492,14 +439,9 @@ private fun NowPlayingM3ExpressiveLayout(
                                             // Classic swaps the slider color to the rainbow while
                                             // crossfading (state.sliderTrackColor); tonal primary
                                             // otherwise.
-                                            activeColor =
-                                                if (state.timelineState.isCrossfading) {
-                                                    state.sliderTrackColor
-                                                } else {
-                                                    colorScheme.primary
-                                                },
-                                            trackColor = colorScheme.secondaryContainer,
-                                            thumbColor = colorScheme.primary,
+                                            activeColor = Color(0xFFA855F7),
+                                            trackColor = Color.White.copy(alpha = 0.42f),
+                                            thumbColor = Color.White,
                                             onSliderChange = actions.onSliderChange,
                                             onSliderChangeFinished = actions.onSliderChangeFinished,
                                         )
@@ -523,26 +465,25 @@ private fun NowPlayingM3ExpressiveLayout(
                                             modifier = Modifier.weight(1f),
                                             textAlign = TextAlign.Left,
                                         )
-                                        // Sweep head for the "Crossfading" shimmer, 0..1. Runs
-                                        // unconditionally: behind the crossfade check it would
-                                        // restart from zero each time the label appears (same
-                                        // rationale as the desktop MiniPlayer's crossfadeSweep).
-                                        val sweepTransition = rememberInfiniteTransition(label = "m3eCrossfadeSweep")
-                                        val crossfadeSweep by sweepTransition.animateFloat(
-                                            initialValue = 0f,
-                                            targetValue = 1f,
-                                            animationSpec =
-                                                infiniteRepeatable(
-                                                    animation = tween(3200, easing = LinearEasing),
-                                                    repeatMode = RepeatMode.Restart,
-                                                ),
-                                            label = "m3eSweepHead",
-                                        )
                                         AnimatedVisibility(
                                             enter = fadeIn(),
                                             exit = fadeOut(),
                                             visible = state.timelineState.isCrossfading,
                                         ) {
+                                            // Only run the shimmer while the crossfade label is
+                                            // actually visible; an always-on infinite transition
+                                            // was keeping the whole player recomposing every frame.
+                                            val sweepTransition = rememberInfiniteTransition(label = "m3eCrossfadeSweep")
+                                            val crossfadeSweep by sweepTransition.animateFloat(
+                                                initialValue = 0f,
+                                                targetValue = 1f,
+                                                animationSpec =
+                                                    infiniteRepeatable(
+                                                        animation = tween(3200, easing = LinearEasing),
+                                                        repeatMode = RepeatMode.Restart,
+                                                    ),
+                                                label = "m3eSweepHead",
+                                            )
                                             // Same effect as the desktop MiniPlayer label: a
                                             // highlight sweeping through the glyphs via a text
                                             // brush — no overlay, no clipping.
@@ -581,12 +522,11 @@ private fun NowPlayingM3ExpressiveLayout(
                                                 .fillMaxWidth()
                                                 .height(8.dp),
                                     )
-                                    ExpressiveTransportRow(
-                                        controllerState = state.controllerState,
-                                        loading = state.timelineState.loading,
-                                        onUIEvent = actions.onUIEvent,
-                                        modifier = Modifier.padding(horizontal = 20.dp),
-                                    )
+                                    Box(Modifier.fillMaxWidth().height(58.dp)) {
+                                        ExpressiveGlassIconButton(SimpIcons.Lyrics, "Open lyrics", { showLyricsWindow = true }, Modifier.align(Alignment.CenterStart).padding(start = 20.dp))
+                                        ExpressiveTransportRow(state.controllerState, state.timelineState.loading, actions.onUIEvent, Modifier.align(Alignment.Center).fillMaxWidth(0.58f))
+                                        ExpressiveLikeButton(state, actions, Modifier.align(Alignment.CenterEnd).padding(end = 20.dp))
+                                    }
                                 } else {
                                     Spacer(Modifier.height(16.dp))
                                 }
@@ -641,81 +581,144 @@ private fun NowPlayingM3ExpressiveLayout(
                                                 .fillMaxWidth()
                                                 .animateContentSize(),
                                     ) {
-                                        this@Column.AnimatedVisibility(
-                                            visible = state.currentLyricLineIndex > -1,
-                                            enter = fadeIn() + expandVertically(),
-                                            exit = fadeOut() + shrinkVertically(),
-                                        ) {
-                                            // Canvas subtitle — lyric line above the metadata
-                                            // row. White/yellow kept from Classic: the backdrop
-                                            // is black in both styles.
-                                            val lineText =
-                                                state.screenData.lyricsData
-                                                    ?.lyrics
-                                                    ?.lines
-                                                    ?.getOrNull(state.currentLyricLineIndex)
-                                                    ?.words
-                                                    ?.stripRichSyncTimestamps()
-                                            if (!lineText.isNullOrBlank()) {
-                                                Column(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                ) {
-                                                    Text(
-                                                        modifier =
-                                                            Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(horizontal = 20.dp)
-                                                                .padding(bottom = 4.dp)
-                                                                .basicMarquee(
-                                                                    iterations = Int.MAX_VALUE,
-                                                                    animationMode = MarqueeAnimationMode.Immediately,
-                                                                ).focusable(),
-                                                        text = lineText,
-                                                        style = typo().bodyMedium,
-                                                        color = Color.White,
-                                                        maxLines = 1,
-                                                    )
-                                                    val translatedLineText =
-                                                        state.screenData.lyricsData
-                                                            ?.translatedLyrics
-                                                            ?.first
-                                                            ?.lines
-                                                            ?.getOrNull(state.currentLyricLineIndex)
-                                                            ?.words
-                                                            ?.stripRichSyncTimestamps()
-                                                    if (!translatedLineText.isNullOrBlank()) {
-                                                        Text(
-                                                            modifier =
-                                                                Modifier
-                                                                    .fillMaxWidth()
-                                                                    .padding(horizontal = 20.dp)
-                                                                    .padding(bottom = 8.dp)
-                                                                    .basicMarquee(
-                                                                        iterations = Int.MAX_VALUE,
-                                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                                    ).focusable(),
-                                                            text = translatedLineText,
-                                                            style = typo().bodyMedium,
-                                                            color = Color.Yellow,
-                                                            maxLines = 1,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
                                         ExpressiveTrackInfoRow(state = state, actions = actions)
                                     }
                                 }
                             }
                         }
                     }
-                    // === 7. Below the fold ===
-                    ExpressiveBelowTheFold(state = state, actions = actions)
+                    // No below-the-fold cards in the compact player.
                 }
             }
         }
-        // === 8. Collapsed sticky toolbar ===
-        ExpressiveCollapsedToolbar(state = state, actions = actions)
+        }
+        if (showMoreOptions) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.22f))
+                    .clickable(
+                        onClick = { showMoreOptions = false },
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                    ),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.White.copy(alpha = 0.075f),
+                    shadowElevation = 16.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(
+                            top = with(localDensity) { WindowInsets.statusBars.getTop(localDensity).toDp() } + 56.dp,
+                            end = 16.dp,
+                        )
+                        .width(232.dp)
+                        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.38f), Color(0xFFA855F7).copy(alpha = 0.18f), Color.Transparent)), RoundedCornerShape(24.dp)),
+                ) {
+                    Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "Player options",
+                            style = typo().labelMedium,
+                            color = Color(0xFFD8B4FE),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                        ExpressiveOverflowRow(SimpIcons.QueueMusic, "Queue") {
+                            showMoreOptions = false
+                            actions.onShowQueue()
+                        }
+                        ExpressiveOverflowRow(SimpIcons.PlaylistAdd, "Add to playlist") {
+                            showMoreOptions = false
+                            actions.onShowAddToPlaylist()
+                        }
+                        ExpressiveOverflowRow(SimpIcons.Info, "Song information") {
+                            showMoreOptions = false
+                            actions.onShowInfo()
+                        }
+                        if (state.isUserLoggedIn) {
+                            ExpressiveOverflowRow(SimpIcons.AddCircleOutline, "Add to YouTube liked") {
+                                showMoreOptions = false
+                                actions.onAddToYouTubeLiked()
+                            }
+                        }
+                        ExpressiveOverflowRow(SimpIcons.MoreVert, "More settings") {
+                            showMoreOptions = false
+                            actions.onShowMoreSheet()
+                        }
+                    }
+                }
+            }
+        }
+        if (showLyricsWindow) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.58f))
+                    .clickable(
+                        onClick = { showLyricsWindow = false },
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = Color.White.copy(alpha = 0.085f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .heightIn(max = (screenInfo.hDP * 0.76f).dp)
+                        .shadow(14.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(.5f), spotColor = Color.Black.copy(.5f))
+                        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.42f), Color(0xFFA855F7).copy(.18f), Color.Transparent)), RoundedCornerShape(28.dp))
+                        .clickable(
+                            onClick = {},
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                        ),
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Lyrics",
+                                style = typo().titleMedium,
+                                color = Color.White,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = { showLyricsWindow = false }, modifier = Modifier.size(36.dp)) {
+                                Icon(state.dismissIcon, contentDescription = "Close lyrics", tint = Color.White)
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height((screenInfo.hDP * 0.56f).dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color.White.copy(alpha = 0.025f)),
+                        ) {
+                            val lyricsData = state.screenData.lyricsData
+                            if (lyricsData != null) {
+                                LyricsView(
+                                    lyricsData = lyricsData,
+                                    timeLine = state.timelineFlow,
+                                    onLineClick = { fraction ->
+                                        actions.onUIEvent(UIEvent.UpdateProgress(fraction))
+                                    },
+                                    backgroundColor = Color.Transparent,
+                                )
+                            } else {
+                                Text(
+                                    text = "Lyrics are not available for this track.",
+                                    color = Color.White.copy(alpha = 0.75f),
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // No collapsed toolbar in the compact player.
     }
 }
 
@@ -724,139 +727,50 @@ private fun NowPlayingM3ExpressiveLayout(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ExpressiveTrackInfoRow(
-    state: NowPlayingContentState,
-    actions: NowPlayingContentActions,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // While a canvas hides the big artwork, a small thumbnail joins the row — Classic
-        // verbatim (its shared NowPlayingTrackInfoRow does exactly this).
-        AnimatedVisibility(state.screenData.canvasData != null) {
-            AsyncImage(
-                model =
-                    ImageRequest
-                        .Builder(LocalPlatformContext.current)
-                        .data(state.screenData.thumbnailURL)
-                        .diskCachePolicy(CachePolicy.ENABLED)
-                        .diskCacheKey(state.screenData.thumbnailURL + "BIGGER")
-                        .crossfade(true)
-                        .build(),
-                placeholder = rememberHolderPainter(),
-                error = rememberHolderPainter(),
-                contentDescription = null,
-                contentScale = ContentScale.FillWidth,
-                modifier =
-                    Modifier
-                        .heightIn(0.dp, 55.dp)
-                        .width(55.dp)
-                        .padding(end = 10.dp)
-                        .clip(
-                            RoundedCornerShape(4.dp),
-                        ).align(Alignment.CenterVertically),
-            )
+private fun ExpressiveTrackInfoRow(state: NowPlayingContentState, actions: NowPlayingContentActions) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(state.screenData.nowPlayingTitle, style = typo().titleMedium, color = Color.White, textAlign = TextAlign.Center, maxLines = 1,
+            modifier = Modifier.fillMaxWidth().basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately).focusable())
+        Spacer(Modifier.height(3.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            if (state.screenData.isExplicit) ExplicitBadge(modifier = Modifier.size(18.dp).padding(end = 4.dp))
+            Text(state.screenData.artistName, style = typo().bodyMedium, color = Color.White.copy(alpha = 0.78f), textAlign = TextAlign.Center, maxLines = 1,
+                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately).focusable().clickable { actions.onNavigateToArtist() })
         }
+    }
+}
 
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = state.screenData.nowPlayingTitle,
-                style = typo().titleMedium,
-                color = Color.White,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight(align = Alignment.CenterVertically)
-                        .basicMarquee(
-                            iterations = Int.MAX_VALUE,
-                            animationMode = MarqueeAnimationMode.Immediately,
-                        ).focusable(),
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AnimatedVisibility(visible = state.screenData.isExplicit) {
-                    ExplicitBadge(
-                        modifier =
-                            Modifier
-                                .size(20.dp)
-                                .padding(end = 4.dp),
-                    )
-                }
-                Text(
-                    text = state.screenData.artistName,
-                    style = typo().bodyMedium,
-                    maxLines = 1,
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .wrapContentHeight(align = Alignment.CenterVertically)
-                            .basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                animationMode = MarqueeAnimationMode.Immediately,
-                            ).focusable()
-                            .clickable {
-                                actions.onNavigateToArtist()
-                            },
-                )
-            }
+@Composable
+private fun ExpressiveInlineLyricStrip(state: NowPlayingContentState, modifier: Modifier = Modifier) {
+    val lyrics = state.screenData.lyricsData?.lyrics
+    val synced = lyrics?.syncType != null && lyrics.syncType != "UNSYNCED" && lyrics.lines != null
+    val line = if (!synced || state.screenData.canvasData != null || state.currentLyricLineIndex < 0) "" else lyrics?.lines?.getOrNull(state.currentLyricLineIndex)?.words?.stripRichSyncTimestamps().orEmpty()
+    val shape = RoundedCornerShape(14.dp)
+    Box(modifier.shadow(7.dp, shape, ambientColor = Color.Black.copy(.45f), spotColor = Color.Black.copy(.45f)).clip(shape)
+        .background(Color.White.copy(.055f)).border(1.dp, Brush.linearGradient(listOf(Color.White.copy(.34f), Color(0xFFA855F7).copy(.16f), Color.Transparent)), shape)
+        .padding(horizontal = 12.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
+        Crossfade(line, animationSpec = tween(260), label = "expressiveInlineLyric") { value ->
+            if (value.isNotBlank()) Text(value, color = Color.White.copy(.94f), style = typo().bodySmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
         }
-        if (state.isUserLoggedIn) {
-            Spacer(modifier = Modifier.size(12.dp))
-            IconButton(
-                onClick = { actions.onAddToYouTubeLiked() },
-                shape = CircleShape,
-                colors =
-                    IconButtonDefaults.iconButtonColors(
-                        containerColor = colorScheme.surfaceContainerHigh,
-                        contentColor = colorScheme.onSurface,
-                    ),
-                modifier = Modifier.size(48.dp),
-            ) {
-                Crossfade(targetState = state.likeStatus) { liked ->
-                    Icon(
-                        imageVector = if (liked) SimpIcons.CheckCircle else SimpIcons.AddCircleOutline,
-                        contentDescription = "",
-                    )
-                }
-            }
-        }
-        Spacer(modifier = Modifier.size(8.dp))
-        val likeBurst = rememberHeartBurstState()
-        FilledIconToggleButton(
-            checked = state.controllerState.isLiked,
-            onCheckedChange = {
-                // Fire on the TAP that likes, never on the state — see HeartBurstState's doc.
-                if (!state.controllerState.isLiked) likeBurst.fire()
-                actions.onUIEvent(UIEvent.ToggleLike)
-            },
-            shape = CircleShape,
-            colors =
-                IconButtonDefaults.filledIconToggleButtonColors(
-                    containerColor = colorScheme.surfaceContainerHigh,
-                    contentColor = colorScheme.onSurfaceVariant,
-                    checkedContainerColor = colorScheme.primaryContainer,
-                    checkedContentColor = colorScheme.onPrimaryContainer,
-                ),
-            // The burst draws outside the 48dp bounds; the button's own shape clip is internal
-            // (on its Surface), so sparks fired from this outer modifier are not trimmed.
-            modifier = Modifier.size(48.dp).heartBurst(likeBurst),
-        ) {
-            Crossfade(targetState = state.controllerState.isLiked) { liked ->
-                Icon(
-                    imageVector = if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder,
-                    contentDescription = "",
-                )
-            }
-        }
+    }
+}
+
+@Composable
+private fun ExpressiveGlassIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = CircleShape
+    Surface(onClick = onClick, shape = shape, color = Color.White.copy(.085f), shadowElevation = 8.dp,
+        modifier = modifier.size(38.dp)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(icon, description, tint = Color.White.copy(.9f), modifier = Modifier.size(18.dp)) }
+    }
+}
+
+@Composable
+private fun ExpressiveLikeButton(state: NowPlayingContentState, actions: NowPlayingContentActions, modifier: Modifier = Modifier) {
+    val burst = rememberHeartBurstState()
+    FilledIconToggleButton(checked = state.controllerState.isLiked, onCheckedChange = { if (!state.controllerState.isLiked) burst.fire(); actions.onUIEvent(UIEvent.ToggleLike) }, shape = CircleShape,
+        colors = IconButtonDefaults.filledIconToggleButtonColors(containerColor = Color.White.copy(.085f), contentColor = Color.White.copy(.9f), checkedContainerColor = Color.White.copy(.14f), checkedContentColor = Color.White),
+        modifier = modifier.size(38.dp).heartBurst(burst)) {
+        Crossfade(state.controllerState.isLiked, label = "expressiveLike") { liked -> Icon(if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder, "Like", modifier = Modifier.size(18.dp)) }
     }
 }
 
@@ -869,154 +783,79 @@ private fun ExpressiveConnectedGroup(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val startCap = RoundedCornerShape(topStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp, bottomStart = 24.dp)
-    val endCap = RoundedCornerShape(topStart = 6.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp)
-    val middle = RoundedCornerShape(6.dp)
     Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .height(48.dp),
+        modifier = Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 28.dp),
     ) {
         ExpressiveConnectedSlot(
-            shape = startCap,
-            onClick = { actions.onShowInfo() },
-        ) {
-            Icon(
-                imageVector = SimpIcons.Info,
-                contentDescription = "",
-                tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        // Cast — PlatformCastButton owns its own click and hides itself when Cast is
-        // unavailable, but it can't hide this wrapper slot, so the slot is gated too.
-        // Active session tints primary, like Classic's cyan.
-        if (isPlatformCastAvailable()) {
-            ExpressiveConnectedSlot(
-                shape = middle,
-                onClick = null,
-            ) {
-                PlatformCastButton(
-                    modifier = Modifier.size(24.dp),
-                    tint = if (state.castState.isRemote) colorScheme.primary else colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        ExpressiveConnectedSlot(
-            shape = middle,
-            active = state.controllerState.isShuffle,
+            shape = CircleShape,
             onClick = { actions.onUIEvent(UIEvent.Shuffle) },
+            active = state.controllerState.isShuffle,
         ) {
-            Crossfade(targetState = state.controllerState.isShuffle, label = "expressiveShuffle") { isShuffle ->
+            Icon(
+                imageVector = SimpIcons.Shuffle,
+                contentDescription = "Shuffle",
+                tint = Color.White.copy(alpha = if (state.controllerState.isShuffle) 1f else 0.78f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        ExpressiveConnectedSlot(
+            shape = CircleShape,
+            onClick = { actions.onUIEvent(UIEvent.Repeat) },
+            active = state.controllerState.repeatState !is RepeatState.None,
+        ) {
+            Crossfade(targetState = state.controllerState.repeatState, label = "expressiveRepeat") { repeatState ->
                 Icon(
-                    imageVector = SimpIcons.Shuffle,
-                    contentDescription = "",
-                    tint = if (isShuffle) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    imageVector = if (repeatState is RepeatState.One) SimpIcons.RepeatOne else SimpIcons.Repeat,
+                    contentDescription = "Repeat",
+                    tint = Color.White.copy(alpha = if (repeatState is RepeatState.None) 0.78f else 1f),
+                    modifier = Modifier.size(18.dp),
                 )
             }
-        }
-        ExpressiveConnectedSlot(
-            shape = middle,
-            active = state.controllerState.repeatState !is RepeatState.None,
-            onClick = { actions.onUIEvent(UIEvent.Repeat) },
-        ) {
-            Crossfade(targetState = state.controllerState.repeatState, label = "expressiveRepeat") { rs ->
-                when (rs) {
-                    is RepeatState.None -> {
-                        Icon(
-                            imageVector = SimpIcons.Repeat,
-                            contentDescription = "",
-                            tint = colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-
-                    RepeatState.All -> {
-                        Icon(
-                            imageVector = SimpIcons.Repeat,
-                            contentDescription = "",
-                            tint = colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-
-                    RepeatState.One -> {
-                        Icon(
-                            imageVector = SimpIcons.RepeatOne,
-                            contentDescription = "",
-                            tint = colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-            }
-        }
-        ExpressiveConnectedSlot(
-            shape = middle,
-            onClick = { actions.onShowAddToPlaylist() },
-        ) {
-            Icon(
-                imageVector = SimpIcons.PlaylistAdd,
-                contentDescription = "Add to Playlist",
-                tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        ExpressiveConnectedSlot(
-            shape = endCap,
-            onClick = { actions.onShowQueue() },
-        ) {
-            Icon(
-                imageVector = SimpIcons.QueueMusic,
-                contentDescription = "",
-                tint = colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
-            )
         }
     }
 }
 
 @Composable
-private fun RowScope.ExpressiveConnectedSlot(
+private fun ExpressiveConnectedSlot(
     shape: Shape,
     onClick: (() -> Unit)?,
     active: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val container = if (active) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh
+    val fill = if (active) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.085f)
+    val surfaceModifier = Modifier.size(34.dp)
     if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            shape = shape,
-            color = container,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                content()
-            }
+        Surface(onClick = onClick, shape = CircleShape, color = fill, modifier = surfaceModifier) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { content() }
         }
     } else {
-        Surface(
-            shape = shape,
-            color = container,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+        Surface(shape = CircleShape, color = fill, modifier = surfaceModifier) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { content() }
+        }
+    }
+}
+
+@Composable
+private fun ExpressiveOverflowRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0x333A1C55),
+        modifier = Modifier.fillMaxWidth().height(44.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                content()
-            }
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(label, style = typo().bodyMedium, color = Color.White)
         }
     }
 }

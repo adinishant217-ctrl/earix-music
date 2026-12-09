@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -178,6 +179,8 @@ fun SearchScreen(
     val suggestionsState = rememberLazyListState()
     val historyState = rememberLazyListState()
     val resultsState = rememberLazyListState()
+    // Keep the first composition small on lower-memory devices. More results are appended
+    // only when the user approaches the end of the currently rendered batch.
     var searchBarHeightPx by remember { mutableIntStateOf(0) }
     val searchBarHeight = with(LocalDensity.current) { searchBarHeightPx.toDp() }
     val isContentAtTop by remember {
@@ -346,7 +349,11 @@ fun SearchScreen(
                         state = suggestionsState,
                         contentPadding = PaddingValues(top = searchBarHeight, bottom = 10.dp),
                     ) {
-                        items(searchScreenState.suggestYTItems) { item ->
+                        items(
+                            items = searchScreenState.suggestYTItems,
+                            key = { it.searchLazyKey() },
+                            contentType = { it.objectType() },
+                        ) { item ->
                             SuggestItemRow(
                                 searchResult = item,
                                 onItemClick = { item ->
@@ -389,7 +396,7 @@ fun SearchScreen(
                                 },
                             )
                         }
-                        items(searchScreenState.suggestQueries) { suggestion ->
+                        items(items = searchScreenState.suggestQueries, key = { "query:$it" }) { suggestion ->
                             Row(
                                 modifier =
                                     Modifier
@@ -480,7 +487,7 @@ fun SearchScreen(
                                     }
                                 }
                             }
-                            items(searchHistory) { historyItem ->
+                            items(items = searchHistory, key = { "history:$it" }) { historyItem ->
                                 Row(
                                     modifier =
                                         Modifier
@@ -621,6 +628,10 @@ fun SearchScreen(
                                                     SearchType.PODCASTS -> searchScreenState.searchPodcastsResult
                                                 }
 
+                                            // LazyColumn already composes only visible rows. Do not
+                                            // truncate the fetched result list or add a fake pagination
+                                            // loader: the repository has already resolved its available
+                                            // continuation pages before publishing this result set.
                                             Crossfade(targetState = currentResults.isNotEmpty()) {
                                                 if (it) {
                                                     LazyColumn(
@@ -633,18 +644,28 @@ fun SearchScreen(
                                                             ),
                                                         state = resultsState,
                                                     ) {
-                                                        items(currentResults) { result ->
+                                                        // Search services can return the same video more than once.
+                                                        // Include the position so every LazyColumn key is unique,
+                                                        // preventing duplicate-key crashes during scroll/layout.
+                                                        itemsIndexed(
+                                                            items = currentResults,
+                                                            key = { index, result -> "${result.searchLazyKey()}:$index" },
+                                                            contentType = { _, result -> result.objectType() },
+                                                        ) { _, result ->
                                                             when (result) {
                                                                 is SongsResult -> {
+                                                                    val track = remember(result) { result.toTrack() }
                                                                     SongFullWidthItems(
-                                                                        track = result.toTrack(),
+                                                                        track = track,
                                                                         isPlaying = result.videoId == currentVideoId,
+                                                                        observeDownloadState = false,
+                                                                        animateArtwork = false,
                                                                         modifier = Modifier,
                                                                         onMoreClickListener = {
-                                                                            onMoreClick(result.toTrack().toSongEntity())
+                                                                            onMoreClick(track.toSongEntity())
                                                                         },
                                                                         onClickListener = {
-                                                                            val firstTrack = result.toTrack()
+                                                                            val firstTrack = track
                                                                             searchViewModel.setQueueData(
                                                                                 QueueData.Data(
                                                                                     listTracks = arrayListOf(firstTrack),
@@ -664,7 +685,7 @@ fun SearchScreen(
                                                                         },
                                                                         onAddToQueue = {
                                                                             sharedViewModel.addListToQueue(
-                                                                                arrayListOf(result.toTrack()),
+                                                                                arrayListOf(track),
                                                                             )
                                                                         },
                                                                         selectionMode = selectionState.isActive,
@@ -675,15 +696,18 @@ fun SearchScreen(
                                                                 }
 
                                                                 is VideosResult -> {
+                                                                    val track = remember(result) { result.toTrack() }
                                                                     SongFullWidthItems(
-                                                                        track = result.toTrack(),
+                                                                        track = track,
                                                                         isPlaying = result.videoId == currentVideoId,
+                                                                        observeDownloadState = false,
+                                                                        animateArtwork = false,
                                                                         modifier = Modifier,
                                                                         onMoreClickListener = {
-                                                                            onMoreClick(result.toTrack().toSongEntity())
+                                                                            onMoreClick(track.toSongEntity())
                                                                         },
                                                                         onClickListener = {
-                                                                            val firstTrack = result.toTrack()
+                                                                            val firstTrack = track
                                                                             searchViewModel.setQueueData(
                                                                                 QueueData.Data(
                                                                                     listTracks = arrayListOf(firstTrack),
@@ -703,7 +727,7 @@ fun SearchScreen(
                                                                         },
                                                                         onAddToQueue = {
                                                                             sharedViewModel.addListToQueue(
-                                                                                arrayListOf(result.toTrack()),
+                                                                                arrayListOf(track),
                                                                             )
                                                                         },
                                                                         selectionMode = selectionState.isActive,
@@ -762,7 +786,9 @@ fun SearchScreen(
                                                             }
                                                         }
                                                         // Space at bottom to account for bottom navigation and mini player
-                                                        item { Spacer(modifier = Modifier.height(150.dp)) }
+                                                        item(key = "search-bottom-space", contentType = "search-spacer") {
+                                                            Spacer(modifier = Modifier.height(150.dp))
+                                                        }
                                                     }
                                                 } else {
                                                     Box(
@@ -1045,6 +1071,21 @@ fun SuggestItemRow(
                 }
             }
 
+        val platformContext = LocalPlatformContext.current
+        val thumbnailRequest =
+            remember(url, platformContext) {
+                ImageRequest
+                    .Builder(platformContext)
+                    .data(url)
+                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .diskCacheKey(url)
+                    // Search lists can show many thumbnails at once. Avoid a crossfade animation
+                    // for every recycled row; cached images appear immediately and scrolling stays
+                    // focused on stable frame delivery.
+                    .crossfade(false)
+                    .build()
+            }
+
         Box(
             modifier =
                 Modifier
@@ -1052,14 +1093,7 @@ fun SuggestItemRow(
                     .clip(RoundedCornerShape(4.dp)),
         ) {
             AsyncImage(
-                model =
-                    ImageRequest
-                        .Builder(LocalPlatformContext.current)
-                        .data(url)
-                        .diskCachePolicy(CachePolicy.ENABLED)
-                        .diskCacheKey(url)
-                        .crossfade(true)
-                        .build(),
+                model = thumbnailRequest,
                 placeholder = rememberHolderPainter(),
                 error = rememberHolderPainter(),
                 contentDescription = null,
@@ -1137,6 +1171,18 @@ fun SuggestItemRow(
         }
     }
 }
+
+
+/** Stable keys let LazyColumn retain row identity while search results update or reorder. */
+private fun SearchResultType.searchLazyKey(): String =
+    when (this) {
+        is SongsResult -> "song:$videoId"
+        is VideosResult -> "video:$videoId"
+        is AlbumsResult -> "album:$browseId"
+        is ArtistsResult -> "artist:$browseId"
+        is PlaylistsResult -> "playlist:$browseId"
+        else -> "other:${hashCode()}"
+    }
 
 enum class SearchUIType {
     EMPTY,

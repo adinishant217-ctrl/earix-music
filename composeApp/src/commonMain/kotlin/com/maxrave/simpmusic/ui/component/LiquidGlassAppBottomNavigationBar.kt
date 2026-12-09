@@ -1,3 +1,4 @@
+
 package com.maxrave.simpmusic.ui.component
 
 import androidx.compose.material3.Icon
@@ -16,6 +17,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestinatio
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import dev.chrisbanes.haze.HazeState
 import org.jetbrains.compose.resources.StringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.analytics
@@ -30,6 +32,7 @@ expect fun LiquidGlassAppBottomNavigationBar(
     startDestination: Any = HomeDestination,
     navController: NavController,
     backdrop: PlatformBackdrop,
+    hazeState: HazeState,
     viewModel: SharedViewModel,
     isScrolledToTop: Boolean = false,
     showAnalyticsTab: Boolean = false,

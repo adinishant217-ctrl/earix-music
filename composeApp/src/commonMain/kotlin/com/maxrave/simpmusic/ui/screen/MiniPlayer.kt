@@ -1,1231 +1,937 @@
+
 package com.maxrave.simpmusic.ui.screen
 
-import androidx.compose.animation.Animatable
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.MarqueeAnimationMode
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.kmpalette.rememberPaletteState
-import com.maxrave.domain.data.entities.SongEntity
-import com.maxrave.domain.manager.DataStoreManager
-import com.maxrave.domain.utils.connectArtists
-import com.maxrave.logger.Logger
-import com.maxrave.simpmusic.Platform
-import com.maxrave.simpmusic.expect.toggleMiniPlayer
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
-import com.maxrave.simpmusic.expect.ui.toImageBitmap
-import com.maxrave.simpmusic.extension.formatDuration
-import com.maxrave.simpmusic.extension.getColorFromPalette
-import com.maxrave.simpmusic.extension.toResizedBitmap
-import com.maxrave.simpmusic.getPlatform
-import com.maxrave.simpmusic.ui.component.ExplicitBadge
-import com.maxrave.simpmusic.ui.component.HeartCheckBox
-import com.maxrave.simpmusic.ui.component.PlayPauseButton
-import com.maxrave.simpmusic.ui.component.PlayerControlLayout
-import com.maxrave.simpmusic.ui.component.QueueBottomSheet
-import com.maxrave.simpmusic.ui.component.liquidGlass
-import com.maxrave.simpmusic.ui.component.rememberHolderPainter
-import com.maxrave.simpmusic.ui.icon.Close
-import com.maxrave.simpmusic.ui.icon.PictureInPictureAlt
-import com.maxrave.simpmusic.ui.icon.QueueMusic
-import com.maxrave.simpmusic.ui.icon.SimpIcons
-import com.maxrave.simpmusic.ui.icon.VolumeOff
-import com.maxrave.simpmusic.ui.icon.VolumeUp
-import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
-import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.isActive
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.crossfading
+import simpmusic.composeapp.generated.resources.ic_headphones
+import simpmusic.composeapp.generated.resources.ic_next
+import simpmusic.composeapp.generated.resources.ic_pause
+import simpmusic.composeapp.generated.resources.ic_play
+import simpmusic.composeapp.generated.resources.ic_prev
+import kotlin.math.PI
 import kotlin.math.roundToInt
-import kotlin.math.roundToLong
-import kotlin.time.Duration.Companion.seconds
+import kotlin.math.sin
 
-private const val TAG = "MiniPlayer"
+private val MiniPlayerPurple = Color(0xFFA855F7)
+private val MiniPlayerShape = RoundedCornerShape(25.dp)
+private val GlassSurface = Color.White.copy(alpha = 0.055f)
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MiniPlayer(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     backdrop: PlatformBackdrop,
-    sharedViewModel: SharedViewModel = koinInject(),
-    onClose: () -> Unit,
+    hazeState: HazeState,
     onClick: () -> Unit,
+    onClose: () -> Unit,
+    onDoubleClick: () -> Unit = onClick,
+    sharedViewModel: SharedViewModel = koinInject()
 ) {
-    val isLiquidGlassEnabled by sharedViewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
+    val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
-    val timelineState by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    val currentData = nowPlayingData
+    if (currentData?.isNotEmpty() != true) return
 
-    val layer = rememberGraphicsLayer()
-    val luminanceAnimation = remember { Animatable(0f) }
+    val mediaItem = currentData.mediaItem ?: return
+    val songEntity = currentData.songEntity
 
-    // The Desktop capsule is always liquid glass, so it needs the glass code paths whatever the
-    // setting says — both the luminance sampling loop that drives the glass and the theme-following
-    // text colour. Leaving them gated left the capsule with luminance stuck at 0: a 2dp blur and a
-    // 0.12 darken, which is why it looked like a smear rather than glass. The setting still governs
-    // the Android card below.
-    val useGlassSurface = isLiquidGlassEnabled == DataStoreManager.TRUE || getPlatform() == Platform.Desktop
+    val thumbnail = mediaItem.metadata.artworkUri
+    val title = songEntity?.title ?: mediaItem.metadata.title ?: "Unknown Title"
+    val artist = songEntity?.artistName?.joinToString(", ")?.takeIf { it.isNotBlank() }
+        ?: mediaItem.metadata.artist ?: "Unknown Artist"
 
-    val isDarkTheme = LocalIsDarkTheme.current
-    val textColor by animateColorAsState(
-        // With liquid glass the surface follows the theme (light = frosted white → black text);
-        // without it, the surface is the artwork colour, so follow the backdrop luminance.
-        targetValue =
-            if (useGlassSurface) {
-                if (isDarkTheme) Color.White else Color.Black
-            } else if (luminanceAnimation.value > 0.6f) {
-                Color.Black
-            } else {
-                Color.White
-            },
-        label = "MiniPlayerTextColor",
-        animationSpec = tween(500),
-    )
-
-    LaunchedEffect(layer, useGlassSurface) {
-        val buffer = IntArray(25)
-        while (isActive && useGlassSurface) {
-            try {
-                withContext(Dispatchers.Main) {
-                    val imageBitmap = layer.toImageBitmap()
-                    val thumbnail = imageBitmap.toResizedBitmap(5, 5)
-                    thumbnail.readPixels(buffer)
-                }
-            } catch (e: Exception) {
-                Logger.e(TAG, "Error getting pixels from layer: ${e.message}")
-            }
-            val averageLuminance =
-                (0 until 25).sumOf { index ->
-                    val color = buffer.get(index)
-                    val r = (color shr 16 and 0xFF) / 255f
-                    val g = (color shr 8 and 0xFF) / 255f
-                    val b = (color and 0xFF) / 255f
-                    0.2126 * r + 0.7152 * g + 0.0722 * b
-                } / 25
-            luminanceAnimation.animateTo(
-                averageLuminance.coerceIn(0.3, 0.8).toFloat(),
-                tween(500),
-            )
-            delay(1.seconds)
-        }
+    val isPlaying = controllerState.isPlaying
+    val duration = timeline.total.coerceAtLeast(0L)
+    val currentPosition = timeline.current.coerceIn(0L, duration)
+    val progress = if (duration > 0L) {
+        (currentPosition.toFloat() / duration).coerceIn(0f, 1f)
+    } else {
+        0f
     }
-
-    val (songEntity, setSongEntity) =
-        remember {
-            mutableStateOf<SongEntity?>(null)
-        }
-    val (liked, setLiked) =
-        remember {
-            mutableStateOf(false)
-        }
-    val (isPlaying, setIsPlaying) =
-        remember {
-            mutableStateOf(false)
-        }
-    val (progress, setProgress) =
-        remember {
-            mutableFloatStateOf(0f)
-        }
-    val (isCrossfading, setIsCrossfading) =
-        remember {
-            mutableStateOf(false)
-        }
 
     val coroutineScope = rememberCoroutineScope()
-
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
-        label = "",
-    )
-
-    // Palette state
-    val paletteState = rememberPaletteState()
-    val background =
-        remember {
-            Animatable(Color.DarkGray)
-        }
-
-    val offsetX = remember { Animatable(initialValue = 0f) }
     val offsetY = remember { Animatable(0f) }
-
-    var loading by rememberSaveable {
-        mutableStateOf(true)
-    }
-
-    var bitmap by remember {
-        mutableStateOf<ImageBitmap?>(null)
-    }
-
-    LaunchedEffect(bitmap) {
-        val bm = bitmap
-        if (bm != null) {
-            paletteState.generate(bm)
-        }
-    }
+    var isVisible by remember { mutableStateOf(false) }
+    var isClosing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        snapshotFlow { paletteState.palette }
-            .distinctUntilChanged()
-            .collectLatest {
-                background.animateTo(it.getColorFromPalette())
-            }
+        isVisible = true
     }
 
-    LaunchedEffect(key1 = true) {
-        val job1 =
-            launch {
-                sharedViewModel.nowPlayingState.collect { item ->
-                    if (item != null) {
-                        setSongEntity(item.songEntity)
-                    }
+    AnimatedVisibility(
+        visible = isVisible && !isClosing,
+        enter = fadeIn(tween(260)) +
+            slideInVertically(
+                initialOffsetY = { it / 3 },
+                animationSpec = tween(280)
+            ),
+        exit = fadeOut(tween(220)) +
+            slideOutVertically(
+                targetOffsetY = { it / 3 },
+                animationSpec = tween(220)
+            )
+    ) {
+        Column(
+            modifier = modifier
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .fillMaxWidth()
+                .offset {
+                    androidx.compose.ui.unit.IntOffset(
+                        0,
+                        offsetY.value.roundToInt()
+                    )
                 }
-            }
-        val job2 =
-            launch {
-                sharedViewModel.controllerState.collectLatest { state ->
-                    setLiked(state.isLiked)
-                    setIsPlaying(state.isPlaying)
-                    setIsCrossfading(state.isCrossfading)
-                }
-            }
-        val job4 =
-            launch {
-                sharedViewModel.timeline.collect { timeline ->
-                    loading = timeline.loading
-                    val prog =
-                        if (timeline.total > 0L && timeline.current >= 0L) {
-                            timeline.current.toFloat() / timeline.total
-                        } else {
-                            0f
-                        }
-                    setProgress(prog)
-                }
-            }
-        job1.join()
-        job2.join()
-        job4.join()
-    }
-
-    if (getPlatform() == Platform.Android) {
-        // One shape for both the Card and the clip below. They must not diverge: the clip wraps
-        // the Card's own background draw, so the larger radius wins and silently becomes the
-        // visible one.
-        // Floating card: 16dp corners + 1dp purple border (rgba 168,85,247,0.3), matching
-        // the clip below so the ring hugs the same outline. Glass pill path untouched.
-        val miniPlayerShape =
-            if (isLiquidGlassEnabled == DataStoreManager.TRUE) CircleShape else RoundedCornerShape(16.dp)
-        Card(
-            shape = miniPlayerShape,
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = if (isLiquidGlassEnabled == DataStoreManager.TRUE) Color.Transparent else background.value,
-                    disabledContainerColor = if (isLiquidGlassEnabled == DataStoreManager.TRUE) Color.Transparent else background.value,
-                ),
-            modifier =
-                modifier
-                    .then(
-                        if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
-                            Modifier.liquidGlass(backdrop, layer, luminanceAnimation.value, RoundedCornerShape(16.dp))
-                        } else {
-                            Modifier
-                        },
-                    ).then(
-                        Modifier
-                            .clip(miniPlayerShape)
-                            .border(1.dp, Color(0x4DA855F7), miniPlayerShape)
-                            .offset { IntOffset(0, offsetY.value.roundToInt()) }
-                            .clickable(
-                                onClick = onClick,
-                            ).pointerInput(Unit) {
-                                detectVerticalDragGestures(
-                                    onDragStart = {
-                                    },
-                                    onVerticalDrag = { change: PointerInputChange, dragAmount: Float ->
-                                        if (offsetY.value + dragAmount > 0) {
-                                            coroutineScope.launch {
-                                                change.consume()
-                                                offsetY.animateTo(offsetY.value + 2 * dragAmount)
-                                                Logger.w("MiniPlayer", "Dragged ${offsetY.value}")
-                                            }
-                                        }
-                                    },
-                                    onDragCancel = {
-                                        coroutineScope.launch {
-                                            offsetY.animateTo(0f)
-                                        }
-                                    },
-                                    onDragEnd = {
-                                        Logger.w("MiniPlayer", "Drag Ended")
-                                        coroutineScope.launch {
-                                            if (offsetY.value > 70) {
-                                                onClose()
-                                            }
-                                            offsetY.animateTo(0f)
-                                        }
-                                    },
-                                )
-                            },
+                .shadow(
+                    12.dp,
+                    MiniPlayerShape,
+                    ambientColor = Color.Black.copy(alpha = .60f),
+                    spotColor = Color.Black.copy(alpha = .60f)
+                )
+                .clip(MiniPlayerShape)
+                .hazeEffect(state = hazeState)
+                .background(GlassSurface)
+                .border(
+                    1.dp,
+                    Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(.40f),
+                            MiniPlayerPurple.copy(.20f),
+                            Color.Transparent
+                        )
                     ),
-        ) {
-            Box(modifier = Modifier.fillMaxHeight()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier =
-                        Modifier
-                            .fillMaxSize(),
-                ) {
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Box(modifier = Modifier.weight(1F)) {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .offset { IntOffset(offsetX.value.roundToInt(), 0) }
-                                    .pointerInput(Unit) {
-                                        detectHorizontalDragGestures(
-                                            onDragStart = {
-                                            },
-                                            onHorizontalDrag = {
-                                                change: PointerInputChange,
-                                                dragAmount: Float,
-                                                ->
-                                                coroutineScope.launch {
-                                                    change.consume()
-                                                    offsetX.animateTo(offsetX.value + dragAmount * 2)
-                                                    Logger.w("MiniPlayer", "Dragged ${offsetX.value}")
-                                                }
-                                            },
-                                            onDragCancel = {
-                                                Logger.w("MiniPlayer", "Drag Cancelled")
-                                                coroutineScope.launch {
-                                                    if (offsetX.value > 200) {
-                                                        sharedViewModel.onUIEvent(UIEvent.Previous)
-                                                    } else if (offsetX.value < -120) {
-                                                        sharedViewModel.onUIEvent(UIEvent.Next)
-                                                    }
-                                                    offsetX.animateTo(0f)
-                                                }
-                                            },
-                                            onDragEnd = {
-                                                Logger.w("MiniPlayer", "Drag Ended")
-                                                coroutineScope.launch {
-                                                    if (offsetX.value > 200) {
-                                                        sharedViewModel.onUIEvent(UIEvent.Previous)
-                                                    } else if (offsetX.value < -120) {
-                                                        sharedViewModel.onUIEvent(UIEvent.Next)
-                                                    }
-                                                    offsetX.animateTo(0f)
-                                                }
-                                            },
-                                        )
-                                    },
-                        ) {
-                            AsyncImage(
-                                model =
-                                    ImageRequest
-                                        .Builder(LocalPlatformContext.current)
-                                        .data(songEntity?.thumbnails)
-                                        .crossfade(550)
-                                        .build(),
-                                placeholder = rememberHolderPainter(),
-                                error = rememberHolderPainter(),
-                                contentDescription = null,
-                                contentScale = ContentScale.FillWidth,
-                                onSuccess = {
-                                    bitmap =
-                                        it.result.image.toImageBitmap()
-                                },
-                                modifier =
-                                    Modifier
-                                        .size(40.dp)
-                                        .align(Alignment.CenterVertically)
-                                        .clip(
-                                            RoundedCornerShape(4.dp),
-                                        ),
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            AnimatedContent(
-                                targetState = songEntity,
-                                modifier = Modifier.weight(1F).fillMaxHeight(),
-                                contentAlignment = Alignment.CenterStart,
-                                transitionSpec = {
-                                    // Compare the incoming number with the previous number.
-                                    if (targetState != initialState) {
-                                        // If the target number is larger, it slides up and fades in
-                                        // while the initial (smaller) number slides up and fades out.
-                                        (
-                                            slideInHorizontally { width ->
-                                                width
-                                            } + fadeIn()
-                                        ).togetherWith(
-                                            slideOutHorizontally { width -> +width } + fadeOut(),
-                                        )
-                                    } else {
-                                        // If the target number is smaller, it slides down and fades in
-                                        // while the initial number slides down and fades out.
-                                        (
-                                            slideInHorizontally { width ->
-                                                +width
-                                            } + fadeIn()
-                                        ).togetherWith(
-                                            slideOutHorizontally { width -> width } + fadeOut(),
-                                        )
-                                    }.using(
-                                        // Disable clipping since the faded slide-in/out should
-                                        // be displayed out of bounds.
-                                        SizeTransform(clip = false),
+                    MiniPlayerShape
+                )
+                .pointerInput(isClosing) {
+                    detectVerticalDragGestures(
+                        onVerticalDrag = { change: PointerInputChange, dragAmount: Float ->
+                            if (!isClosing && offsetY.value + dragAmount > 0f) {
+                                change.consume()
+                                coroutineScope.launch {
+                                    offsetY.snapTo(
+                                        (offsetY.value + dragAmount * 1.15f)
+                                            .coerceAtMost(size.height * 1.5f)
                                     )
-                                },
-                            ) { target ->
-                                if (target != null) {
-                                    Column(
-                                        Modifier
-                                            .wrapContentHeight()
-                                            .align(Alignment.CenterVertically),
-                                    ) {
-                                        Text(
-                                            text = (songEntity?.title ?: "").toString(),
-                                            style = typo().labelSmall,
-                                            color = textColor,
-                                            maxLines = 1,
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .wrapContentHeight(
-                                                        align = Alignment.CenterVertically,
-                                                    ).basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
-                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                    ).focusable(),
-                                        )
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            androidx.compose.animation.AnimatedVisibility(visible = songEntity?.isExplicit == true) {
-                                                ExplicitBadge(
-                                                    modifier =
-                                                        Modifier
-                                                            .size(20.dp)
-                                                            .padding(end = 4.dp)
-                                                            .weight(1f),
-                                                )
-                                            }
-                                            Text(
-                                                text = (songEntity?.artistName?.connectArtists() ?: ""),
-                                                style = typo().bodySmall,
-                                                maxLines = 1,
-                                                color = textColor,
-                                                modifier =
-                                                    Modifier
-                                                        .weight(1f)
-                                                        .wrapContentHeight(
-                                                            align = Alignment.CenterVertically,
-                                                        ).basicMarquee(
-                                                            iterations = Int.MAX_VALUE,
-                                                            animationMode = MarqueeAnimationMode.Immediately,
-                                                        ).focusable(),
-                                            )
-                                        }
-                                    }
+                                }
+                            }
+                        },
+                        onDragCancel = {
+                            coroutineScope.launch {
+                                offsetY.animateTo(0f, tween(220))
+                            }
+                        },
+                        onDragEnd = {
+                            coroutineScope.launch {
+                                if (offsetY.value > 70f) {
+                                    isClosing = true
+                                    onClose()
+                                } else {
+                                    offsetY.animateTo(0f, tween(220))
                                 }
                             }
                         }
-                    }
-                    Spacer(modifier = Modifier.width(15.dp))
-                    HeartCheckBox(checked = liked, size = 30, tint = textColor) {
-                        sharedViewModel.onUIEvent(UIEvent.ToggleLike)
-                    }
-                    Spacer(modifier = Modifier.width(15.dp))
-                    Crossfade(targetState = loading, label = "") {
-                        if (it) {
-                            Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    color = textColor,
-                                    strokeWidth = 3.dp,
-                                )
-                            }
-                        } else {
-                            PlayPauseButton(isPlaying = isPlaying, modifier = Modifier.size(48.dp), tint = textColor) {
-                                sharedViewModel.onUIEvent(UIEvent.PlayPause)
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(15.dp))
-                }
-                Box(
-                    modifier =
-                        Modifier
-                            .wrapContentSize(Alignment.Center)
-                            .padding(
-                                horizontal = 10.dp,
-                            ).align(Alignment.BottomCenter),
-                ) {
-                    LinearProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(
-                                    color = Color.Transparent,
-                                    shape = RoundedCornerShape(4.dp),
-                                ),
-                        color = textColor,
-                        trackColor = Color.Transparent,
-                        strokeCap = StrokeCap.Round,
-                        drawStopIndicator = {},
                     )
                 }
-            }
-        }
-    } else {
-        // Desktop bottom bar surface follows the theme (haze over content), so text and controls
-        // use the theme foreground token instead of the artwork-luminance colour.
-        val textColor = MaterialTheme.colorScheme.onBackground
-
-        // Crossfade cue: a label on the artist line, nothing on the bar itself. The Now Playing
-        // screen cycles the track through hues for this, which on a 2dp hairline reads as a
-        // rendering fault rather than as a transition.
-        // Head of the highlight that travels through the "Crossfading" label, 0..1. Runs
-        // unconditionally: putting it behind the crossfade check would restart the animation from
-        // zero each time the label appears, so the sweep would jump rather than continue.
-        val sweepTransition = rememberInfiniteTransition(label = "miniPlayerCrossfadeSweep")
-        val crossfadeSweep by sweepTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(3200, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart,
-                ),
-            label = "miniPlayerSweepHead",
-        )
-        val progressColor = textColor
-
-        var isSliding by rememberSaveable {
-            mutableStateOf(false)
-        }
-        var sliderValue by rememberSaveable {
-            mutableFloatStateOf(0f)
-        }
-        var showQueueBottomSheet by rememberSaveable {
-            mutableStateOf(false)
-        }
-        LaunchedEffect(key1 = timelineState, key2 = isSliding) {
-            if (!isSliding) {
-                sliderValue =
-                    if (timelineState.total > 0L) {
-                        timelineState.current.toFloat() * 100 / timelineState.total.toFloat()
-                    } else {
-                        0f
-                    }
-            }
-        }
-        if (showQueueBottomSheet) {
-            QueueBottomSheet(
-                onDismiss = {
-                    showQueueBottomSheet = false
-                },
-            )
-        }
-        // Apple Music-style floating capsule: transport on the left, the track and its slim
-        // progress slider in the middle, the action cluster on the right. Size and placement come
-        // from the caller (App.kt), so the capsule keeps a fixed width and floats over content.
-        // Always liquid glass, not gated on the setting: the capsule IS the glass shape here, and
-        // falling back to a haze blur gives a dark smear instead of a floating pill.
-        val capsuleShape = RoundedCornerShape(50)
-        val density = LocalDensity.current
-        Box(
-            modifier
-                .liquidGlass(backdrop, layer, luminanceAnimation.value, capsuleShape, blurScale = 1.2f)
-                .clip(capsuleShape)
-                .clickable {
-                    onClick()
-                },
-            contentAlignment = Alignment.Center,
+                .combinedClickable(
+                    onClick = onClick,
+                    onDoubleClick = onDoubleClick
+                )
+                .padding(horizontal = 14.dp, vertical = 11.dp)
         ) {
             Row(
-                Modifier
-                    .fillMaxHeight()
-                    // No vertical padding: the progress line is bottom-aligned inside its own 16dp
-                    // touch box, so the line already floats 8dp above whatever the bottom edge is.
-                    // Padding on top of that pushed it back up against the artwork. Everything else
-                    // in this row is centred, so losing the inset costs them nothing.
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.fillMaxWidth().height(52.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                // PlayerControlLayout is a fillMaxWidth Row with SpaceEvenly and weight(1f) on every
-                // button, so it consumes whatever width it is handed. The old layout kept it in check
-                // with Column(width = 600.dp); inside a capsule it must be boxed to a fixed width or
-                // it spreads across the whole bar and pushes the other two clusters out of view.
-                Box(Modifier.width(200.dp)) {
-                    PlayerControlLayout(
-                        controllerState,
-                        isSmallSize = true,
-                        plainPlayPause = true,
-                        horizontalPadding = 0.dp,
-                        // Dark keeps the familiar seed; light needs the darker seed-derived
-                        // primary or the active state washes out on the light glass.
-                        activeColor = if (isDarkTheme) com.maxrave.simpmusic.ui.theme.seed else MaterialTheme.colorScheme.primary,
-                        contentColor = textColor,
-                    ) {
-                        sharedViewModel.onUIEvent(it)
-                    }
-                }
-                VerticalDivider(
-                    modifier = Modifier.height(28.dp).padding(horizontal = 14.dp),
-                    color = textColor.copy(alpha = 0.2f),
-                )
-                // The whole track cluster is the hover target, not the progress line itself:
-                // pointing anywhere near the title thickens the slider and reveals the
-                // timestamps, so a 2dp line never has to be hit precisely. Apple hides the
-                // times behind a much smaller hover area and it is the single most complained
-                // about part of their Tahoe player.
-                val trackInteraction = remember { MutableInteractionSource() }
-                val isTrackHovered by trackInteraction.collectIsHoveredAsState()
-                val showScrubber = isTrackHovered || isSliding
-                // A Box, not a Column: the [artwork -> text] content is centred on the capsule's own
-                // vertical axis and the progress line hangs off the bottom edge. Stacking them in a
-                // Column instead centres the PAIR, which pushes the content above the axis by half
-                // the slider's height. Across the 60dp capsule that lands the ~33dp content at 13-46
-                // and the line at 52, clear of the content by ~6dp. The old stacked layout could not
-                // fit its 56dp of children in a padded 52dp box at all, and overlapped by 4dp.
                 Box(
-                    modifier =
-                        Modifier
-                            .width(300.dp)
-                            .fillMaxHeight()
-                            .hoverable(trackInteraction),
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(.07f))
+                        .combinedClickable(
+                            onClick = onClick,
+                            onDoubleClick = onDoubleClick
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    // Trim.Both + Alignment.Center: the app font carries most of its slack under
-                    // the baseline, so glyphs ride low inside their own line box — the box was
-                    // centred all along, the DIGITS were not. This centres and hugs the glyphs.
-                    val scrubberDigits =
-                        typo().bodySmall.copy(
-                            lineHeight = 11.sp,
-                            lineHeightStyle =
-                                LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.Both,
-                                ),
-                        )
-                    // Hovering swaps the WHOLE content block — artwork included — out for the
-                    // timestamps, the way Apple's capsule does. The two cross-fade through alpha
-                    // rather than AnimatedVisibility, because an alpha of 0 is still MEASURED: the
-                    // content keeps donating its height, so nothing around it reflows as the pointer
-                    // arrives, and the swap area needs no hardcoded height.
-                    val infoAlpha by animateFloatAsState(
-                        targetValue = if (showScrubber) 0f else 1f,
-                        animationSpec = tween(200),
-                        label = "CapsuleInfoAlpha",
-                    )
-                    Row(
-                        modifier =
-                            Modifier
-                                .align(Alignment.Center)
-                                .graphicsLayer { alpha = infoAlpha },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Crossfade(targetState = mediaItem.mediaId, animationSpec = tween(240), label = "mini-player-artwork") { _ ->
                         AsyncImage(
-                            model =
-                                ImageRequest
-                                    .Builder(LocalPlatformContext.current)
-                                    .data(songEntity?.thumbnails)
-                                    .crossfade(550)
-                                    .build(),
-                            placeholder = rememberHolderPainter(),
-                            error = rememberHolderPainter(),
-                            contentDescription = null,
+                            model = ImageRequest.Builder(LocalPlatformContext.current)
+                                .data(thumbnail)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = "Album artwork",
                             contentScale = ContentScale.Crop,
-                            onSuccess = {
-                                bitmap =
-                                    it.result.image.toImageBitmap()
-                            },
-                            // 32dp, not 40: the artwork is the tallest thing in the content row, so it
-                            // sets the floor under the capsule's own height once the progress box is
-                            // hung below it. At 40 the shortest capsule that still cleared the line
-                            // was 72dp, which read as a slab rather than a floating pill.
-                            modifier =
-                                Modifier
-                                    .size(32.dp)
-                                    .clip(
-                                        RoundedCornerShape(6.dp),
-                                    ),
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = (songEntity?.title ?: "").toString(),
-                                // labelSmall is 14sp — oversized against a 40dp artwork; keep its
-                                // weight, drop the size a notch.
-                                style = typo().labelSmall.copy(fontSize = 12.sp),
-                                color = textColor,
-                                maxLines = 1,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .wrapContentHeight(
-                                            align = Alignment.CenterVertically,
-                                        ).basicMarquee(
-                                            iterations = Int.MAX_VALUE,
-                                            animationMode = MarqueeAnimationMode.Immediately,
-                                        ).focusable(),
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                androidx.compose.animation.AnimatedVisibility(visible = songEntity?.isExplicit == true) {
-                                    ExplicitBadge(
-                                        modifier =
-                                            Modifier
-                                                .size(16.dp)
-                                                .padding(end = 4.dp),
-                                    )
-                                }
-                                Text(
-                                    text = (songEntity?.artistName?.connectArtists() ?: ""),
-                                    style = typo().bodySmall,
-                                    color = textColor.copy(alpha = 0.7f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    // fill = false so the artist name gives the label room instead
-                                    // of claiming the whole row and pushing it out of view.
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                // On the artist line rather than with the timestamps: that row
-                                // rides `alpha = 1f - infoAlpha`, so it only exists while the
-                                // pointer is over the capsule — a crossfade cue nobody sees
-                                // unless they happen to be hovering is no cue at all.
-                                AnimatedVisibility(
-                                    visible = timelineState.isCrossfading,
-                                    enter = fadeIn(),
-                                    exit = fadeOut(),
-                                ) {
-                                    // The label is what travels: a highlight sweeping left to
-                                    // right through the glyphs. TextStyle takes a brush directly,
-                                    // so the gradient paints the text itself — no overlay, no
-                                    // clipping, and it keeps working whatever the label's width.
-                                    val shimmerSpan = 140f
-                                    val shimmerHead = crossfadeSweep * (shimmerSpan * 3f) - shimmerSpan
-                                    Text(
-                                        text = " · " + stringResource(Res.string.crossfading),
-                                        style =
-                                            typo().bodySmall.copy(
-                                                brush =
-                                                    Brush.horizontalGradient(
-                                                        0f to textColor.copy(alpha = 0.45f),
-                                                        // The sweep head is PURE white, not the resting label colour — the label
-                                                        // colour is an adaptive grey, and a grey gleam reads as no gleam at all.
-                                                        0.5f to Color.White,
-                                                        1f to textColor.copy(alpha = 0.45f),
-                                                        startX = shimmerHead,
-                                                        endX = shimmerHead + shimmerSpan,
-                                                        tileMode = TileMode.Clamp,
-                                                    ),
-                                            ),
-                                        maxLines = 1,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    // The timestamps take the content's place on the same axis, spanning the whole
-                    // cluster rather than only the text column — so the elapsed digit starts where the
-                    // artwork was, which is what makes the swap read as one block being replaced.
-                    Row(
-                        modifier =
-                            Modifier
-                                .align(Alignment.Center)
-                                .fillMaxWidth()
-                                .graphicsLayer { alpha = 1f - infoAlpha },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = formatDuration((timelineState.total * (sliderValue / 100f)).roundToLong()),
-                            style = scrubberDigits,
-                            color = textColor.copy(alpha = 0.7f),
-                            maxLines = 1,
-                        )
-                        Text(
-                            // Time REMAINING, signed, which is what Apple's capsule reports on the
-                            // right — not the track's total length.
-                            text =
-                                "−" +
-                                    formatDuration(
-                                        (timelineState.total * (1f - sliderValue / 100f)).roundToLong(),
-                                    ),
-                            style = scrubberDigits,
-                            color = textColor.copy(alpha = 0.7f),
-                            maxLines = 1,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
-                    // The timestamps now sit on the content line, so the track no longer has to
-                    // inset itself to keep clear of them.
-                    CapsuleProgress(
-                        sliderValue = sliderValue,
-                        loading = loading,
-                        trackHeight = if (showScrubber) 4.dp else 2.dp,
-                        thumbSize = 0.dp,
-                        textColor = textColor,
-                        progressColor = progressColor,
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth(),
-                        onValueChange = {
-                            isSliding = true
-                            sliderValue = it * 100f
-                        },
-                        onValueChangeFinished = {
-                            isSliding = false
-                            sharedViewModel.onUIEvent(
-                                UIEvent.UpdateProgress(sliderValue),
-                            )
-                        },
+                }
+
+                Spacer(Modifier.width(12.dp))
+
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .combinedClickable(
+                            onClick = onClick,
+                            onDoubleClick = onDoubleClick
+                        ),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Crossfade(targetState = title, animationSpec = tween(220), label = "mini-player-title") { animatedTitle ->
+                    Text(
+                        animatedTitle,
+                        modifier = Modifier.basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            repeatDelayMillis = 1200
+                        ),
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip
+                    )
+                    }
+
+                    Spacer(Modifier.height(2.dp))
+
+                    Crossfade(targetState = artist, animationSpec = tween(220), label = "mini-player-artist") { animatedArtist ->
+                    Text(
+                        animatedArtist,
+                        color = Color.White.copy(.58f),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    }
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(.07f))
+                        .border(1.dp, Color.White.copy(.13f), CircleShape)
+                        .combinedClickable(
+                            onClick = onClick,
+                            onDoubleClick = onDoubleClick
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painterResource(Res.drawable.ic_headphones),
+                        "Audio output",
+                        Modifier.size(19.dp)
                     )
                 }
-                VerticalDivider(
-                    modifier = Modifier.height(28.dp).padding(horizontal = 14.dp),
-                    color = textColor.copy(alpha = 0.2f),
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    formatTime(currentPosition),
+                    color = Color.White.copy(.55f),
+                    fontSize = 10.sp
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 40dp cell to sit on the IconButton grid, and size 32 on purpose:
-                    // HeartCheckBox pads 4dp per side internally, so 32 yields the same 24dp
-                    // glyph the neighbouring icons draw at — 26 left an 18dp heart that read
-                    // as extra padding around a smaller icon.
-                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        HeartCheckBox(checked = controllerState.isLiked, size = 32) {
-                            sharedViewModel.onUIEvent(UIEvent.ToggleLike)
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            showQueueBottomSheet = true
-                        },
-                    ) {
-                        Icon(
-                            imageVector = SimpIcons.QueueMusic,
-                            tint = textColor,
-                            contentDescription = "",
+
+                Spacer(Modifier.width(8.dp))
+
+                WaveProgress(
+                    progress = progress,
+                    duration = duration,
+                    modifier = Modifier.weight(1f).height(22.dp),
+                    equalizerBars = true,
+                    onSeek = { progressPercent ->
+                        sharedViewModel.onUIEvent(
+                            UIEvent.UpdateProgress(progressPercent)
                         )
                     }
-                    // Desktop mini player button (JVM only)
-                    if (getPlatform() == Platform.Desktop) {
-                        IconButton(onClick = { toggleMiniPlayer() }) {
-                            Icon(
-                                imageVector = SimpIcons.PictureInPictureAlt,
-                                tint = textColor,
-                                contentDescription = "Mini Player",
-                            )
-                        }
-                    }
-                    var isVolumeSliding by rememberSaveable {
-                        mutableStateOf(false)
-                    }
-                    var volumeValue by rememberSaveable {
-                        mutableFloatStateOf(0f)
-                    }
-                    LaunchedEffect(key1 = controllerState, key2 = isVolumeSliding) {
-                        if (!isVolumeSliding) {
-                            volumeValue = controllerState.volume
-                        }
-                    }
-                    // Remembers the level to come back to when unmuting, so the button restores
-                    // what the user was listening at instead of jumping to full volume.
-                    // Starting muted leaves nothing to restore, so full volume stays the fallback.
-                    var previousVolumeValue by rememberSaveable {
-                        mutableFloatStateOf(controllerState.volume.takeIf { it > 0f } ?: 1f)
-                    }
-                    LaunchedEffect(controllerState.volume) {
-                        if (controllerState.volume > 0f) {
-                            previousVolumeValue = controllerState.volume
-                        }
-                    }
-                    // Vertical volume popup anchored on the speaker icon, the way a context menu
-                    // opens: a Popup draws outside the capsule's bounds, so the capsule keeps its
-                    // width instead of expanding sideways as it used to. `hoverable` sits on the
-                    // anchor Box AND on the popup body, otherwise the popup closes the moment the
-                    // pointer leaves the icon and the slider becomes impossible to reach.
-                    val volumeInteraction = remember { MutableInteractionSource() }
-                    val isVolumeHovered by volumeInteraction.collectIsHoveredAsState()
-                    val popupInteraction = remember { MutableInteractionSource() }
-                    val isPopupHovered by popupInteraction.collectIsHoveredAsState()
-                    Box(modifier = Modifier.hoverable(volumeInteraction)) {
-                        IconButton(
+                )
+
+                Spacer(Modifier.width(8.dp))
+
+                Text(
+                    formatTime(duration),
+                    color = Color.White.copy(.55f),
+                    fontSize = 10.sp
+                )
+            }
+
+            Spacer(Modifier.height(5.dp))
+
+            Row(
+                Modifier.fillMaxWidth().height(43.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PlayerIcon(Res.drawable.ic_prev, "Previous") {
+                    sharedViewModel.onUIEvent(UIEvent.Previous)
+                }
+
+                Spacer(Modifier.width(30.dp))
+
+                Box(
+                    Modifier
+                        .size(43.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(.12f))
+                        .border(1.dp, Color.White.copy(.20f), CircleShape)
+                        .combinedClickable(
                             onClick = {
-                                // Toggle mute/unmute
-                                if (controllerState.volume > 0f) {
-                                    sharedViewModel.onUIEvent(UIEvent.UpdateVolume(0f))
-                                } else {
-                                    sharedViewModel.onUIEvent(
-                                        UIEvent.UpdateVolume(previousVolumeValue.coerceIn(0.1f, 1f)),
-                                    )
-                                }
+                                sharedViewModel.onUIEvent(UIEvent.PlayPause)
                             },
-                        ) {
-                            Icon(
-                                imageVector =
-                                    if (controllerState.volume > 0f) {
-                                        SimpIcons.VolumeUp
-                                    } else {
-                                        SimpIcons.VolumeOff
-                                    },
-                                tint = textColor,
-                                contentDescription = if (controllerState.volume > 0f) "Mute" else "Unmute",
-                            )
-                        }
-                        // Releasing the mouse above the popup — which is what happens when you drag
-                        // the thumb to the top — drops the hover and `isVolumeSliding` in the same
-                        // frame, so the popup used to vanish right under the user's hand. Hold it
-                        // open for a beat instead: moving back in cancels this effect before the
-                        // delay elapses, so the popup stays.
-                        var isVolumePopupVisible by remember { mutableStateOf(false) }
-                        LaunchedEffect(isVolumeHovered, isPopupHovered, isVolumeSliding) {
-                            if (isVolumeHovered || isPopupHovered || isVolumeSliding) {
-                                isVolumePopupVisible = true
-                            } else {
-                                delay(400)
-                                isVolumePopupVisible = false
-                            }
-                        }
-                        if (isVolumePopupVisible) {
-                            Popup(
-                                alignment = Alignment.TopCenter,
-                                offset = IntOffset(0, with(density) { -(VOLUME_POPUP_HEIGHT + 4.dp).roundToPx() }),
-                            ) {
-                                Column(
-                                    modifier =
-                                        Modifier
-                                            .hoverable(popupInteraction)
-                                            .width(44.dp)
-                                            .height(VOLUME_POPUP_HEIGHT)
-                                            .clip(RoundedCornerShape(14.dp))
-                                            // Theme surface, not `background` — that one animates to the
-                                            // artwork's palette colour, which turned the popup olive green
-                                            // for one cover and pink for the next.
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f))
-                                            .padding(vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Text(
-                                        text = (volumeValue * 100).roundToInt().toString(),
-                                        style = typo().bodySmall,
-                                        color = textColor.copy(alpha = 0.7f),
-                                        maxLines = 1,
-                                    )
-                                    // Weighted box: whatever height is left after the label and the icon, the slider
-                                    // centres inside it. A fixed-height popup used to overflow — 96dp of slider plus
-                                    // label, icon, spacing and padding came to 164dp in a 148dp popup, so the icon
-                                    // was swallowed and the track sat glued to the bottom edge.
-                                    Box(
-                                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-                                            // A vertical Slider is a horizontal one rotated a quarter
-                                            // turn: graphicsLayer rotates the drawing AND the pointer
-                                            // input, so drag direction follows the visual.
-                                            Slider(
-                                                value = volumeValue,
-                                                onValueChangeFinished = {
-                                                    isVolumeSliding = false
-                                                    sharedViewModel.onUIEvent(
-                                                        UIEvent.UpdateVolume(volumeValue.coerceIn(0f, 1f)),
-                                                    )
-                                                },
-                                                onValueChange = {
-                                                    isVolumeSliding = true
-                                                    volumeValue = it
-                                                },
-                                                valueRange = 0f..1f,
-                                                modifier =
-                                                    Modifier
-                                                        .graphicsLayer {
-                                                            // transformOrigin(0, 0) and place(-width, 0) below are
-                                                            // a pair — they only work together. Dropping the origin
-                                                            // and centring the rotation leaves the slider drawn
-                                                            // outside its own node, where the popup's clip() eats
-                                                            // it and nothing shows at all.
-                                                            rotationZ = 270f
-                                                            transformOrigin = TransformOrigin(0f, 0f)
-                                                        }.layout { measurable, constraints ->
-                                                            val placeable =
-                                                                measurable.measure(
-                                                                    Constraints(
-                                                                        minWidth = constraints.minHeight,
-                                                                        maxWidth = constraints.maxHeight,
-                                                                        minHeight = constraints.minWidth,
-                                                                        maxHeight = constraints.maxWidth,
-                                                                    ),
-                                                                )
-                                                            layout(placeable.height, placeable.width) {
-                                                                placeable.place(-placeable.width, 0)
-                                                            }
-                                                        }.width(VOLUME_SLIDER_LENGTH),
-                                                track = { sliderState ->
-                                                    SliderDefaults.Track(
-                                                        modifier =
-                                                            Modifier
-                                                                .height(4.dp),
-                                                        enabled = true,
-                                                        sliderState = sliderState,
-                                                        colors =
-                                                            SliderDefaults.colors().copy(
-                                                                thumbColor = textColor,
-                                                                activeTrackColor = textColor,
-                                                                inactiveTrackColor = textColor.copy(alpha = 0.3f),
-                                                            ),
-                                                        thumbTrackGapSize = 0.dp,
-                                                        drawTick = { _, _ -> },
-                                                        drawStopIndicator = null,
-                                                    )
-                                                },
-                                                thumb = {
-                                                    // No thumb: it never sat visually centred on the rotated track, and the
-                                                    // slider drags the same without one — the active/inactive split marks the level.
-                                                    Spacer(Modifier.size(0.dp))
-                                                },
-                                            )
-                                        }
-                                    }
-                                    Icon(
-                                        imageVector =
-                                            if (controllerState.volume > 0f) {
-                                                SimpIcons.VolumeUp
-                                            } else {
-                                                SimpIcons.VolumeOff
-                                            },
-                                        tint = textColor.copy(alpha = 0.7f),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(15.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    IconButton(onClick = { onClose() }) {
-                        Icon(SimpIcons.Close, "", tint = textColor)
-                    }
+                            onDoubleClick = {}
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painterResource(
+                            if (isPlaying) Res.drawable.ic_pause
+                            else Res.drawable.ic_play
+                        ),
+                        if (isPlaying) "Pause" else "Play",
+                        Modifier.size(25.dp)
+                    )
+                }
+
+                Spacer(Modifier.width(30.dp))
+
+                PlayerIcon(Res.drawable.ic_next, "Next") {
+                    sharedViewModel.onUIEvent(UIEvent.Next)
                 }
             }
         }
     }
 }
 
-private val VOLUME_POPUP_HEIGHT = 180.dp
-private val VOLUME_SLIDER_LENGTH = 96.dp
-
-/**
- * The capsule player's progress bar: a real [Slider] so it can be dragged, drawn over a
- * buffered-position indicator. [trackHeight] and [thumbSize] are what make it read as a
- * hairline at rest and as a scrubber on hover — pass `thumbSize = 0.dp` to hide the thumb
- * without losing the drag target, which stays the full 16dp row height either way.
- */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CapsuleProgress(
-    sliderValue: Float,
-    loading: Boolean,
-    trackHeight: Dp,
-    thumbSize: Dp,
-    textColor: Color,
-    progressColor: Color,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
+fun ExpandedMiniPlayer(
     modifier: Modifier = Modifier,
+    hazeState: HazeState,
+    onClick: () -> Unit,
+    onCollapse: () -> Unit,
+    sharedViewModel: SharedViewModel = koinInject()
 ) {
-    Box(
-        modifier = modifier.height(16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            // Buffering turns the track into an indeterminate sweep, the same language NowPlaying's
-            // scrubber uses. It REPLACES the slider rather than sitting under it: a
-            // LinearProgressIndicator underneath was tried here once and removed, because the Slider
-            // reserves room for its thumb at both ends while the indicator runs edge to edge, and
-            // the two tracks were visibly different lengths. Only one is ever on screen.
-            //
-            // Nothing here is gated on the platform — CapsuleProgress is only ever built by the
-            // Desktop arm of MiniPlayer. The Android arm swaps its play/pause button for a spinner
-            // instead, and reads the same `loading` flag to do it.
-            Crossfade(targetState = loading, label = "capsuleProgress") { isLoading ->
-                // Both branches are boxed to the full height and centred, so the Crossfade's own
-                // Box never changes size. Its default alignment is TopStart and it measures to the
-                // tallest child currently visible — with a 2dp indicator against a Slider that is
-                // taller, the bar pins to the top of the box mid-transition and then drops to the
-                // middle when the Slider leaves composition. It reads as the track falling in.
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    if (isLoading) {
-                        LinearProgressIndicator(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(trackHeight)
-                                    .clip(RoundedCornerShape(8.dp)),
-                            // The capsule's own colours, not NowPlaying's hardcoded greys: this track
-                            // sits on liquid glass whose tone follows the artwork behind it.
-                            color = progressColor,
-                            trackColor = textColor.copy(alpha = 0.25f),
-                            strokeCap = StrokeCap.Round,
-                        )
-                    } else {
-                        Slider(
-                            // Fraction, not 0..100 — see the note in NowPlayingScreen: material3 alpha25
-                            // drops valueRange on its binary-compatibility overload.
-                            value = sliderValue / 100f,
-                            onValueChange = onValueChange,
-                            onValueChangeFinished = onValueChangeFinished,
-                            modifier = Modifier.fillMaxWidth(),
-                            track = { sliderState ->
-                                SliderDefaults.Track(
-                                    modifier = Modifier.height(trackHeight),
-                                    enabled = true,
-                                    sliderState = sliderState,
-                                    colors =
-                                        SliderDefaults.colors().copy(
-                                            thumbColor = progressColor,
-                                            activeTrackColor = progressColor,
-                                            inactiveTrackColor = textColor.copy(alpha = 0.25f),
-                                        ),
-                                    thumbTrackGapSize = 0.dp,
-                                    drawTick = { _, _ -> },
-                                    drawStopIndicator = null,
-                                )
-                            },
-                            thumb = {
-                                if (thumbSize > 0.dp) {
-                                    SliderDefaults.Thumb(
-                                        modifier = Modifier.size(thumbSize),
-                                        thumbSize = DpSize(thumbSize, thumbSize),
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        colors =
-                                            SliderDefaults.colors().copy(
-                                                thumbColor = progressColor,
-                                                activeTrackColor = progressColor,
-                                                inactiveTrackColor = textColor.copy(alpha = 0.25f),
-                                            ),
-                                        enabled = true,
-                                    )
-                                } else {
-                                    Spacer(Modifier.size(0.dp))
-                                }
-                            },
-                        )
+    val nowPlayingData by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
+    val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
+    val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    val screenData by sharedViewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
+    val lyricsOffsetMs by sharedViewModel.getLyricsOffsetMs().collectAsStateWithLifecycle(0)
+
+
+    val currentData = nowPlayingData
+    if (currentData?.isNotEmpty() != true) return
+
+    val mediaItem = currentData.mediaItem ?: return
+    val songEntity = currentData.songEntity
+
+    val thumbnail = mediaItem.metadata.artworkUri
+    val title = songEntity?.title ?: mediaItem.metadata.title ?: "Unknown Title"
+    val artist = songEntity?.artistName?.joinToString(", ")?.takeIf { it.isNotBlank() }
+        ?: mediaItem.metadata.artist ?: "Unknown Artist"
+    val album = mediaItem.metadata.albumTitle?.takeIf { it.isNotBlank() }
+
+    val duration = timeline.total.coerceAtLeast(0L)
+    val position = timeline.current.coerceIn(0L, duration)
+    val progress = if (duration > 0L) {
+        (position.toFloat() / duration).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    val isPlaying = controllerState.isPlaying
+    val syncedLyrics = screenData.lyricsData?.lyrics?.takeIf {
+        it.syncType != null && it.syncType != "UNSYNCED"
+    }?.lines.orEmpty()
+    val lyricPosition = (position - lyricsOffsetMs).coerceAtLeast(0L)
+    val activeLyricIndex = syncedLyrics.indexOfLast {
+        (it.startTimeMs.toLongOrNull() ?: Long.MAX_VALUE) <= lyricPosition
+    }
+    val activeLyric = syncedLyrics.getOrNull(activeLyricIndex)?.words?.takeIf { it.isNotBlank() }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = 520.dp)
+            .shadow(
+                24.dp,
+                RoundedCornerShape(32.dp),
+                ambientColor = Color.Black.copy(.38f),
+                spotColor = MiniPlayerPurple.copy(.16f)
+            )
+            .clip(RoundedCornerShape(32.dp))
+            .hazeEffect(state = hazeState)
+            .background(Color.White.copy(alpha = 0.065f))
+            .border(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(.22f),
+                        MiniPlayerPurple.copy(.22f),
+                        Color.White.copy(.06f)
+                    )
+                ),
+                RoundedCornerShape(32.dp)
+            )
+            .pointerInput(Unit) {
+                var downwardDrag = 0f
+
+                detectVerticalDragGestures(
+                    onVerticalDrag = { change, amount ->
+                        if (amount > 0f) {
+                            downwardDrag += amount
+                            change.consume()
+
+                            if (downwardDrag > 80f) {
+                                downwardDrag = 0f
+                                onCollapse()
+                            }
+                        }
+                    },
+                    onDragEnd = {
+                        downwardDrag = 0f
+                    },
+                    onDragCancel = {
+                        downwardDrag = 0f
                     }
+                )
+            }
+            .padding(horizontal = 22.dp, vertical = 19.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(126.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Crossfade(
+                targetState = mediaItem.mediaId,
+                animationSpec = tween(260),
+                label = "expanded-mini-artwork"
+            ) { _ ->
+                Box(
+                    Modifier
+                        .size(112.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(MiniPlayerPurple.copy(.10f))
+                        .border(1.dp, MiniPlayerPurple.copy(.24f), RoundedCornerShape(22.dp))
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(19.dp))
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(thumbnail)
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = "Album artwork",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(19.dp))
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(15.dp))
+
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color.White.copy(.035f))
+                    .border(1.dp, Color.White.copy(.075f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Crossfade(
+                    targetState = activeLyric,
+                    animationSpec = tween(220),
+                    label = "expanded-mini-synced-lyrics"
+                ) { lyric ->
+                    Text(
+                        text = lyric ?: "Lyrics not available",
+                        color = if (lyric == null) Color.White.copy(.38f) else Color.White.copy(.92f),
+                        fontSize = if (lyric == null) 12.sp else 14.sp,
+                        fontWeight = if (lyric == null) FontWeight.Normal else FontWeight.Medium,
+                        lineHeight = 20.sp,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
+
+        Spacer(Modifier.height(15.dp))
+
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .combinedClickable(
+                        onClick = onClick,
+                        onDoubleClick = onClick
+                    )
+            ) {
+                Crossfade(targetState = title, animationSpec = tween(240), label = "expanded-mini-title") { animatedTitle ->
+                    Text(
+                        animatedTitle,
+                        color = Color.White,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.height(4.dp))
+
+                Crossfade(targetState = artist, animationSpec = tween(240), label = "expanded-mini-artist") { animatedArtist ->
+                    Text(
+                        animatedArtist,
+                        color = Color.White.copy(.60f),
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                if (album != null) {
+                    Spacer(Modifier.height(3.dp))
+
+                    Text(
+                        album,
+                        color = Color.White.copy(.40f),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (isPlaying) PlayingEqualizer()
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                formatTime(position),
+                color = Color.White.copy(.55f),
+                fontSize = 10.sp
+            )
+
+            Spacer(Modifier.width(9.dp))
+
+            WaveProgress(
+                progress,
+                duration,
+                Modifier.weight(1f).height(26.dp)
+            ) {
+                sharedViewModel.onUIEvent(UIEvent.UpdateProgress(it))
+            }
+
+            Spacer(Modifier.width(9.dp))
+
+            Text(
+                formatTime(duration),
+                color = Color.White.copy(.55f),
+                fontSize = 10.sp
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PlayerIcon(Res.drawable.ic_prev, "Previous") {
+                sharedViewModel.onUIEvent(UIEvent.Previous)
+            }
+
+            Spacer(Modifier.width(30.dp))
+
+            Box(
+                Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(.13f))
+                    .border(1.dp, Color.White.copy(.22f), CircleShape)
+                    .combinedClickable(
+                        onClick = {
+                            sharedViewModel.onUIEvent(UIEvent.PlayPause)
+                        },
+                        onDoubleClick = {}
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painterResource(
+                        if (isPlaying) Res.drawable.ic_pause
+                        else Res.drawable.ic_play
+                    ),
+                    if (isPlaying) "Pause" else "Play",
+                    Modifier.size(29.dp)
+                )
+            }
+
+            Spacer(Modifier.width(30.dp))
+
+            PlayerIcon(Res.drawable.ic_next, "Next") {
+                sharedViewModel.onUIEvent(UIEvent.Next)
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MiniPlayerModeButton(
+                symbol = "⤨",
+                description = "Shuffle",
+                selected = controllerState.isShuffle
+            ) {
+                sharedViewModel.onUIEvent(UIEvent.Shuffle)
+            }
+
+            MiniPlayerModeButton(
+                symbol = "↻",
+                description = "Repeat",
+                selected = false
+            ) {
+                sharedViewModel.onUIEvent(UIEvent.Repeat)
+            }
+        }
     }
+}
+
+@Composable
+private fun MiniPlayerModeButton(
+    symbol: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(
+                if (selected) MiniPlayerPurple.copy(.18f) else Color.White.copy(.055f)
+            )
+            .border(
+                1.dp,
+                if (selected) MiniPlayerPurple.copy(.45f) else Color.White.copy(.14f),
+                CircleShape
+            )
+            .combinedClickable(onClick = onClick, onDoubleClick = {}),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = symbol,
+            color = if (selected) MiniPlayerPurple else Color.White.copy(.78f),
+            fontSize = 19.sp
+        )
+    }
+}
+
+@Composable
+private fun PlayingEqualizer() {
+    val transition = rememberInfiniteTransition(label = "miniPlayerEqualizer")
+
+    val h1 by transition.animateFloat(
+        5f,
+        17f,
+        infiniteRepeatable(
+            tween(420, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "eq1"
+    )
+
+    val h2 by transition.animateFloat(
+        8f,
+        22f,
+        infiniteRepeatable(
+            tween(560, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "eq2"
+    )
+
+    val h3 by transition.animateFloat(
+        4f,
+        14f,
+        infiniteRepeatable(
+            tween(360, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse
+        ),
+        label = "eq3"
+    )
+
+    Row(
+        Modifier.padding(start = 10.dp).height(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        listOf(h1, h2, h3).forEach { height ->
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(height.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(MiniPlayerPurple)
+            )
+        }
+    }
+}
+
+@Composable
+private fun WaveProgress(
+    progress: Float,
+    duration: Long,
+    modifier: Modifier = Modifier,
+    equalizerBars: Boolean = false,
+    onSeek: (Float) -> Unit
+) {
+    var preview by remember { mutableFloatStateOf(progress) }
+    var dragging by remember { mutableStateOf(false) }
+
+    LaunchedEffect(progress) {
+        if (!dragging) {
+            preview = progress
+        }
+    }
+
+    Canvas(
+        modifier = modifier.pointerInput(duration) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                down.consume()
+
+                val pointerId = down.id
+                var lastX = down.position.x
+                var totalDx = 0f
+                var hasDragged = false
+
+                dragging = false
+
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull {
+                        it.id == pointerId
+                    } ?: break
+
+                    if (!change.pressed) {
+                        if (duration > 0L && size.width > 0) {
+                            if (!hasDragged) {
+                                preview = (
+                                    change.position.x / size.width
+                                ).coerceIn(0f, 1f)
+                            }
+
+                            // PlayerEvent.UpdateProgress expects a percentage (0..100),
+                            // not a millisecond position. Sending milliseconds here can seek
+                            // far beyond the current track and trigger an unintended track change.
+                            onSeek(preview * 100f)
+                        }
+
+                        change.consume()
+                        break
+                    }
+
+                    totalDx += change.position.x - lastX
+                    lastX = change.position.x
+
+                    if (!hasDragged && kotlin.math.abs(totalDx) > 6.dp.toPx()) {
+                        hasDragged = true
+                        dragging = true
+                    }
+
+                    if (hasDragged && size.width > 0) {
+                        preview = (
+                            change.position.x / size.width
+                        ).coerceIn(0f, 1f)
+                    }
+
+                    change.consume()
+                }
+
+                dragging = false
+            }
+        }
+    ) {
+        if (equalizerBars) {
+            val barCount = (size.width / 4.dp.toPx()).toInt().coerceAtLeast(1)
+            val barWidth = (size.width / (barCount * 1.65f)).coerceAtLeast(1.dp.toPx())
+            val gap = (size.width - barCount * barWidth) / (barCount - 1).coerceAtLeast(1)
+            val centerY = size.height / 2f
+            val activeCount = (barCount * preview).roundToInt().coerceIn(0, barCount)
+
+            for (index in 0 until barCount) {
+                // A repeatable frequency-like profile gives the timeline an equalizer
+                // silhouette without pretending to be live audio analysis.
+                val envelope = (
+                    0.22f +
+                        0.58f * kotlin.math.abs(sin(index * 0.47f)) +
+                        0.20f * kotlin.math.abs(sin(index * 0.19f + 1.2f))
+                    ).coerceIn(0.18f, 1f)
+                val barHeight = (size.height * 0.86f * envelope).coerceAtLeast(2.dp.toPx())
+                val x = index * (barWidth + gap)
+                val top = centerY - barHeight / 2f
+                val bottom = centerY + barHeight / 2f
+                val isActive = index < activeCount
+                drawRoundRect(
+                    color = if (isActive) MiniPlayerPurple else Color.White.copy(alpha = 0.20f),
+                    topLeft = androidx.compose.ui.geometry.Offset(x, top),
+                    size = androidx.compose.ui.geometry.Size(barWidth, bottom - top),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f)
+                )
+            }
+
+            // A small luminous marker makes the exact seek position easy to identify.
+            drawCircle(
+                color = Color.White,
+                radius = 2.5.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(
+                    (size.width * preview).coerceIn(0f, size.width),
+                    centerY
+                )
+            )
+        } else {
+            val centerY = size.height / 2f
+            val amplitude = size.height * .22f
+            val wave = Path()
+            val activeWave = Path()
+            val steps = size.width.toInt().coerceAtLeast(2)
+
+            for (i in 0..steps) {
+                val x = size.width * i / steps
+                val y = sin(
+                    (
+                        (x / size.width.coerceAtLeast(1f)) *
+                            5.2f * PI.toFloat()
+                        ).toDouble()
+                ).toFloat() * amplitude + centerY
+
+                if (i == 0) {
+                    wave.moveTo(x, y)
+                    activeWave.moveTo(x, y)
+                } else {
+                    wave.lineTo(x, y)
+                    if (x <= size.width * preview) activeWave.lineTo(x, y)
+                }
+            }
+
+            drawPath(
+                wave,
+                Color.White.copy(alpha = .22f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+            )
+            drawPath(
+                activeWave,
+                MiniPlayerPurple,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx())
+            )
+            drawCircle(
+                Color.White,
+                radius = 3.dp.toPx(),
+                center = androidx.compose.ui.geometry.Offset(
+                    size.width * preview,
+                    centerY + sin((preview * 5.2f * PI.toFloat()).toDouble()).toFloat() * amplitude
+                )
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PlayerIcon(
+    resource: org.jetbrains.compose.resources.DrawableResource,
+    description: String,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .combinedClickable(
+                onClick = onClick,
+                onDoubleClick = {}
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painterResource(resource),
+            description,
+            Modifier.size(24.dp)
+        )
+    }
+}
+
+private fun formatTime(ms: Long): String {
+    val totalSec = ms.coerceAtLeast(0L) / 1000L
+    return "%d:%02d".format(totalSec / 60L, totalSec % 60L)
 }

@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -54,14 +58,12 @@ import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.earix_background
 import simpmusic.composeapp.generated.resources.home
 import simpmusic.composeapp.generated.resources.library
+import simpmusic.composeapp.generated.resources.search
 import kotlin.reflect.KClass
 
 private val EarixPurple = Color(0xFFA855F7)
 private val EarixMuted = Color(0xFFB0A5C0)
-private val PillShape = RoundedCornerShape(24.dp)
 private val CircleBtnSize = 44.dp
-private val CircleBg = Color(0x1FA855F7)
-private val CircleBorder = Color(0x33A855F7)
 
 @Composable
 fun AppBottomNavigationBar(
@@ -78,11 +80,24 @@ fun AppBottomNavigationBar(
         mutableIntStateOf(
             when (startDestination) {
                 is HomeDestination -> 0
-                is SearchDestination -> 1
-                is LibraryDestination -> 2
+                is SearchDestination -> 2
+                is LibraryDestination -> 1
                 else -> 0
             },
         )
+    }
+
+    LaunchedEffect(currentBackStackEntry) {
+        val destination = currentBackStackEntry?.destination?.hierarchy
+        selectedIndex = when {
+            destination?.any { it.hasRoute(HomeDestination::class) } == true -> 0
+            destination?.any { it.hasRoute(SearchDestination::class) } == true -> 2
+            destination?.any { it.hasRoute(LibraryDestination::class) } == true -> 1
+            destination?.any { it.hasRoute(ListenTogetherDestination::class) } == true -> 3
+            destination?.any { it.hasRoute(NotificationDestination::class) } == true -> 4
+            destination?.any { it.hasRoute(SettingsDestination::class) } == true -> 5
+            else -> selectedIndex
+        }
     }
 
     LaunchedEffect(showAnalyticsTab, showMixForYouTab) {
@@ -114,147 +129,148 @@ fun AppBottomNavigationBar(
         }
     }
 
-    val isHomeSelected = selectedIndex == 0
-    val isLibrarySelected = selectedIndex == 2
+    val dockShape = RoundedCornerShape(32.dp)
+    val buttonShape = RoundedCornerShape(20.dp)
+    val selectedBubbleOffset by animateDpAsState(
+        targetValue = (CircleBtnSize + 2.dp) * selectedIndex.toFloat(),
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+        label = "dock-selection-bubble",
+    )
+    val dockBackground = Brush.verticalGradient(
+        colors = listOf(
+            Color(0x662A1545),
+            Color(0x551A0B2E),
+        ),
+    )
+    val dockBorder = Color(0x66A855F7)
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+    Box(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(NavigationBarDefaults.windowInsets)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        // Left pill: Home + Library
-        Row(
-            modifier =
-                Modifier
-                    .clip(PillShape)
-                    .background(CircleBg)
-                    .border(1.dp, CircleBorder, PillShape)
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        // ONE unified, floating, pill-shaped Liquid Glass dock holding all six destinations.
+        Box(
+            modifier = Modifier
+                .clip(dockShape)
+                .background(dockBackground)
+                .border(1.dp, dockBorder, dockShape)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
         ) {
+            // A single lightweight glass-like selection surface glides behind every dock icon.
+            // It uses translucent fills and a fine highlight only—no blur or backdrop sampling.
             Box(
-                modifier =
-                    Modifier
-                        .size(CircleBtnSize)
-                        .clip(
-                            if (isHomeSelected) CircleShape else RoundedCornerShape(20.dp),
-                        )
-                        .background(
-                            if (isHomeSelected) EarixPurple else Color.Transparent,
-                        )
-                        .clickable {
-                            selectedIndex = 0
-                            checkAndReload(HomeDestination, HomeDestination::class)
-                        },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = SimpIcons.Home,
-                    contentDescription = stringResource(Res.string.home),
-                    tint = if (isHomeSelected) Color.White else EarixMuted,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            Box(
-                modifier =
-                    Modifier
-                        .size(CircleBtnSize)
-                        .clip(
-                            if (isLibrarySelected) CircleShape else RoundedCornerShape(20.dp),
-                        )
-                        .background(
-                            if (isLibrarySelected) EarixPurple else Color.Transparent,
-                        )
-                        .clickable {
-                            selectedIndex = 2
-                            checkAndReload(LibraryDestination, LibraryDestination::class)
-                        },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = SimpIcons.LibraryMusic,
-                    contentDescription = stringResource(Res.string.library),
-                    tint = if (isLibrarySelected) Color.White else EarixMuted,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
+                modifier = Modifier
+                    .offset(x = selectedBubbleOffset)
+                    .size(CircleBtnSize)
+                    .clip(buttonShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0x38FFFFFF), Color(0x16FFFFFF)),
+                        ),
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.34f), buttonShape),
+            )
 
-        // Center circles: Search, Listen Together, Notification
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircleNavButton(
-                icon = SimpIcons.Search,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+            // Home
+            DockIconButton(
+                icon = SimpIcons.Home,
+                contentDescription = stringResource(Res.string.home),
+                isSelected = selectedIndex == 0,
+                onClick = {
+                    selectedIndex = 0
+                    checkAndReload(HomeDestination, HomeDestination::class)
+                },
+                buttonShape = buttonShape,
+            )
+            // Library
+            DockIconButton(
+                icon = SimpIcons.LibraryMusic,
+                contentDescription = stringResource(Res.string.library),
                 isSelected = selectedIndex == 1,
                 onClick = {
                     selectedIndex = 1
+                    checkAndReload(LibraryDestination, LibraryDestination::class)
+                },
+                buttonShape = buttonShape,
+            )
+            // Search
+            DockIconButton(
+                icon = SimpIcons.Search,
+                contentDescription = stringResource(Res.string.search),
+                isSelected = selectedIndex == 2,
+                onClick = {
+                    selectedIndex = 2
                     navigateTo(SearchDestination)
                 },
+                buttonShape = buttonShape,
             )
-            // Replaces the old History slot. History itself is untouched and still reachable
-            // from Library's top bar.
-            CircleNavButton(
+            // Together (Listen Together)
+            DockIconButton(
                 icon = SimpIcons.Groups,
-                isSelected = false,
-                onClick = { navigateTo(ListenTogetherDestination) },
-            )
-            CircleNavButton(
-                icon = SimpIcons.Notifications,
-                isSelected = false,
-                onClick = { navigateTo(NotificationDestination) },
-            )
-        }
-
-        // Right: Settings FAB
-        Box(
-            modifier =
-                Modifier
-                    .size(CircleBtnSize)
-                    .clip(CircleShape)
-                    .background(CircleBg)
-                    .border(1.dp, CircleBorder, CircleShape)
-                    .clickable { navigateTo(SettingsDestination) },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = SimpIcons.Settings,
                 contentDescription = null,
-                tint = EarixMuted,
-                modifier = Modifier.size(22.dp),
+                isSelected = selectedIndex == 3,
+                onClick = {
+                    selectedIndex = 3
+                    navigateTo(ListenTogetherDestination)
+                },
+                buttonShape = buttonShape,
             )
+            // Notifications
+            DockIconButton(
+                icon = SimpIcons.Notifications,
+                contentDescription = null,
+                isSelected = selectedIndex == 4,
+                onClick = {
+                    selectedIndex = 4
+                    navigateTo(NotificationDestination)
+                },
+                buttonShape = buttonShape,
+            )
+            // Settings
+            DockIconButton(
+                icon = SimpIcons.Settings,
+                contentDescription = null,
+                isSelected = selectedIndex == 5,
+                onClick = {
+                    selectedIndex = 5
+                    navigateTo(SettingsDestination)
+                },
+                buttonShape = buttonShape,
+            )
+            }
         }
     }
 }
 
 @Composable
-private fun CircleNavButton(
+private fun DockIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String?,
     isSelected: Boolean,
     onClick: () -> Unit,
+    buttonShape: RoundedCornerShape,
 ) {
     Box(
         modifier =
             Modifier
                 .size(CircleBtnSize)
-                .clip(CircleShape)
-                .background(if (isSelected) EarixPurple else CircleBg)
-                .then(
-                    if (!isSelected) Modifier.border(1.dp, CircleBorder, CircleShape) else Modifier,
-                )
+                .clip(buttonShape)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = contentDescription,
             tint = if (isSelected) Color.White else EarixMuted,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }

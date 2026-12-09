@@ -1,5 +1,9 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,15 +14,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.maxrave.simpmusic.extension.greyScale
 import com.maxrave.simpmusic.ui.theme.typo
+import dev.chrisbanes.haze.HazeState
 
 @Composable
 fun SettingItem(
@@ -29,19 +38,29 @@ fun SettingItem(
     onClick: (() -> Unit)? = null,
     switch: Pair<Boolean, ((Boolean) -> Unit)>? = null,
     otherView: @Composable (() -> Unit)? = null,
+    hazeState: HazeState? = null,
 ) {
     // isEnable only greys the row out; it deliberately writes nothing.
     //
     // There used to be an onDisable callback fired from a LaunchedEffect(isEnable) here, to clear a
-    // login-gated child flag when its gate went false (#2157, #2064). It was wrong twice over. The
-    // gate is a StateFlow filled asynchronously from DataStore, so the FIRST composition always sees
-    // its "not loaded yet" value and read it as "signed out" — sync_follow_to_youtube was erased on
-    // every visit to Settings. And it only ever ran if the user opened Settings and scrolled to the
-    // row at all, so it could not do the job it existed for. Clearing a child flag now belongs to the
-    // logout that invalidates it (SettingsViewModel: setSpotifyLogIn, logOutDiscord, logOutLastfm,
-    // setUsedAccount, logOutAllYouTube, setAIApiKey), which is a real event and cannot misfire.
+    // login-gated child flag when its gate went false (#2157, #2064). The gate is loaded asynchronously,
+    // so clearing it during composition could erase a saved preference before login state is known.
+    // Clearing child flags belongs to the logout event that invalidates them.
+    val shape = RoundedCornerShape(20.dp)
+    val glassSurface = MaterialTheme.colorScheme.surface
+    val glassTint = glassSurface.copy(alpha = 0.22f)
     Box(
         Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp)
+            .clip(shape)
+            // Keep settings rows as lightweight translucent glass. A separate Haze blur on
+            // every row forces many overlapping off-screen blur passes while the list scrolls,
+            // which is especially costly on mid-range devices. The page-level app background and
+            // the subtle tint/border preserve the glass appearance without that GPU cost.
+            .background(glassTint, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.16f), shape)
+            .animateContentSize(animationSpec = tween(220))
             .then(
                 if (onClick != null && isEnable) {
                     Modifier.clickable { onClick.invoke() }
@@ -60,10 +79,7 @@ fun SettingItem(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(
-                        vertical = 8.dp,
-                        horizontal = 24.dp,
-                    ),
+                    .padding(vertical = 14.dp, horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -72,10 +88,7 @@ fun SettingItem(
             ) {
                 Text(
                     text = title,
-                    style =
-                        typo().labelMedium.let {
-                            if (!isEnable) it.greyScale() else it
-                        },
+                    style = typo().labelMedium.let { if (!isEnable) it.greyScale() else it },
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(4.dp))
@@ -83,24 +96,13 @@ fun SettingItem(
                     text = subtitle,
                     style =
                         if (smallSubtitle) {
-                            typo().bodySmall.let {
-                                if (!isEnable) it.greyScale() else it
-                            }
+                            typo().bodySmall.let { if (!isEnable) it.greyScale() else it }
                         } else {
-                            typo().bodyMedium.let {
-                                if (!isEnable) it.greyScale() else it
-                            }
+                            typo().bodyMedium.let { if (!isEnable) it.greyScale() else it }
                         },
-                    // No maxLines: with a cap and no overflow set, Compose defaults to Clip and cut
-                    // the second line through the middle of the glyphs, with no ellipsis to show
-                    // anything was missing. A settings list scrolls vertically anyway, and these
-                    // descriptions are translated — German and Vietnamese run longer than the
-                    // English they were sized against, so any fixed cap just moves the problem to
-                    // another language.
                 )
-
                 otherView?.let {
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
                     it.invoke()
                 }
             }
@@ -109,10 +111,16 @@ fun SettingItem(
                 Switch(
                     modifier = Modifier.wrapContentWidth(),
                     checked = switch.first,
-                    onCheckedChange = {
-                        switch.second.invoke(it)
-                    },
+                    onCheckedChange = { switch.second.invoke(it) },
                     enabled = isEnable,
+                    colors =
+                        SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = Color(0xFF8B5CF6),
+                            checkedBorderColor = Color(0xFF8B5CF6),
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            uncheckedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                        ),
                 )
             }
         }

@@ -1,48 +1,57 @@
 package com.maxrave.simpmusic.ui.screen.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ShareSavedLyricsDialog
+import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassShowcase
+import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.icon.Notifications
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.NotificationDestination
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import com.maxrave.simpmusic.update.UpdateCheckResult
+import com.maxrave.simpmusic.update.UpdateResultDialog
+import com.maxrave.simpmusic.update.downloadUpdateApk
+import com.maxrave.simpmusic.update.fetchLatestUpdate
+import com.maxrave.simpmusic.utils.VersionManager
+import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.rememberHazeState
+import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.earix_background
 
-@OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onScrolling: (onTop: Boolean) -> Unit = {},
-    viewModel: HomeViewModel =
-        koinViewModel(),
-    sharedViewModel: SharedViewModel =
-        koinInject(),
+    viewModel: HomeViewModel = koinViewModel(),
+    sharedViewModel: SharedViewModel = koinInject(),
     navController: NavController,
 ) {
     val scrollState = rememberLazyListState()
@@ -51,38 +60,38 @@ fun HomeScreen(
 
     val openAppTime by sharedViewModel.openAppTime.collectAsStateWithLifecycle()
     val shareLyricsPermissions by sharedViewModel.shareSavedLyrics.collectAsStateWithLifecycle()
+    val uriHandler = LocalUriHandler.current
+    var updateResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var hasCheckedForUpdate by rememberSaveable { mutableStateOf(false) }
 
-    var showRequestShareLyricsPermissions by rememberSaveable {
-        mutableStateOf(false)
+    LaunchedEffect(Unit) {
+        if (!hasCheckedForUpdate) {
+            hasCheckedForUpdate = true
+            val result = fetchLatestUpdate()
+            if (result is UpdateCheckResult.Available) updateResult = result
+        }
     }
 
-    val hazeState =
-        rememberHazeState(
-            blurEnabled = true,
-        )
+    var showRequestShareLyricsPermissions by rememberSaveable { mutableStateOf(false) }
+    var showLiquidGlassShowcase by rememberSaveable { mutableStateOf(false) }
+
+    val hazeState = rememberHazeState(blurEnabled = true)
 
     LaunchedEffect(scrollState) {
         snapshotFlow { scrollState.firstVisibleItemIndex }
             .collect {
-                if (it <= 1) {
-                    onScrolling.invoke(true)
-                } else {
-                    onScrolling.invoke(isScrollingUp)
-                }
+                if (it <= 1) onScrolling.invoke(true) else onScrolling.invoke(isScrollingUp)
             }
     }
 
     LaunchedEffect(key1 = reloadDestination) {
         if (reloadDestination == HomeDestination::class) {
-            if (scrollState.firstVisibleItemIndex > 1) {
-                Logger.w("HomeScreen", "scrollState.firstVisibleItemIndex: ${scrollState.firstVisibleItemIndex}")
-                scrollState.animateScrollToItem(0)
-            }
+            if (scrollState.firstVisibleItemIndex > 1) scrollState.animateScrollToItem(0)
             sharedViewModel.reloadDestinationDone()
         }
     }
+    
     LaunchedEffect(openAppTime, shareLyricsPermissions) {
-        Logger.w("HomeScreen", "openAppTime: $openAppTime, shareLyricsPermissions: $shareLyricsPermissions")
         if ((openAppTime == 1 || openAppTime % 15 == 0) && openAppTime <= 60 && !shareLyricsPermissions) {
             showRequestShareLyricsPermissions = true
         } else {
@@ -92,51 +101,108 @@ fun HomeScreen(
 
     if (showRequestShareLyricsPermissions) {
         ShareSavedLyricsDialog(
-            onDismissRequest = {
-                showRequestShareLyricsPermissions = false
-            },
-            onConfirm = { contributor ->
-                sharedViewModel.onDoneRequestingShareLyrics(
-                    contributor,
-                )
-            },
+            onDismissRequest = { showRequestShareLyricsPermissions = false },
+            onConfirm = { contributor -> sharedViewModel.onDoneRequestingShareLyrics(contributor) },
         )
     }
 
-    Box {
-        Box(
-            modifier =
-                Modifier
-                    .hazeSource(hazeState),
+    Box(modifier = Modifier.fillMaxSize()) {
+        
+        // Background Image
+        Image(
+            painter = painterResource(Res.drawable.earix_background), 
+            contentDescription = null,
+            modifier = Modifier.matchParentSize().hazeSource(hazeState),
+            contentScale = ContentScale.Crop
+        )
+        
+        // UI Layer
+        LazyColumn(
+            state = scrollState,
+            verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            LazyColumn(
-                state = scrollState,
-                verticalArrangement = Arrangement.spacedBy(32.dp),
-            ) {
-                item {
-                    Spacer(
-                        Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(top = 16.dp),
-                    )
-                }
-                item {
-                    AppBrandingTitle()
-                }
-                item {
-                    HomeGreeting()
-                }
-                item {
-                    YourPlaylistsSection(navController = navController)
-                }
-                item {
-                    YourFavoriteArtistsSection(navController = navController)
-                }
-                item {
-                    EndOfPage()
+            item {
+                Spacer(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(top = 16.dp),
+                )
+            }
+            
+            // Header (Logo + Tagline + Bell)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column {
+                        AppBrandingTitle(onLongPress = { showLiquidGlassShowcase = true })
+                        Text(
+                            text = "Welcome to your frequency.",
+                            color = Color.White.copy(alpha = 0.7f),
+                            style = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+                            modifier = Modifier.padding(start = 20.dp, top = 2.dp)
+                        )
+                    }
+                    
+                    // Notification Bell Glass Button
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 8.dp, end = 4.dp)
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .hazeEffect(state = hazeState)
+                            .background(Color.White.copy(alpha = 0.1f))
+                            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.4f), Color.Transparent)), CircleShape)
+                            .clickable { navController.navigate(NotificationDestination) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = SimpIcons.Notifications, 
+                            contentDescription = "Notifications",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        // Purple Notification Dot
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 10.dp, end = 10.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFA855F7))
+                        )
+                    }
                 }
             }
+            
+            item {
+                EarixGreetingHero(hazeState = hazeState)
+            }
+            item {
+                YourPlaylistsSection(navController = navController, hazeState = hazeState)
+            }
+            item {
+                YourFavoriteArtistsSection(navController = navController, hazeState = hazeState)
+            }
+            item {
+                EndOfPage()
+            }
+        }
+
+        if (showLiquidGlassShowcase) {
+            LiquidGlassShowcase(onClose = { showLiquidGlassShowcase = false })
+        }
+        updateResult?.let { result ->
+            UpdateResultDialog(
+                result = result,
+                currentVersion = VersionManager.getVersionName(),
+                onDownload = { info -> downloadUpdateApk(info.apkUrl, info.fileName) },
+                onOpenReleases = { uriHandler.openUri(it) },
+                onDismiss = { updateResult = null },
+            )
         }
     }
 }

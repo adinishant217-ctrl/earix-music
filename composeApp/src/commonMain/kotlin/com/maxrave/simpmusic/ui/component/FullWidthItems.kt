@@ -89,6 +89,7 @@ import com.maxrave.simpmusic.ui.theme.LocalForceDarkText
 import com.maxrave.simpmusic.ui.theme.seed
 import com.maxrave.simpmusic.ui.theme.typo
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -128,17 +129,37 @@ fun SongFullWidthItems(
     modifier: Modifier,
     rightView: @Composable (() -> Unit)? = null,
     forceDark: Boolean = LocalForceDarkText.current,
+    observeDownloadState: Boolean = true,
+    animateArtwork: Boolean = true,
 ) {
     val contentColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
     val subtitleColor = if (forceDark) Color(0xC4FFFFFF) else MaterialTheme.colorScheme.onSurfaceVariant
     val maxOffset = 360f
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val songRepository: SongRepository = koinInject<SongRepository>()
-    val downloadState by songRepository
-        .getSongAsFlow(songEntity?.videoId ?: track?.videoId ?: "")
-        .mapNotNull { it?.downloadState }
-        .collectAsState(initial = DownloadState.STATE_NOT_DOWNLOADED)
+    val itemVideoId = track?.videoId ?: songEntity?.videoId ?: ""
+    val songRepository = if (observeDownloadState) koinInject<SongRepository>() else null
+    // Search results are remote-only rows. Subscribing each one to the local database is
+    // unnecessary and can create hundreds of observers during fast scrolling.
+    val downloadStateFlow = remember(itemVideoId, observeDownloadState, songRepository) {
+        if (observeDownloadState) {
+            requireNotNull(songRepository).getSongAsFlow(itemVideoId).mapNotNull { it?.downloadState }
+        } else {
+            flowOf(DownloadState.STATE_NOT_DOWNLOADED)
+        }
+    }
+    val downloadState by downloadStateFlow.collectAsState(initial = DownloadState.STATE_NOT_DOWNLOADED)
+    val platformContext = LocalPlatformContext.current
+    val thumb = track?.thumbnails?.lastOrNull()?.url ?: songEntity?.thumbnails
+    val artworkRequest = remember(thumb, platformContext, animateArtwork) {
+        ImageRequest
+            .Builder(platformContext)
+            .data(thumb)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .diskCacheKey(thumb)
+            .crossfade(animateArtwork)
+            .build()
+    }
     val offsetX = remember { Animatable(initialValue = 0f) }
     var heightDp by remember { mutableStateOf(0.dp) }
 
@@ -167,7 +188,6 @@ fun SongFullWidthItems(
                 }
             }
         }
-        val itemVideoId = track?.videoId ?: songEntity?.videoId ?: ""
         Box(
             modifier =
                 modifier
@@ -270,16 +290,8 @@ fun SongFullWidthItems(
                                 modifier = Modifier.fillMaxSize(),
                             )
                         } else if (index == null) {
-                            val thumb = track?.thumbnails?.lastOrNull()?.url ?: songEntity?.thumbnails
                             AsyncImage(
-                                model =
-                                    ImageRequest
-                                        .Builder(LocalPlatformContext.current)
-                                        .data(thumb)
-                                        .diskCachePolicy(CachePolicy.ENABLED)
-                                        .diskCacheKey(thumb)
-                                        .crossfade(true)
-                                        .build(),
+                                model = artworkRequest,
                                 placeholder = rememberHolderPainter(),
                                 error = rememberHolderPainter(),
                                 contentDescription = null,
@@ -324,7 +336,7 @@ fun SongFullWidthItems(
                         AnimatedVisibility(
                             visible =
                                 if (songEntity != null || track != null) {
-                                    downloadState == DownloadState.STATE_DOWNLOADED
+                                    observeDownloadState && downloadState == DownloadState.STATE_DOWNLOADED
                                 } else {
                                     false
                                 },

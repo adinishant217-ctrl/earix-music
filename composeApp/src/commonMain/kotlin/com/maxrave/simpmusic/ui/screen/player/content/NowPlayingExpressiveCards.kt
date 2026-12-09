@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -128,10 +130,10 @@ import simpmusic.composeapp.generated.resources.unsynced
 import simpmusic.composeapp.generated.resources.view_count
 
 // Shared shape for the below-the-fold tonal cards.
-private val ExpressiveCardShape = RoundedCornerShape(20.dp)
+private val ExpressiveCardShape = RoundedCornerShape(24.dp)
 
 // Artwork card corner radius — the signature shape of the "Tonal pills" design.
-private val ArtworkCardShape = RoundedCornerShape(28.dp)
+private val ArtworkCardShape = RoundedCornerShape(24.dp)
 
 /**
  * One pager page: a rounded square card (width = screen − 40dp, 1:1, 28dp corners).
@@ -274,7 +276,7 @@ internal fun ExpressiveArtworkCardPage(
                 modifier =
                     Modifier
                         .animateContentSize()
-                        .height(middleLayoutPaddingDp.dp)
+                        .height(42.dp + (middleLayoutPaddingDp - 28).coerceAtLeast(0).dp)
                         .fillMaxWidth(),
             )
             // While the canvas covers the page the card hides (alpha 0) but keeps its
@@ -282,12 +284,14 @@ internal fun ExpressiveArtworkCardPage(
             Box(
                 modifier =
                     Modifier
+                        .widthIn(max = 260.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
+                        .align(Alignment.CenterHorizontally)
                         .alpha(if (pageHasCanvas) 0f else 1f)
                         .aspectRatio(cardAspectRatio)
                         .clip(ArtworkCardShape)
-                        .background(colorScheme.surfaceContainer),
+                        .background(Color(0x332A1740))
+                        .border(1.dp, Color(0x99C084FC), ArtworkCardShape),
             ) {
                 if (isCurrentArtworkPage) {
                     // Live artwork — kept composed even under canvas/video (alpha 0) so
@@ -543,7 +547,7 @@ internal fun ExpressiveBelowTheFold(
         ) {
             Surface(
                 shape = ExpressiveCardShape,
-                color = colorScheme.surfaceContainer,
+                color = Color.White.copy(alpha = 0.075f),
             ) {
                 Column(modifier = Modifier.padding(15.dp)) {
                     Spacer(modifier = Modifier.height(5.dp))
@@ -620,7 +624,7 @@ internal fun ExpressiveBelowTheFold(
                                 onLineClick = { f ->
                                     actions.onUIEvent(UIEvent.UpdateProgress(f))
                                 },
-                                backgroundColor = colorScheme.surfaceContainer,
+                                backgroundColor = Color.White.copy(alpha = 0.055f),
                             )
                         }
                     }
@@ -875,7 +879,7 @@ internal fun ExpressiveCollapsedToolbar(
             shape = RectangleShape,
             colors =
                 CardDefaults.elevatedCardColors(
-                    containerColor = colorScheme.surfaceContainerHigh,
+                    containerColor = Color.White.copy(alpha = 0.10f),
                 ),
             modifier =
                 Modifier
