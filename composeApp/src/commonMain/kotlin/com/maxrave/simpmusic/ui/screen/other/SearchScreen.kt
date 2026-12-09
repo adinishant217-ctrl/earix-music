@@ -679,6 +679,8 @@ fun SearchScreen(
                                                                     SongFullWidthItems(
                                                                         track = result.toTrack(),
                                                                         isPlaying = result.videoId == currentVideoId,
+                                                                        observeDownloadState = false,
+                                                                        animateArtwork = false,
                                                                         modifier = Modifier,
                                                                         onMoreClickListener = {
                                                                             onMoreClick(result.toTrack().toSongEntity())
