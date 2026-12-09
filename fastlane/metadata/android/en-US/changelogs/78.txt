@@ -1,0 +1,3 @@
+Premium interface refinements and smoother floating glass navigation.
+Improved transitions, player responsiveness, and search experience.
+Stability refinements across lyrics, Listen Together, and app updates.
