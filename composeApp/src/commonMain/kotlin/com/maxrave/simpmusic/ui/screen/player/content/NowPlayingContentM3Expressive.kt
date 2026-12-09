@@ -259,7 +259,7 @@ private fun NowPlayingM3ExpressiveLayout(
         // Blur the complete player layer only while a floating surface is open.
         // This keeps the menu/lyrics surface sharp and restores the player immediately on close.
         Box(
-            modifier = Modifier.fillMaxSize().blur(if (showMoreOptions || showLyricsWindow) 8.dp else 0.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
         // Fixed, softly blurred artwork backdrop. The album cover colours remain in the
         // photograph only; all controls and glass surfaces use a neutral silver palette.
@@ -273,7 +273,7 @@ private fun NowPlayingM3ExpressiveLayout(
                     .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().blur(if (showLyricsWindow) 26.dp else if (showMoreOptions) 24.dp else 18.dp).alpha(0.74f),
+            modifier = Modifier.fillMaxSize().alpha(0.52f),
         )
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.08f)),
@@ -294,7 +294,7 @@ private fun NowPlayingM3ExpressiveLayout(
                         Modifier
                             .height(screenInfo.hDP.dp)
                             .fillMaxWidth(),
-                    beyondViewportPageCount = 1,
+                    beyondViewportPageCount = 0,
                     userScrollEnabled = !isRepeatOne && state.artworkQueue.isNotEmpty(),
                     key = { idx ->
                         val vid = state.artworkQueue.getOrNull(idx)?.videoId.orEmpty()
@@ -465,26 +465,25 @@ private fun NowPlayingM3ExpressiveLayout(
                                             modifier = Modifier.weight(1f),
                                             textAlign = TextAlign.Left,
                                         )
-                                        // Sweep head for the "Crossfading" shimmer, 0..1. Runs
-                                        // unconditionally: behind the crossfade check it would
-                                        // restart from zero each time the label appears (same
-                                        // rationale as the desktop MiniPlayer's crossfadeSweep).
-                                        val sweepTransition = rememberInfiniteTransition(label = "m3eCrossfadeSweep")
-                                        val crossfadeSweep by sweepTransition.animateFloat(
-                                            initialValue = 0f,
-                                            targetValue = 1f,
-                                            animationSpec =
-                                                infiniteRepeatable(
-                                                    animation = tween(3200, easing = LinearEasing),
-                                                    repeatMode = RepeatMode.Restart,
-                                                ),
-                                            label = "m3eSweepHead",
-                                        )
                                         AnimatedVisibility(
                                             enter = fadeIn(),
                                             exit = fadeOut(),
                                             visible = state.timelineState.isCrossfading,
                                         ) {
+                                            // Only run the shimmer while the crossfade label is
+                                            // actually visible; an always-on infinite transition
+                                            // was keeping the whole player recomposing every frame.
+                                            val sweepTransition = rememberInfiniteTransition(label = "m3eCrossfadeSweep")
+                                            val crossfadeSweep by sweepTransition.animateFloat(
+                                                initialValue = 0f,
+                                                targetValue = 1f,
+                                                animationSpec =
+                                                    infiniteRepeatable(
+                                                        animation = tween(3200, easing = LinearEasing),
+                                                        repeatMode = RepeatMode.Restart,
+                                                    ),
+                                                label = "m3eSweepHead",
+                                            )
                                             // Same effect as the desktop MiniPlayer label: a
                                             // highlight sweeping through the glyphs via a text
                                             // brush — no overlay, no clipping.
