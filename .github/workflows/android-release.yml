@@ -73,6 +73,37 @@ jobs:
             -PEARIX_KEY_ALIAS="${{ secrets.KEY_ALIAS }}" \
             -PEARIX_KEY_PASSWORD="${{ secrets.KEY_PASSWORD }}"
 
+      - name: Verify in-place upgrade compatibility with the existing Earix release
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT="$BUILD_TOOLS/aapt"
+          CURRENT_APK="androidApp/build/outputs/apk/release/androidApp-release.apk"
+          BASELINE_APK="/tmp/earix-v1.0.18.apk"
+
+          curl -fL --retry 3 \
+            "https://github.com/adinishant217-ctrl/earix-music/releases/download/v1.0.18/Earix_v1.0.18.apk" \
+            -o "$BASELINE_APK"
+
+          "$APKSIGNER" verify --print-certs "$BASELINE_APK" > /tmp/earix-baseline-cert.txt
+          "$APKSIGNER" verify --print-certs "$CURRENT_APK" > /tmp/earix-current-cert.txt
+          BASELINE_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' /tmp/earix-baseline-cert.txt | head -n 1)"
+          CURRENT_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' /tmp/earix-current-cert.txt | head -n 1)"
+          test -n "$BASELINE_CERT"
+          test -n "$CURRENT_CERT"
+          if [ "$BASELINE_CERT" != "$CURRENT_CERT" ]; then
+            echo "::error::Signing certificate changed. Android would not install this APK as an update over the existing Earix app."
+            exit 1
+          fi
+
+          BASELINE_APP_ID="$("$AAPT" dump badging "$BASELINE_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          CURRENT_APP_ID="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          test "$BASELINE_APP_ID" = "com.maxrave.simpmusic"
+          test "$CURRENT_APP_ID" = "$BASELINE_APP_ID"
+          echo "Verified: same application ID and same signing certificate as the existing Earix release."
+
       - name: Build signed debug test APK (final polish validation)
         if: github.ref != 'refs/heads/main'
         run: |
