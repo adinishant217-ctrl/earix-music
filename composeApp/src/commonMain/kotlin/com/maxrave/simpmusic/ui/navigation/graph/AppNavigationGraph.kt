@@ -4,8 +4,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import com.maxrave.simpmusic.expect.ui.rememberReducedMotionEnabled
@@ -51,49 +49,33 @@ fun AppNavigationGraph(
     NavHost(
         navController,
         startDestination = startDestination,
-        // A short, restrained drift feels more deliberate than translating an entire screen.
-        // Keep it to a small fraction of the viewport to avoid the heavy full-width slide.
+        // Lightweight page motion: short fade and a small directional drift.
+        // Avoid whole-screen scaling to reduce GPU overdraw and keep scrolling responsive.
         enterTransition = {
             fadeIn(animationSpec = tween(pageDuration, easing = FastOutSlowInEasing)) +
-                scaleIn(
-                    initialScale = if (reducedMotion) 1f else 0.985f,
-                    animationSpec = tween(pageDuration, easing = FastOutSlowInEasing),
-                ) +
                 slideInHorizontally(
-                    initialOffsetX = { if (reducedMotion) 0 else it / 24 },
+                    initialOffsetX = { if (reducedMotion) 0 else it / 18 },
                     animationSpec = tween(pageDuration, easing = FastOutSlowInEasing),
                 )
         },
         exitTransition = {
             fadeOut(animationSpec = tween(pageDuration, easing = FastOutSlowInEasing)) +
-                scaleOut(
-                    targetScale = if (reducedMotion) 1f else 0.992f,
-                    animationSpec = tween(pageDuration, easing = FastOutSlowInEasing),
-                ) +
                 slideOutHorizontally(
-                    targetOffsetX = { if (reducedMotion) 0 else -it / 32 },
+                    targetOffsetX = { if (reducedMotion) 0 else -it / 28 },
                     animationSpec = tween(pageDuration, easing = FastOutSlowInEasing),
                 )
         },
         popEnterTransition = {
             fadeIn(animationSpec = tween(pageDuration, easing = FastOutSlowInEasing)) +
-                scaleIn(
-                    initialScale = if (reducedMotion) 1f else 0.985f,
-                    animationSpec = tween(pageDuration, easing = FastOutSlowInEasing),
-                ) +
                 slideInHorizontally(
-                    initialOffsetX = { if (reducedMotion) 0 else -it / 24 },
+                    initialOffsetX = { if (reducedMotion) 0 else -it / 18 },
                     animationSpec = tween(pageDuration, easing = FastOutSlowInEasing),
                 )
         },
         popExitTransition = {
             fadeOut(animationSpec = tween(pageDuration, easing = FastOutSlowInEasing)) +
-                scaleOut(
-                    targetScale = if (reducedMotion) 1f else 0.992f,
-                    animationSpec = tween(pageDuration, easing = FastOutSlowInEasing),
-                ) +
                 slideOutHorizontally(
-                    targetOffsetX = { if (reducedMotion) 0 else it / 32 },
+                    targetOffsetX = { if (reducedMotion) 0 else it / 28 },
                     animationSpec = tween(pageDuration, easing = FastOutSlowInEasing),
                 )
         },
