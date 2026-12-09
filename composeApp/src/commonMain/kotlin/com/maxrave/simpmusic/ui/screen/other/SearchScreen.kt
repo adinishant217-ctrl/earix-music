@@ -181,8 +181,6 @@ fun SearchScreen(
     val resultsState = rememberLazyListState()
     // Keep the first composition small on lower-memory devices. More results are appended
     // only when the user approaches the end of the currently rendered batch.
-    var visibleResultCount by rememberSaveable { mutableIntStateOf(12) }
-    var isLoadingNextBatch by remember { mutableStateOf(false) }
     var searchBarHeightPx by remember { mutableIntStateOf(0) }
     val searchBarHeight = with(LocalDensity.current) { searchBarHeightPx.toDp() }
     val isContentAtTop by remember {
@@ -630,37 +628,10 @@ fun SearchScreen(
                                                     SearchType.PODCASTS -> searchScreenState.searchPodcastsResult
                                                 }
 
-                                            // Reset the rendered window for a new query/type. The data can remain
-                                            // cached in the ViewModel; only a small window enters composition.
-                                            LaunchedEffect(searchText, searchScreenState.searchType, currentResults.size) {
-                                                visibleResultCount = 12
-                                                isLoadingNextBatch = false
-                                                resultsState.scrollToItem(0)
-                                            }
-                                            val lastVisibleResultIndex by remember(resultsState) {
-                                                derivedStateOf {
-                                                    resultsState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-                                                }
-                                            }
-                                            LaunchedEffect(
-                                                lastVisibleResultIndex,
-                                                visibleResultCount,
-                                                currentResults.size,
-                                            ) {
-                                                if (
-                                                    lastVisibleResultIndex >= visibleResultCount - 4 &&
-                                                    visibleResultCount < currentResults.size &&
-                                                    !isLoadingNextBatch
-                                                ) {
-                                                    isLoadingNextBatch = true
-                                                    // Let the current scroll/layout frame settle before adding more rows.
-                                                    delay(180)
-                                                    visibleResultCount =
-                                                        (visibleResultCount + 8).coerceAtMost(currentResults.size)
-                                                    isLoadingNextBatch = false
-                                                }
-                                            }
-                                            val visibleResults = currentResults.take(visibleResultCount)
+                                            // LazyColumn already composes only visible rows. Do not
+                                            // truncate the fetched result list or add a fake pagination
+                                            // loader: the repository has already resolved its available
+                                            // continuation pages before publishing this result set.
                                             Crossfade(targetState = currentResults.isNotEmpty()) {
                                                 if (it) {
                                                     LazyColumn(
@@ -677,7 +648,7 @@ fun SearchScreen(
                                                         // Include the position so every LazyColumn key is unique,
                                                         // preventing duplicate-key crashes during scroll/layout.
                                                         itemsIndexed(
-                                                            items = visibleResults,
+                                                            items = currentResults,
                                                             key = { index, result -> "${result.searchLazyKey()}:$index" },
                                                             contentType = { _, result -> result.objectType() },
                                                         ) { _, result ->
@@ -812,12 +783,6 @@ fun SearchScreen(
                                                                         },
                                                                     )
                                                                 }
-                                                            }
-                                                        }
-                                                        // A lightweight loading row appears before the next batch is composed.
-                                                        if (visibleResultCount < currentResults.size) {
-                                                            item(key = "search-next-batch-loader", contentType = "search-loader") {
-                                                                ShimmerSearchItem()
                                                             }
                                                         }
                                                         // Space at bottom to account for bottom navigation and mini player
