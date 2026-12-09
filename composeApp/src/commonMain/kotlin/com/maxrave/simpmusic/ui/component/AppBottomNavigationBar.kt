@@ -1,5 +1,7 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -87,6 +90,19 @@ fun AppBottomNavigationBar(
         )
     }
 
+    LaunchedEffect(currentBackStackEntry) {
+        val destination = currentBackStackEntry?.destination?.hierarchy
+        selectedIndex = when {
+            destination?.any { it.hasRoute(HomeDestination::class) } == true -> 0
+            destination?.any { it.hasRoute(SearchDestination::class) } == true -> 1
+            destination?.any { it.hasRoute(LibraryDestination::class) } == true -> 2
+            destination?.any { it.hasRoute(ListenTogetherDestination::class) } == true -> 3
+            destination?.any { it.hasRoute(NotificationDestination::class) } == true -> 4
+            destination?.any { it.hasRoute(SettingsDestination::class) } == true -> 5
+            else -> selectedIndex
+        }
+    }
+
     LaunchedEffect(showAnalyticsTab, showMixForYouTab) {
         if ((!showAnalyticsTab && selectedIndex == 3) ||
             (!showMixForYouTab && selectedIndex == 4)
@@ -118,6 +134,11 @@ fun AppBottomNavigationBar(
 
     val dockShape = RoundedCornerShape(32.dp)
     val buttonShape = RoundedCornerShape(20.dp)
+    val selectedBubbleOffset by animateDpAsState(
+        targetValue = (CircleBtnSize + 2.dp) * selectedIndex,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+        label = "dock-selection-bubble",
+    )
     val dockBackground = Brush.verticalGradient(
         colors = listOf(
             Color(0x662A1545),
@@ -135,16 +156,32 @@ fun AppBottomNavigationBar(
         contentAlignment = Alignment.Center,
     ) {
         // ONE unified, floating, pill-shaped Liquid Glass dock holding all six destinations.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier =
-                Modifier
-                    .clip(dockShape)
-                    .background(dockBackground)
-                    .border(1.dp, dockBorder, dockShape)
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+        Box(
+            modifier = Modifier
+                .clip(dockShape)
+                .background(dockBackground)
+                .border(1.dp, dockBorder, dockShape)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
         ) {
+            // A single lightweight glass-like selection surface glides behind every dock icon.
+            // It uses translucent fills and a fine highlight only—no blur or backdrop sampling.
+            Box(
+                modifier = Modifier
+                    .offset(x = selectedBubbleOffset)
+                    .size(CircleBtnSize)
+                    .clip(buttonShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xBBA855F7), Color(0x778B5CF6)),
+                        ),
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), buttonShape),
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
             // Home
             DockIconButton(
                 icon = SimpIcons.Home,
@@ -187,7 +224,10 @@ fun AppBottomNavigationBar(
                 contentDescription = null,
                 isSelected = false,
                 selectedColor = EarixPurple,
-                onClick = { navigateTo(ListenTogetherDestination) },
+                onClick = {
+                    selectedIndex = 3
+                    navigateTo(ListenTogetherDestination)
+                },
                 buttonShape = buttonShape,
             )
             // Notifications
@@ -196,7 +236,10 @@ fun AppBottomNavigationBar(
                 contentDescription = null,
                 isSelected = false,
                 selectedColor = EarixPurple,
-                onClick = { navigateTo(NotificationDestination) },
+                onClick = {
+                    selectedIndex = 4
+                    navigateTo(NotificationDestination)
+                },
                 buttonShape = buttonShape,
             )
             // Settings
@@ -205,9 +248,13 @@ fun AppBottomNavigationBar(
                 contentDescription = null,
                 isSelected = false,
                 selectedColor = EarixPurple,
-                onClick = { navigateTo(SettingsDestination) },
+                onClick = {
+                    selectedIndex = 5
+                    navigateTo(SettingsDestination)
+                },
                 buttonShape = buttonShape,
             )
+            }
         }
     }
 }
@@ -226,7 +273,6 @@ private fun DockIconButton(
             Modifier
                 .size(CircleBtnSize)
                 .clip(buttonShape)
-                .background(if (isSelected) selectedColor else Color.Transparent)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
