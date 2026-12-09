@@ -217,7 +217,6 @@ fun AppBottomNavigationBar(
                 icon = SimpIcons.Groups,
                 contentDescription = null,
                 isSelected = selectedIndex == 3,
-                selectedColor = EarixPurple,
                 onClick = {
                     selectedIndex = 3
                     navigateTo(ListenTogetherDestination)
@@ -229,7 +228,6 @@ fun AppBottomNavigationBar(
                 icon = SimpIcons.Notifications,
                 contentDescription = null,
                 isSelected = selectedIndex == 4,
-                selectedColor = EarixPurple,
                 onClick = {
                     selectedIndex = 4
                     navigateTo(NotificationDestination)
@@ -241,7 +239,6 @@ fun AppBottomNavigationBar(
                 icon = SimpIcons.Settings,
                 contentDescription = null,
                 isSelected = selectedIndex == 5,
-                selectedColor = EarixPurple,
                 onClick = {
                     selectedIndex = 5
                     navigateTo(SettingsDestination)
