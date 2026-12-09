@@ -131,6 +131,8 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.snapshotFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -178,6 +180,10 @@ fun SearchScreen(
     val suggestionsState = rememberLazyListState()
     val historyState = rememberLazyListState()
     val resultsState = rememberLazyListState()
+    // Keep the first composition small on lower-memory devices. More results are appended
+    // only when the user approaches the end of the currently rendered batch.
+    var visibleResultCount by rememberSaveable { mutableIntStateOf(12) }
+    var isLoadingNextBatch by remember { mutableStateOf(false) }
     var searchBarHeightPx by remember { mutableIntStateOf(0) }
     val searchBarHeight = with(LocalDensity.current) { searchBarHeightPx.toDp() }
     val isContentAtTop by remember {
@@ -625,6 +631,32 @@ fun SearchScreen(
                                                     SearchType.PODCASTS -> searchScreenState.searchPodcastsResult
                                                 }
 
+                                            // Reset the rendered window for a new query/type. The data can remain
+                                            // cached in the ViewModel; only a small window enters composition.
+                                            LaunchedEffect(searchText, searchScreenState.searchType, currentResults.size) {
+                                                visibleResultCount = 12
+                                                isLoadingNextBatch = false
+                                                resultsState.scrollToItem(0)
+                                            }
+                                            LaunchedEffect(resultsState, currentResults.size) {
+                                                snapshotFlow {
+                                                    resultsState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                                                }.collectLatest { lastVisibleIndex ->
+                                                    if (
+                                                        lastVisibleIndex >= visibleResultCount - 4 &&
+                                                        visibleResultCount < currentResults.size &&
+                                                        !isLoadingNextBatch
+                                                    ) {
+                                                        isLoadingNextBatch = true
+                                                        // Let the current scroll/layout frame settle before adding more rows.
+                                                        delay(180)
+                                                        visibleResultCount =
+                                                            (visibleResultCount + 8).coerceAtMost(currentResults.size)
+                                                        isLoadingNextBatch = false
+                                                    }
+                                                }
+                                            }
+                                            val visibleResults = currentResults.take(visibleResultCount)
                                             Crossfade(targetState = currentResults.isNotEmpty()) {
                                                 if (it) {
                                                     LazyColumn(
@@ -638,7 +670,7 @@ fun SearchScreen(
                                                         state = resultsState,
                                                     ) {
                                                         items(
-                                                            items = currentResults,
+                                                            items = visibleResults,
                                                             key = { it.searchLazyKey() },
                                                             contentType = { it.objectType() },
                                                         ) { result ->
@@ -769,8 +801,16 @@ fun SearchScreen(
                                                                 }
                                                             }
                                                         }
+                                                        // A lightweight loading row appears before the next batch is composed.
+                                                        if (visibleResultCount < currentResults.size) {
+                                                            item(key = "search-next-batch-loader", contentType = "search-loader") {
+                                                                ShimmerSearchItem()
+                                                            }
+                                                        }
                                                         // Space at bottom to account for bottom navigation and mini player
-                                                        item { Spacer(modifier = Modifier.height(150.dp)) }
+                                                        item(key = "search-bottom-space", contentType = "search-spacer") {
+                                                            Spacer(modifier = Modifier.height(150.dp))
+                                                        }
                                                     }
                                                 } else {
                                                     Box(
