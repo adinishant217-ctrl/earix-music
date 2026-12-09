@@ -676,17 +676,18 @@ fun SearchScreen(
                                                         ) { result ->
                                                             when (result) {
                                                                 is SongsResult -> {
+                                                                    val track = remember(result) { track }
                                                                     SongFullWidthItems(
-                                                                        track = result.toTrack(),
+                                                                        track = track,
                                                                         isPlaying = result.videoId == currentVideoId,
                                                                         observeDownloadState = false,
                                                                         animateArtwork = false,
                                                                         modifier = Modifier,
                                                                         onMoreClickListener = {
-                                                                            onMoreClick(result.toTrack().toSongEntity())
+                                                                            onMoreClick(track.toSongEntity())
                                                                         },
                                                                         onClickListener = {
-                                                                            val firstTrack = result.toTrack()
+                                                                            val firstTrack = track
                                                                             searchViewModel.setQueueData(
                                                                                 QueueData.Data(
                                                                                     listTracks = arrayListOf(firstTrack),
@@ -706,7 +707,7 @@ fun SearchScreen(
                                                                         },
                                                                         onAddToQueue = {
                                                                             sharedViewModel.addListToQueue(
-                                                                                arrayListOf(result.toTrack()),
+                                                                                arrayListOf(track),
                                                                             )
                                                                         },
                                                                         selectionMode = selectionState.isActive,
@@ -717,15 +718,18 @@ fun SearchScreen(
                                                                 }
 
                                                                 is VideosResult -> {
+                                                                    val track = remember(result) { track }
                                                                     SongFullWidthItems(
-                                                                        track = result.toTrack(),
+                                                                        track = track,
                                                                         isPlaying = result.videoId == currentVideoId,
+                                                                        observeDownloadState = false,
+                                                                        animateArtwork = false,
                                                                         modifier = Modifier,
                                                                         onMoreClickListener = {
-                                                                            onMoreClick(result.toTrack().toSongEntity())
+                                                                            onMoreClick(track.toSongEntity())
                                                                         },
                                                                         onClickListener = {
-                                                                            val firstTrack = result.toTrack()
+                                                                            val firstTrack = track
                                                                             searchViewModel.setQueueData(
                                                                                 QueueData.Data(
                                                                                     listTracks = arrayListOf(firstTrack),
@@ -745,7 +749,7 @@ fun SearchScreen(
                                                                         },
                                                                         onAddToQueue = {
                                                                             sharedViewModel.addListToQueue(
-                                                                                arrayListOf(result.toTrack()),
+                                                                                arrayListOf(track),
                                                                             )
                                                                         },
                                                                         selectionMode = selectionState.isActive,
