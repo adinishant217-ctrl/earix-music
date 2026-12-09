@@ -131,7 +131,6 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.snapshotFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -641,7 +640,7 @@ fun SearchScreen(
                                             LaunchedEffect(resultsState, currentResults.size) {
                                                 snapshotFlow {
                                                     resultsState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-                                                }.collectLatest { lastVisibleIndex ->
+                                                }.collect { lastVisibleIndex ->
                                                     if (
                                                         lastVisibleIndex >= visibleResultCount - 4 &&
                                                         visibleResultCount < currentResults.size &&
