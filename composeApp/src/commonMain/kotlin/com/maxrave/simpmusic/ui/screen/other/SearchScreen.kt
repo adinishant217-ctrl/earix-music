@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -672,11 +673,14 @@ fun SearchScreen(
                                                             ),
                                                         state = resultsState,
                                                     ) {
-                                                        items(
+                                                        // Search services can return the same video more than once.
+                                                        // Include the position so every LazyColumn key is unique,
+                                                        // preventing duplicate-key crashes during scroll/layout.
+                                                        itemsIndexed(
                                                             items = visibleResults,
-                                                            key = { it.searchLazyKey() },
-                                                            contentType = { it.objectType() },
-                                                        ) { result ->
+                                                            key = { index, result -> "${result.searchLazyKey()}:$index" },
+                                                            contentType = { _, result -> result.objectType() },
+                                                        ) { _, result ->
                                                             when (result) {
                                                                 is SongsResult -> {
                                                                     val track = remember(result) { result.toTrack() }
