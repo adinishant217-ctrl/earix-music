@@ -138,12 +138,12 @@ fun SongFullWidthItems(
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
     val itemVideoId = track?.videoId ?: songEntity?.videoId ?: ""
-    val songRepository: SongRepository = koinInject<SongRepository>()
+    val songRepository = if (observeDownloadState) koinInject<SongRepository>() else null
     // Search results are remote-only rows. Subscribing each one to the local database is
     // unnecessary and can create hundreds of observers during fast scrolling.
     val downloadStateFlow = remember(itemVideoId, observeDownloadState, songRepository) {
         if (observeDownloadState) {
-            songRepository.getSongAsFlow(itemVideoId).mapNotNull { it?.downloadState }
+            requireNotNull(songRepository).getSongAsFlow(itemVideoId).mapNotNull { it?.downloadState }
         } else {
             flowOf(DownloadState.STATE_NOT_DOWNLOADED)
         }
