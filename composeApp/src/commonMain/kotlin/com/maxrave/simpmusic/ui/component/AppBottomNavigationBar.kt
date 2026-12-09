@@ -80,8 +80,8 @@ fun AppBottomNavigationBar(
         mutableIntStateOf(
             when (startDestination) {
                 is HomeDestination -> 0
-                is SearchDestination -> 1
-                is LibraryDestination -> 2
+                is SearchDestination -> 2
+                is LibraryDestination -> 1
                 else -> 0
             },
         )
@@ -91,8 +91,8 @@ fun AppBottomNavigationBar(
         val destination = currentBackStackEntry?.destination?.hierarchy
         selectedIndex = when {
             destination?.any { it.hasRoute(HomeDestination::class) } == true -> 0
-            destination?.any { it.hasRoute(SearchDestination::class) } == true -> 1
-            destination?.any { it.hasRoute(LibraryDestination::class) } == true -> 2
+            destination?.any { it.hasRoute(SearchDestination::class) } == true -> 2
+            destination?.any { it.hasRoute(LibraryDestination::class) } == true -> 1
             destination?.any { it.hasRoute(ListenTogetherDestination::class) } == true -> 3
             destination?.any { it.hasRoute(NotificationDestination::class) } == true -> 4
             destination?.any { it.hasRoute(SettingsDestination::class) } == true -> 5
@@ -167,12 +167,12 @@ fun AppBottomNavigationBar(
                     .offset(x = selectedBubbleOffset)
                     .size(CircleBtnSize)
                     .clip(buttonShape)
-                    .background(
+                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xBBA855F7), Color(0x778B5CF6)),
+                            listOf(Color(0x38FFFFFF), Color(0x16FFFFFF)),
                         ),
                     )
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), buttonShape),
+                    .border(1.dp, Color.White.copy(alpha = 0.34f), buttonShape),
             )
 
             Row(
@@ -194,10 +194,9 @@ fun AppBottomNavigationBar(
             DockIconButton(
                 icon = SimpIcons.LibraryMusic,
                 contentDescription = stringResource(Res.string.library),
-                isSelected = selectedIndex == 2,
-                selectedColor = EarixPurple,
+                isSelected = selectedIndex == 1,
                 onClick = {
-                    selectedIndex = 2
+                    selectedIndex = 1
                     checkAndReload(LibraryDestination, LibraryDestination::class)
                 },
                 buttonShape = buttonShape,
@@ -206,11 +205,10 @@ fun AppBottomNavigationBar(
             DockIconButton(
                 icon = SimpIcons.Search,
                 contentDescription = stringResource(Res.string.search),
-                isSelected = selectedIndex == 1,
-                selectedColor = EarixPurple,
+                isSelected = selectedIndex == 2,
                 onClick = {
-                    selectedIndex = 1
-                    navigateTo(SearchDestination)
+                    selectedIndex = 2
+                    navigateTo(SearchDestination
                 },
                 buttonShape = buttonShape,
             )
