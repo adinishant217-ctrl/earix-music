@@ -346,7 +346,11 @@ fun SearchScreen(
                         state = suggestionsState,
                         contentPadding = PaddingValues(top = searchBarHeight, bottom = 10.dp),
                     ) {
-                        items(searchScreenState.suggestYTItems) { item ->
+                        items(
+                            items = searchScreenState.suggestYTItems,
+                            key = { it.searchLazyKey() },
+                            contentType = { it.objectType() },
+                        ) { item ->
                             SuggestItemRow(
                                 searchResult = item,
                                 onItemClick = { item ->
@@ -389,7 +393,7 @@ fun SearchScreen(
                                 },
                             )
                         }
-                        items(searchScreenState.suggestQueries) { suggestion ->
+                        items(items = searchScreenState.suggestQueries, key = { "query:$it" }) { suggestion ->
                             Row(
                                 modifier =
                                     Modifier
@@ -480,7 +484,7 @@ fun SearchScreen(
                                     }
                                 }
                             }
-                            items(searchHistory) { historyItem ->
+                            items(items = searchHistory, key = { "history:$it" }) { historyItem ->
                                 Row(
                                     modifier =
                                         Modifier
@@ -633,7 +637,11 @@ fun SearchScreen(
                                                             ),
                                                         state = resultsState,
                                                     ) {
-                                                        items(currentResults) { result ->
+                                                        items(
+                                                            items = currentResults,
+                                                            key = { it.searchLazyKey() },
+                                                            contentType = { it.objectType() },
+                                                        ) { result ->
                                                             when (result) {
                                                                 is SongsResult -> {
                                                                     SongFullWidthItems(
@@ -1137,6 +1145,18 @@ fun SuggestItemRow(
         }
     }
 }
+
+
+/** Stable keys let LazyColumn retain row identity while search results update or reorder. */
+private fun SearchResultType.searchLazyKey(): String =
+    when (this) {
+        is SongsResult -> "song:$videoId"
+        is VideosResult -> "video:$videoId"
+        is AlbumsResult -> "album:$browseId"
+        is ArtistsResult -> "artist:$browseId"
+        is PlaylistsResult -> "playlist:$browseId"
+        else -> "other:${hashCode()}"
+    }
 
 enum class SearchUIType {
     EMPTY,
