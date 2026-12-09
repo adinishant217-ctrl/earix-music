@@ -11,6 +11,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -578,7 +580,28 @@ fun App(
                         }
                     }
 
-                    if (isShowNowPlaylistScreen && !isTabletLandscape) {
+                    AnimatedVisibility(
+                        visible = isShowNowPlaylistScreen && !isTabletLandscape,
+                        modifier = Modifier.fillMaxSize(),
+                        enter = fadeIn(animationSpec = tween(380, easing = FastOutSlowInEasing)) +
+                            slideInVertically(
+                                initialOffsetY = { it / 14 },
+                                animationSpec = tween(380, easing = FastOutSlowInEasing),
+                            ) +
+                            scaleIn(
+                                initialScale = 0.985f,
+                                animationSpec = tween(380, easing = FastOutSlowInEasing),
+                            ),
+                        exit = fadeOut(animationSpec = tween(260, easing = FastOutSlowInEasing)) +
+                            slideOutVertically(
+                                targetOffsetY = { it / 18 },
+                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                            ) +
+                            scaleOut(
+                                targetScale = 0.99f,
+                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                            ),
+                    ) {
                         ForceDarkContent {
                             NowPlayingScreen(navController = navController) {
                                 isShowNowPlaylistScreen = false
