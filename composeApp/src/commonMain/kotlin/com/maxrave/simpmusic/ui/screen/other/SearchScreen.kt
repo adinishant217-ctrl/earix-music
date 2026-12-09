@@ -676,7 +676,7 @@ fun SearchScreen(
                                                         ) { result ->
                                                             when (result) {
                                                                 is SongsResult -> {
-                                                                    val track = remember(result) { track }
+                                                                    val track = remember(result) { result.toTrack() }
                                                                     SongFullWidthItems(
                                                                         track = track,
                                                                         isPlaying = result.videoId == currentVideoId,
@@ -718,7 +718,7 @@ fun SearchScreen(
                                                                 }
 
                                                                 is VideosResult -> {
-                                                                    val track = remember(result) { track }
+                                                                    val track = remember(result) { result.toTrack() }
                                                                     SongFullWidthItems(
                                                                         track = track,
                                                                         isPlaying = result.videoId == currentVideoId,
