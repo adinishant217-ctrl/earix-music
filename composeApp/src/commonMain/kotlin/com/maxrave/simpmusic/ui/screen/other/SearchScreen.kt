@@ -131,8 +131,6 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
-import androidx.compose.runtime.snapshotFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -638,22 +636,27 @@ fun SearchScreen(
                                                 isLoadingNextBatch = false
                                                 resultsState.scrollToItem(0)
                                             }
-                                            LaunchedEffect(resultsState, currentResults.size) {
-                                                snapshotFlow {
+                                            val lastVisibleResultIndex by remember(resultsState) {
+                                                derivedStateOf {
                                                     resultsState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-                                                }.collect { lastVisibleIndex ->
-                                                    if (
-                                                        lastVisibleIndex >= visibleResultCount - 4 &&
-                                                        visibleResultCount < currentResults.size &&
-                                                        !isLoadingNextBatch
-                                                    ) {
-                                                        isLoadingNextBatch = true
-                                                        // Let the current scroll/layout frame settle before adding more rows.
-                                                        delay(180)
-                                                        visibleResultCount =
-                                                            (visibleResultCount + 8).coerceAtMost(currentResults.size)
-                                                        isLoadingNextBatch = false
-                                                    }
+                                                }
+                                            }
+                                            LaunchedEffect(
+                                                lastVisibleResultIndex,
+                                                visibleResultCount,
+                                                currentResults.size,
+                                            ) {
+                                                if (
+                                                    lastVisibleResultIndex >= visibleResultCount - 4 &&
+                                                    visibleResultCount < currentResults.size &&
+                                                    !isLoadingNextBatch
+                                                ) {
+                                                    isLoadingNextBatch = true
+                                                    // Let the current scroll/layout frame settle before adding more rows.
+                                                    delay(180)
+                                                    visibleResultCount =
+                                                        (visibleResultCount + 8).coerceAtMost(currentResults.size)
+                                                    isLoadingNextBatch = false
                                                 }
                                             }
                                             val visibleResults = currentResults.take(visibleResultCount)
