@@ -28,8 +28,6 @@ import androidx.compose.ui.unit.dp
 import com.maxrave.simpmusic.extension.greyScale
 import com.maxrave.simpmusic.ui.theme.typo
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 
 @Composable
 fun SettingItem(
@@ -56,18 +54,11 @@ fun SettingItem(
             .fillMaxWidth()
             .padding(vertical = 5.dp)
             .clip(shape)
-            .then(
-                if (hazeState != null) {
-                    Modifier.hazeEffect(hazeState) {
-                        blurRadius = 22.dp
-                        backgroundColor = glassSurface
-                        tints = listOf(HazeTint(glassTint))
-                    }
-                } else {
-                    Modifier
-                },
-            )
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.30f), shape)
+            // Keep settings rows as lightweight translucent glass. A separate Haze blur on
+            // every row forces many overlapping off-screen blur passes while the list scrolls,
+            // which is especially costly on mid-range devices. The page-level app background and
+            // the subtle tint/border preserve the glass appearance without that GPU cost.
+            .background(glassTint, shape)
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.16f), shape)
             .animateContentSize(animationSpec = tween(220))
             .then(
