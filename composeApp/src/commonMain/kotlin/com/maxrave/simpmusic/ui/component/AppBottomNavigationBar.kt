@@ -167,7 +167,7 @@ fun AppBottomNavigationBar(
                     .offset(x = selectedBubbleOffset)
                     .size(CircleBtnSize)
                     .clip(buttonShape)
-                     .background(
+                    .background(
                         Brush.verticalGradient(
                             listOf(Color(0x38FFFFFF), Color(0x16FFFFFF)),
                         ),
@@ -208,7 +208,7 @@ fun AppBottomNavigationBar(
                 isSelected = selectedIndex == 2,
                 onClick = {
                     selectedIndex = 2
-                    navigateTo(SearchDestination
+                    navigateTo(SearchDestination)
                 },
                 buttonShape = buttonShape,
             )
