@@ -225,6 +225,28 @@ class SimpMusicLyrics {
         parameter("duration", durationSeconds)
     }
 
+    suspend fun searchNeteaseSongs(query: String) =
+        httpClient.get("https://music.163.com/api/search/get/web") {
+            header(HttpHeaders.Accept, "application/json")
+            header(HttpHeaders.UserAgent, "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+            header("Referer", "https://music.163.com/")
+            parameter("s", query)
+            parameter("type", 1)
+            parameter("limit", 10)
+            parameter("offset", 0)
+        }
+
+    suspend fun getNeteaseLyrics(songId: Long) =
+        httpClient.get("https://music.163.com/api/song/lyric") {
+            header(HttpHeaders.Accept, "application/json")
+            header(HttpHeaders.UserAgent, "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+            header("Referer", "https://music.163.com/")
+            parameter("id", songId)
+            parameter("lv", 1)
+            parameter("kv", 1)
+            parameter("tv", -1)
+        }
+
     /** lrc.red requires an identifying User-Agent and attribution in the client UI. */
     suspend fun searchLrcRedMatch(
         track: String,
