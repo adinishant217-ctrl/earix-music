@@ -30,8 +30,8 @@ import org.simpmusic.lyrics.am.AMTokenManager
 import org.simpmusic.lyrics.models.request.LyricsBody
 import org.simpmusic.lyrics.models.request.TranslatedLyricsBody
 import org.simpmusic.lyrics.models.request.VoteBody
-import org.simpmusic.lyrics.models.response.UnisonEnvelope
-import org.simpmusic.lyrics.models.response.UnisonLyricsData
+import org.simpmusic.lyrics.models.response.EarixUnisonEnvelope
+import org.simpmusic.lyrics.models.response.EarixUnisonLyricsData
 
 class SimpMusicLyrics {
     private var httpClient = createClient()
@@ -316,7 +316,7 @@ class SimpMusicLyrics {
         artist: String,
         album: String?,
         durationSeconds: Int?,
-    ): Result<UnisonLyricsData?> =
+    ): Result<EarixUnisonLyricsData?> =
         runCatching {
             val response = httpClient.get("https://unison.betterlyrics.org/lyrics") {
                 header(HttpHeaders.Accept, "application/json")
@@ -333,7 +333,7 @@ class SimpMusicLyrics {
             if (response.status.value !in 200..299) {
                 throw IllegalStateException("Unison returned HTTP ${response.status.value}")
             }
-            val envelope = response.body<UnisonEnvelope>()
+            val envelope = response.body<EarixUnisonEnvelope>()
             if (!envelope.success) throw IllegalStateException("Unison did not return a lyric")
             envelope.data?.takeIf { !it.lyrics.isNullOrBlank() }
         }
