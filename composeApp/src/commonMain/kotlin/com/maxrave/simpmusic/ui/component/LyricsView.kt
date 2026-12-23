@@ -275,6 +275,18 @@ private val DimRomanizedCurrentColor = Color.White.copy(alpha = 0.7f)
 private val DimRomanizedColor = Color.LightGray.copy(alpha = 0.3f)
 private val DimRichPendingColor = Color.LightGray.copy(alpha = 0.6f)
 
+/** True when a provider returned the original lyric again instead of an English translation. */
+private fun isDuplicateLyricTranslation(original: String, translated: String?): Boolean {
+    if (translated.isNullOrBlank()) return true
+    fun normalized(value: String): String =
+        stripRichSyncTimestamps(value)
+            .lowercase()
+            .filter { it.isLetterOrDigit() }
+    val source = normalized(original)
+    val target = normalized(translated)
+    return source.isNotEmpty() && source == target
+}
+
 /**
  * The sheet's lines as they are RENDERED, plus the indices of the dots lines that were inserted
  * into them.
@@ -626,7 +638,7 @@ fun LyricsView(
                 // line's translation and print it under the dots.
                 val isInterlude = index in displayLines.interludeIndices
                 // Translated lyrics: synced -> precomputed map by line index, unsynced -> by index.
-                val translatedWords =
+                val candidateTranslation =
                     when {
                         isInterlude -> null
                         lyricsData.lyrics.syncType == "LINE_SYNCED" || lyricsData.lyrics.syncType == "RICH_SYNCED" ->
@@ -637,6 +649,14 @@ fun LyricsView(
                                 ?.lines
                                 ?.getOrNull(index)
                                 ?.words
+                    }
+                // Keep the English meaning directly beneath ONLY the lyric being sung. Showing
+                // translations on every upcoming/previous line makes the karaoke page crowded and
+                // weakens the active-line focus. Also suppress provider "translations" that simply
+                // repeat the original (common for English-language tracks).
+                val translatedWords =
+                    candidateTranslation?.takeIf {
+                        index == currentLineIndex && !isDuplicateLyricTranslation(line?.words.orEmpty(), it)
                     }
 
                 line?.words?.let { words ->
@@ -903,8 +923,8 @@ fun LyricsLineItem(
             if (translatedWords != null) {
                 Text(
                     text = translatedWords,
-                    style = typo().bodyMedium,
-                    color = if (bold && isCurrent) Color.Yellow else DimTranslatedColor,
+                    style = typo().bodySmall,
+                    color = Color.White.copy(alpha = 0.68f),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -1059,8 +1079,8 @@ fun RichSyncLyricsLineItem(
         if (translatedWords != null) {
             Text(
                 text = translatedWords,
-                style = translatedStyleOverride ?: typo().bodyMedium,
-                color = translatedColorOverride ?: if (isCurrent) Color.Yellow else DimTranslatedColor,
+                style = translatedStyleOverride ?: typo().bodySmall,
+                color = translatedColorOverride ?: Color.White.copy(alpha = 0.68f),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
