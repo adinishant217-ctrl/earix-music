@@ -269,3 +269,67 @@ fun parseUnsyncedLyrics(data: String): Lyrics {
             ),
     )
 }
+
+/**
+ * Parse QQ Music QRC returned by Better Lyrics' /qq/getLyrics endpoint.
+ * QRC timestamps are absolute milliseconds: [lineStart,lineDuration](wordStart,wordDuration)word.
+ * Convert word starts to the rich-sync format already consumed by the player.
+ */
+fun parseQrcLyrics(data: String): Lyrics {
+    val xmlDecoded = decodeHtmlEntities(data)
+    val lyricContent =
+        Regex("""LyricContent="([\\s\\S]*?)"""")
+            .find(xmlDecoded)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?: xmlDecoded
+    val lines = ArrayList<Lyrics.LyricsX.Line>()
+    var hasWordTiming = false
+    val lineRegex = Regex("""^\\[(\\d+),(\\d+)](.*)$""")
+    val wordRegex = Regex("""\\((\\d+),(\\d+)\\)([^()]*)""")
+
+    lyricContent.lines().forEach { rawLine ->
+        val match = lineRegex.matchEntire(rawLine.trim()) ?: return@forEach
+        val start = match.groupValues[1].toLongOrNull() ?: return@forEach
+        val duration = match.groupValues[2].toLongOrNull() ?: 0L
+        val content = match.groupValues[3]
+        val words = wordRegex.findAll(content).toList()
+        if (words.isNotEmpty()) {
+            hasWordTiming = true
+            val richWords = words.mapNotNull { word ->
+                val wordStart = word.groupValues[1].toLongOrNull() ?: return@mapNotNull null
+                val text = decodeHtmlEntities(word.groupValues[3]).trim()
+                if (text.isEmpty()) null else "<${formatMsToLrc(wordStart)}>$text"
+            }
+            if (richWords.isNotEmpty()) {
+                lines.add(
+                    Lyrics.LyricsX.Line(
+                        endTimeMs = (start + duration).toString(),
+                        startTimeMs = start.toString(),
+                        syllables = listOf(),
+                        words = richWords.joinToString(" "),
+                    ),
+                )
+            }
+        } else {
+            val plain = decodeHtmlEntities(content).trim()
+            if (plain.isNotEmpty()) {
+                lines.add(
+                    Lyrics.LyricsX.Line(
+                        endTimeMs = (start + duration).toString(),
+                        startTimeMs = start.toString(),
+                        syllables = listOf(),
+                        words = plain,
+                    ),
+                )
+            }
+        }
+    }
+    return Lyrics(
+        lyrics =
+            Lyrics.LyricsX(
+                lines = lines,
+                syncType = if (hasWordTiming) "WORD_SYNCED" else "LINE_SYNCED",
+            ),
+    )
+}
