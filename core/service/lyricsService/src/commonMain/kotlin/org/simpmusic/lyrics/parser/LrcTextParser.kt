@@ -278,15 +278,15 @@ fun parseUnsyncedLyrics(data: String): Lyrics {
 fun parseQrcLyrics(data: String): Lyrics {
     val xmlDecoded = decodeHtmlEntities(data)
     val lyricContent =
-        Regex("LyricContent=\\\"([\\\\s\\\\S]*?)\\\"")
+        Regex("LyricContent=\"([\\s\\S]*?)\"")
             .find(xmlDecoded)
             ?.groupValues
             ?.getOrNull(1)
             ?: xmlDecoded
     val lines = ArrayList<Lyrics.LyricsX.Line>()
     var hasWordTiming = false
-    val lineRegex = Regex("^\\\\[(\\\\d+),(\\\\d+)](.*)$")
-    val wordRegex = Regex("\\\\((\\\\d+),(\\\\d+)\\\\)([^()]*)")
+    val lineRegex = Regex("^\\[(\\d+),(\\d+)](.*)$")
+    val wordRegex = Regex("\\((\\d+),(\\d+)\\)([^()]*)")
 
     lyricContent.lines().forEach { rawLine ->
         val match = lineRegex.matchEntire(rawLine.trim()) ?: return@forEach
