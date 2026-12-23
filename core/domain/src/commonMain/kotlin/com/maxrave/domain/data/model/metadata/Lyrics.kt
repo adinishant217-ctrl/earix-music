@@ -11,6 +11,7 @@ data class Lyrics(
     val unisonSongUrl: String? = null,
     val unisonSubmitterName: String? = null,
     val unisonSubmitterUrl: String? = null,
+    val lrcRedSourceUrl: String? = null,
 )
 
 @Serializable
