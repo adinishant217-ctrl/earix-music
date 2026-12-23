@@ -1422,26 +1422,6 @@ class SharedViewModel(
                         async {
                             val response =
                                 runCatching {
-                                    lyricsCanvasRepository.getQQLyrics(artist, song.title, song.albumName, duration).firstOrNull()
-                                }.getOrNull()
-                            val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.QQ) }
-                            candidate to (response !is Resource.Success)
-                        },
-                    )
-                    add(
-                        async {
-                            val response =
-                                runCatching {
-                                    lyricsCanvasRepository.getKugouLyrics(artist, song.title, song.albumName, duration).firstOrNull()
-                                }.getOrNull()
-                            val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.KUGOU) }
-                            candidate to (response !is Resource.Success)
-                        },
-                    )
-                    add(
-                        async {
-                            val response =
-                                runCatching {
                                     lyricsCanvasRepository
                                         .getYouTubeCaption(dataStoreManager.youtubeSubtitleLanguage.first(), videoId)
                                         .firstOrNull()
