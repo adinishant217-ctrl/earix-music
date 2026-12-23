@@ -244,6 +244,59 @@ class SimpMusicLyricsClient {
         response.body<BetterLyricsProviderResponse>().lyrics
     }
 
+    suspend fun searchNeteaseLyrics(
+        track: String,
+        artist: String,
+        durationSeconds: Int?,
+    ): Result<String?> =
+        runCatching {
+            val search = lyricsService.searchNeteaseSongs("$track $artist")
+            if (search.status.value !in 200..299) {
+                throw IllegalStateException("NetEase search failed: HTTP ${search.status.value}")
+            }
+            val songs =
+                Json.parseToJsonElement(search.bodyAsText())
+                    .jsonObject["result"]
+                    ?.jsonObject
+                    ?.get("songs")
+                    ?.jsonArray
+                    .orEmpty()
+            val normalizedTitle = track.lowercase().filter { it.isLetterOrDigit() }
+            val normalizedArtist = artist.lowercase().filter { it.isLetterOrDigit() }
+            val matches =
+                songs.mapNotNull { item ->
+                    val song = item.jsonObject
+                    val id = song["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                    val title = song["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                    val titleKey = title.lowercase().filter { it.isLetterOrDigit() }
+                    val artists =
+                        (song["artists"] ?: song["ar"])?.jsonArray.orEmpty().mapNotNull { entry ->
+                            entry.jsonObject["name"]?.jsonPrimitive?.contentOrNull
+                        }
+                    val artistKey = artists.joinToString(" ").lowercase().filter { it.isLetterOrDigit() }
+                    val titleMatches = titleKey == normalizedTitle || titleKey.contains(normalizedTitle) || normalizedTitle.contains(titleKey)
+                    val artistMatches = artistKey.contains(normalizedArtist) || normalizedArtist.contains(artistKey)
+                    if (!titleMatches || !artistMatches) return@mapNotNull null
+                    val durationMs = song["duration"]?.jsonPrimitive?.longOrNull ?: song["dt"]?.jsonPrimitive?.longOrNull
+                    val durationDiff = if (durationSeconds != null && durationMs != null) kotlin.math.abs(durationMs / 1000L - durationSeconds) else 0L
+                    if (durationDiff > 10L) return@mapNotNull null
+                    Triple(id, durationDiff, if (titleKey == normalizedTitle) 0 else 1)
+                }
+            val songId = matches.minWithOrNull(compareBy<Triple<Long, Long, Int>> { it.second }.thenBy { it.third })?.first
+                ?: return@runCatching null
+            val lyricResponse = lyricsService.getNeteaseLyrics(songId)
+            if (lyricResponse.status.value !in 200..299) {
+                throw IllegalStateException("NetEase lyrics failed: HTTP ${lyricResponse.status.value}")
+            }
+            Json.parseToJsonElement(lyricResponse.bodyAsText())
+                .jsonObject["lrc"]
+                ?.jsonObject
+                ?.get("lyric")
+                ?.jsonPrimitive
+                ?.contentOrNull
+                ?.takeIf { it.isNotBlank() }
+        }
+
     suspend fun searchLrcRedLyrics(
         track: String,
         artist: String,
