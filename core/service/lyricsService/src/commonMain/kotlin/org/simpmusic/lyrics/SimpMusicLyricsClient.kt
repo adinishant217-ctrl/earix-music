@@ -17,6 +17,7 @@ import org.simpmusic.lyrics.models.request.LyricsBody
 import org.simpmusic.lyrics.models.request.TranslatedLyricsBody
 import org.simpmusic.lyrics.models.response.BaseResponse
 import org.simpmusic.lyrics.models.response.BetterLyricsResponse
+import org.simpmusic.lyrics.models.response.BetterLyricsProviderResponse
 import org.simpmusic.lyrics.models.response.LrclibObject
 import org.simpmusic.lyrics.models.response.LyricsResponse
 import org.simpmusic.lyrics.models.response.TranslatedLyricsResponse
@@ -220,6 +221,27 @@ class SimpMusicLyricsClient {
                     durationSeconds = durationSeconds,
                 ).body<BetterLyricsResponse>()
         rs.ttml
+    }
+
+    suspend fun searchBetterLyricsProvider(
+        provider: String,
+        q_track: String,
+        q_artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ) = runCatching {
+        val response =
+            lyricsService.searchBetterLyricsProvider(
+                provider = provider,
+                q_track = q_track,
+                q_artist = q_artist,
+                album = album,
+                durationSeconds = durationSeconds,
+            )
+        if (response.status.value !in 200..299) {
+            throw IllegalStateException("$provider lyrics request failed: HTTP ${response.status.value}")
+        }
+        response.body<BetterLyricsProviderResponse>().lyrics
     }
 
     suspend fun searchAMArtist(
