@@ -1048,7 +1048,6 @@ fun SuggestItemRow(
     Row(
         modifier =
             Modifier
-                .animateItem()
                 .fillMaxWidth()
                 .clickable { onItemClick(searchResult) }
                 .padding(vertical = 8.dp, horizontal = 16.dp),
