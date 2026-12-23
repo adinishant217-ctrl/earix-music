@@ -661,6 +661,37 @@ internal class LyricsCanvasRepositoryImpl(
                 }
         }.flowOn(Dispatchers.IO)
 
+    override fun getLrcRedLyrics(
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            simpMusicLyrics
+                .searchLrcRedLyrics(track, artist, album, duration)
+                .onSuccess { result ->
+                    if (result == null) {
+                        emit(Resource.Error<Lyrics>("No lrc.red lyrics found"))
+                        return@onSuccess
+                    }
+                    val (ttml, isrc) = result
+                    val parsed = parseTtmlLyrics(ttml).toLyrics()
+                    if (parsed.lines.isNullOrEmpty()) {
+                        emit(Resource.Error<Lyrics>("lrc.red returned unparseable TTML"))
+                    } else {
+                        emit(
+                            Resource.Success(
+                                parsed.copy(lrcRedSourceUrl = "https://lrc.red/s/$isrc"),
+                            ),
+                        )
+                    }
+                }.onFailure { error ->
+                    Logger.w("Lyrics", "lrc.red lyrics failed: ${error.message}")
+                    emit(Resource.Error<Lyrics>(error.message ?: "lrc.red lyrics failed"))
+                }
+        }.flowOn(Dispatchers.IO)
+
     override fun getBetterLyrics(
         artist: String,
         track: String,
