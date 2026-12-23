@@ -1422,6 +1422,16 @@ class SharedViewModel(
                         async {
                             val response =
                                 runCatching {
+                                    lyricsCanvasRepository.getLrcRedLyrics(artist, song.title, song.albumName, duration).firstOrNull()
+                                }.getOrNull()
+                            val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.LRC_RED) }
+                            candidate to (response !is Resource.Success)
+                        },
+                    )
+                    add(
+                        async {
+                            val response =
+                                runCatching {
                                     lyricsCanvasRepository.getLrclibLyricsData(artist, song.title, duration, song.albumName).firstOrNull()
                                 }.getOrNull()
                             val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.LRCLIB) }
@@ -1469,6 +1479,7 @@ class SharedViewModel(
                 "qq" -> LyricsProvider.QQ
                 "kugou" -> LyricsProvider.KUGOU
                 "unison" -> LyricsProvider.UNISON
+                "lrc.red" -> LyricsProvider.LRC_RED
                 else -> LyricsProvider.SIMPMUSIC
             }
         val best =
@@ -2230,6 +2241,7 @@ enum class LyricsProvider {
     QQ,
     KUGOU,
     UNISON,
+    LRC_RED,
     AI,
     OFFLINE,
 }
