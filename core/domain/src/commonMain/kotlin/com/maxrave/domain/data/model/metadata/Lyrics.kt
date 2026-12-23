@@ -8,6 +8,9 @@ data class Lyrics(
     val lines: List<Line>?,
     val syncType: String?,
     val simpMusicLyrics: SimpMusicLyrics? = null,
+    val unisonSongUrl: String? = null,
+    val unisonSubmitterName: String? = null,
+    val unisonSubmitterUrl: String? = null,
 )
 
 @Serializable
