@@ -90,6 +90,14 @@ interface LyricsCanvasRepository {
         duration: Int?,
     ): Flow<Resource<Lyrics>>
 
+    fun getUnisonLyrics(
+        videoId: String,
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>>
+
     /** Fetch the artist's name-logo image + dominant color from the hidden catalog. */
     fun getArtistLogo(artistName: String): Flow<Resource<ArtistLogo>>
 
