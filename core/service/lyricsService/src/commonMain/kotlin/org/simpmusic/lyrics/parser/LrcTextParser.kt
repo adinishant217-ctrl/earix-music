@@ -329,7 +329,7 @@ fun parseQrcLyrics(data: String): Lyrics {
         lyrics =
             Lyrics.LyricsX(
                 lines = lines,
-                syncType = if (hasWordTiming) "WORD_SYNCED" else "LINE_SYNCED",
+                syncType = if (hasWordTiming) "RICH_SYNCED" else "LINE_SYNCED",
             ),
     )
 }
