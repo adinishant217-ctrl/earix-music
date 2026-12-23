@@ -279,7 +279,7 @@ private val DimRichPendingColor = Color.LightGray.copy(alpha = 0.6f)
 private fun isDuplicateLyricTranslation(original: String, translated: String?): Boolean {
     if (translated.isNullOrBlank()) return true
     fun normalized(value: String): String =
-        stripRichSyncTimestamps(value)
+        value
             .lowercase()
             .filter { it.isLetterOrDigit() }
     val source = normalized(original)
