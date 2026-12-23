@@ -345,5 +345,10 @@ private fun appleMusicLyricsProviderText(lyricsData: NowPlayingScreenData.Lyrics
         LyricsProvider.SPOTIFY -> stringResource(Res.string.spotify_lyrics_provider)
         LyricsProvider.OFFLINE -> stringResource(Res.string.offline_mode)
         LyricsProvider.BETTER_LYRICS -> stringResource(Res.string.lyrics_provider_betterlyrics)
+        LyricsProvider.QQ -> "QQ Music"
+        LyricsProvider.KUGOU -> "KuGou"
+        LyricsProvider.UNISON -> "Unison"
+        LyricsProvider.LRC_RED -> "lrc.red"
+        LyricsProvider.NETEASE -> "NetEase"
         LyricsProvider.AI -> ""
     }
