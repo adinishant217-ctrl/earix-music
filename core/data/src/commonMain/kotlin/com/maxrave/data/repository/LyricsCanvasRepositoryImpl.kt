@@ -692,6 +692,31 @@ internal class LyricsCanvasRepositoryImpl(
                 }
         }.flowOn(Dispatchers.IO)
 
+    override fun getNeteaseLyrics(
+        artist: String,
+        track: String,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            simpMusicLyrics
+                .searchNeteaseLyrics(track, artist, duration)
+                .onSuccess { lrc ->
+                    if (lrc.isNullOrBlank()) {
+                        emit(Resource.Error<Lyrics>("No NetEase lyrics found"))
+                        return@onSuccess
+                    }
+                    val parsed = parseSyncedLyrics(lrc).toLyrics()
+                    if (parsed.lines.isNullOrEmpty()) {
+                        emit(Resource.Error<Lyrics>("NetEase returned unparseable lyrics"))
+                    } else {
+                        emit(Resource.Success(parsed))
+                    }
+                }.onFailure { error ->
+                    Logger.w("Lyrics", "NetEase lyrics failed: ${error.message}")
+                    emit(Resource.Error<Lyrics>(error.message ?: "NetEase lyrics failed"))
+                }
+        }.flowOn(Dispatchers.IO)
+
     override fun getBetterLyrics(
         artist: String,
         track: String,
