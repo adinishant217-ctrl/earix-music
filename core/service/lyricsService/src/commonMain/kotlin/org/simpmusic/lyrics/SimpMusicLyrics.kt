@@ -225,6 +225,27 @@ class SimpMusicLyrics {
         parameter("duration", durationSeconds)
     }
 
+    /** lrc.red requires an identifying User-Agent and attribution in the client UI. */
+    suspend fun searchLrcRedMatch(
+        track: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ) = httpClient.get("https://lrc.red/match.json") {
+        header(HttpHeaders.Accept, "application/json")
+        header(HttpHeaders.UserAgent, "Earix/1.0 (https://github.com/adinishant217-ctrl/earix-music; Earixhelp@proton.me)")
+        parameter("track", track)
+        parameter("artist", artist)
+        album?.takeIf { it.isNotBlank() }?.let { parameter("album", it) }
+        durationSeconds?.takeIf { it > 0 }?.let { parameter("duration", it) }
+    }
+
+    suspend fun getLrcRedSong(isrc: String) =
+        httpClient.get("https://lrc.red/s/${isrc}.song.json") {
+            header(HttpHeaders.Accept, "application/json")
+            header(HttpHeaders.UserAgent, "Earix/1.0 (https://github.com/adinishant217-ctrl/earix-music; Earixhelp@proton.me)")
+        }
+
     suspend fun searchBetterLyrics(
         q_track: String,
         q_artist: String,
