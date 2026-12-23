@@ -211,6 +211,7 @@ fun NowPlayingLyricsPage(
                                 LyricsProvider.KUGOU -> "Kugou"
                                 LyricsProvider.UNISON -> "Unison"
                                 LyricsProvider.LRC_RED -> "lrc.red"
+                                LyricsProvider.NETEASE -> "NetEase Cloud Music"
                                 LyricsProvider.AI -> ""
                             },
                         style = typo().bodySmall,
