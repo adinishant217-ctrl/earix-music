@@ -404,7 +404,13 @@ fun ExpandedMiniPlayer(
     val activeLyricIndex = syncedLyrics.indexOfLast {
         (it.startTimeMs.toLongOrNull() ?: Long.MAX_VALUE) <= lyricPosition
     }
-    val activeLyric = syncedLyrics.getOrNull(activeLyricIndex)?.words?.takeIf { it.isNotBlank() }
+    // Rich-synced lyric text embeds per-word timestamps (for example, <00:29.95>Mai).
+    // The expanded mini-player is a plain-text preview, so strip only those display markers;
+    // keep the original lyric data untouched for the full lyrics renderer and sync engine.
+    val activeLyric = syncedLyrics.getOrNull(activeLyricIndex)?.words
+        ?.replace(Regex("""<\d{2}:\d{2}(?:\.\d{1,3})?>"""), "")
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
 
     Column(
         modifier = modifier
