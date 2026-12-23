@@ -117,6 +117,7 @@ fun HomeScreen(
             contentScale = ContentScale.Crop
         )
         
+        // Keep section insertions and reorders visually settled without changing scroll physics.
         // UI Layer
         LazyColumn(
             state = scrollState,
