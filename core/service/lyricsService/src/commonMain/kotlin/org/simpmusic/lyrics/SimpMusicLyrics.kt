@@ -238,6 +238,31 @@ class SimpMusicLyrics {
         }
     }
 
+    /**
+     * Provider-specific Better Lyrics endpoints. QQ returns word-timed QRC;
+     * Kugou returns line-timed LRC. Both endpoints are documented as keyless.
+     */
+    suspend fun searchBetterLyricsProvider(
+        provider: String,
+        q_track: String,
+        q_artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ) = httpClient.get(
+        "https://lyrics-api.boidu.dev/" +
+            when (provider) {
+                "qq" -> "qq/getLyrics"
+                "kugou" -> "kugou/getLyrics"
+                else -> throw IllegalArgumentException("Unsupported lyrics provider: $provider")
+            },
+    ) {
+        buildDefaultHeaders()
+        parameter("s", q_track)
+        parameter("a", q_artist)
+        parameter("al", album.orEmpty())
+        parameter("d", durationSeconds ?: 0)
+    }
+
     suspend fun searchAMArtist(
         name: String,
         limit: Int,
