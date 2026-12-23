@@ -1406,9 +1406,10 @@ class SharedViewModel(
                                         .getYouTubeCaption(dataStoreManager.youtubeSubtitleLanguage.first(), videoId)
                                         .firstOrNull()
                                 }.getOrNull()
+                            val captionData = response?.data
                             val candidate =
-                                response?.data?.first?.let {
-                                    LyricsCandidate(it, LyricsProvider.YOUTUBE, response.data.second)
+                                captionData?.first?.let {
+                                    LyricsCandidate(it, LyricsProvider.YOUTUBE, captionData.second)
                                 }
                             candidate to (response !is Resource.Success)
                         },
