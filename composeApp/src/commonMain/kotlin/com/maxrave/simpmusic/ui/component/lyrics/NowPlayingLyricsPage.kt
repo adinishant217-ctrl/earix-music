@@ -2,6 +2,7 @@ package com.maxrave.simpmusic.ui.component.lyrics
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.ui.draw.blur
 import coil3.compose.AsyncImage
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -103,6 +105,7 @@ fun NowPlayingLyricsPage(
 ) {
     var showShareSheet by rememberSaveable { mutableStateOf(false) }
     val lyricsData = state.screenData.lyricsData
+    val uriHandler = LocalUriHandler.current
 
     Box(
         modifier =
@@ -206,11 +209,32 @@ fun NowPlayingLyricsPage(
                                 LyricsProvider.BETTER_LYRICS -> stringResource(Res.string.lyrics_provider_betterlyrics)
                                 LyricsProvider.QQ -> "QQ Music"
                                 LyricsProvider.KUGOU -> "Kugou"
+                                LyricsProvider.UNISON -> "Unison"
                                 LyricsProvider.AI -> ""
                             },
                         style = typo().bodySmall,
                         color = EarixMuted.copy(alpha = 0.7f),
                     )
+                    if (lyricsData.lyricsProvider == LyricsProvider.UNISON) {
+                        lyricsData.lyrics.unisonSongUrl?.let { sourceUrl ->
+                            Text(
+                                text = "Lyrics from Unison",
+                                style = typo().bodySmall,
+                                color = EarixSilver,
+                                modifier = Modifier.clickable { uriHandler.openUri(sourceUrl) },
+                            )
+                        }
+                        lyricsData.lyrics.unisonSubmitterName?.takeIf { it.isNotBlank() }?.let { submitter ->
+                            lyricsData.lyrics.unisonSubmitterUrl?.let { submitterUrl ->
+                                Text(
+                                    text = "Submitted by $submitter",
+                                    style = typo().bodySmall,
+                                    color = EarixMuted,
+                                    modifier = Modifier.clickable { uriHandler.openUri(submitterUrl) },
+                                )
+                            }
+                        }
+                    }
                 }
             } else {
                 // Null lyrics: EMPTY (provider returned zero) offers contributing,
