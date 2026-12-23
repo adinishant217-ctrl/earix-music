@@ -3,22 +3,22 @@ package org.simpmusic.lyrics.models.response
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class UnisonEnvelope(
+data class EarixUnisonEnvelope(
     val success: Boolean = false,
-    val data: UnisonLyricsData? = null,
+    val data: EarixUnisonLyricsData? = null,
 )
 
 @Serializable
-data class UnisonLyricsData(
+data class EarixUnisonLyricsData(
     val lyrics: String? = null,
     val format: String? = null,
     val syncType: String? = null,
     val videoId: String? = null,
-    val submitter: UnisonSubmitter? = null,
+    val submitter: EarixUnisonSubmitter? = null,
 )
 
 @Serializable
-data class UnisonSubmitter(
+data class EarixUnisonSubmitter(
     val displayName: String? = null,
     val keyId: String? = null,
 )
