@@ -66,6 +66,9 @@ import com.maxrave.simpmusic.expect.ui.toByteArray
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -1335,43 +1338,146 @@ class SharedViewModel(
                 }
             resetLyricsVoteState()
             val lyricsProvider = dataStoreManager.lyricsProvider.first()
-            when (lyricsProvider) {
-                DataStoreManager.SIMPMUSIC -> {
-                    getSimpMusicLyrics(
-                        videoId,
-                        song,
-                        (artist ?: ""),
-                        duration,
-                    )
-                }
-
-                DataStoreManager.LRCLIB -> {
-                    getLrclibLyrics(
-                        song,
-                        (artist ?: ""),
-                        duration,
-                    )
-                }
-
-                DataStoreManager.YOUTUBE -> {
-                    getYouTubeCaption(
-                        videoId,
-                        song,
-                        (artist ?: ""),
-                        duration,
-                    )
-                }
-
-                DataStoreManager.BETTER_LYRICS -> {
-                    getBetterLyrics(
-                        song,
-                        (artist ?: "").toString(),
-                        duration,
-                    )
-                }
-            }
+            getAutomaticLyrics(
+                song = song,
+                artist = artist.orEmpty(),
+                duration = duration,
+                preferredProvider = lyricsProvider,
+            )
         }
     }
+
+    /**
+     * Fetches the available lyric sources concurrently, then chooses the strongest synchronization
+     * result. The user's existing provider setting is retained as a tie-break preference, so
+     * existing installations keep their preference without sacrificing richer synced lyrics.
+     *
+     * This only reads from providers; playback state and player position are never modified.
+     */
+    private suspend fun getAutomaticLyrics(
+        song: SongEntity,
+        artist: String,
+        duration: Int,
+        preferredProvider: String,
+    ) {
+        val videoId = song.videoId
+        val track = song.toTrack().copy(durationSeconds = duration)
+        val query = "${song.title} $artist"
+        val spotifyEnabled = dataStoreManager.spotifyLyrics.first() == TRUE
+
+        val results =
+            coroutineScope {
+                buildList {
+                    add(
+                        async {
+                            val response =
+                                runCatching {
+                                    lyricsCanvasRepository.getSimpMusicLyrics(videoId).firstOrNull()
+                                }.getOrNull()
+                            val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.SIMPMUSIC) }
+                            candidate to (response !is Resource.Success)
+                        },
+                    )
+                    add(
+                        async {
+                            val response =
+                                runCatching {
+                                    lyricsCanvasRepository.getBetterLyrics(artist, song.title, duration).firstOrNull()
+                                }.getOrNull()
+                            val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.BETTER_LYRICS) }
+                            candidate to (response !is Resource.Success)
+                        },
+                    )
+                    add(
+                        async {
+                            val response =
+                                runCatching {
+                                    lyricsCanvasRepository.getLrclibLyricsData(artist, song.title, duration, song.albumName).firstOrNull()
+                                }.getOrNull()
+                            val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.LRCLIB) }
+                            candidate to (response !is Resource.Success)
+                        },
+                    )
+                    add(
+                        async {
+                            val response =
+                                runCatching {
+                                    lyricsCanvasRepository
+                                        .getYouTubeCaption(dataStoreManager.youtubeSubtitleLanguage.first(), videoId)
+                                        .firstOrNull()
+                                }.getOrNull()
+                            val candidate =
+                                response?.data?.first?.let {
+                                    LyricsCandidate(it, LyricsProvider.YOUTUBE, response.data.second)
+                                }
+                            candidate to (response !is Resource.Success)
+                        },
+                    )
+                    if (spotifyEnabled) {
+                        add(
+                            async {
+                                val response =
+                                    runCatching {
+                                        lyricsCanvasRepository.getSpotifyLyrics(dataStoreManager, query, duration).firstOrNull()
+                                    }.getOrNull()
+                                val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.SPOTIFY) }
+                                candidate to (response !is Resource.Success)
+                            },
+                        )
+                    }
+                }.awaitAll()
+            }
+
+        lyricsFetchHadError = results.any { it.second }
+        val preferred =
+            when (preferredProvider) {
+                DataStoreManager.SIMPMUSIC -> LyricsProvider.SIMPMUSIC
+                DataStoreManager.YOUTUBE -> LyricsProvider.YOUTUBE
+                DataStoreManager.LRCLIB -> LyricsProvider.LRCLIB
+                DataStoreManager.BETTER_LYRICS -> LyricsProvider.BETTER_LYRICS
+                else -> LyricsProvider.SIMPMUSIC
+            }
+        val best =
+            results
+                .mapNotNull { it.first }
+                .filter { !it.lyrics.lines.isNullOrEmpty() }
+                .maxWithOrNull(
+                    compareBy<LyricsCandidate> { lyricsSyncQuality(it.lyrics) }
+                        .thenBy { if (it.provider == preferred) 1 else 0 },
+                )
+
+        if (best == null) {
+            getSavedLyrics(track)
+            return
+        }
+
+        Logger.d(tag, "Automatic lyrics selected ${best.provider} (${best.lyrics.syncType}) for $videoId")
+        updateLyrics(videoId, duration, best.lyrics, false, best.provider)
+        insertLyrics(best.lyrics.toLyricsEntity(videoId))
+
+        val translated = best.translatedLyrics
+        if (translated != null) {
+            updateLyrics(videoId, 0, translated, true, best.provider)
+        } else if (best.provider == LyricsProvider.SIMPMUSIC) {
+            getSimpMusicTranslatedLyrics(videoId, best.lyrics)
+        } else {
+            getAITranslationLyrics(videoId, best.lyrics)
+        }
+    }
+
+    private fun lyricsSyncQuality(lyrics: Lyrics): Int =
+        when (lyrics.syncType?.uppercase()) {
+            "RICH_SYNCED", "WORD_SYNCED", "SYLLABLE_SYNCED" -> 3
+            "LINE_SYNCED", "SYNCED" -> 2
+            "UNSYNCED", "PLAIN" -> 1
+            else -> 0
+        }
+
+    private data class LyricsCandidate(
+        val lyrics: Lyrics,
+        val provider: LyricsProvider,
+        val translatedLyrics: Lyrics? = null,
+    )
 
     private suspend fun getSimpMusicLyrics(
         videoId: String,
