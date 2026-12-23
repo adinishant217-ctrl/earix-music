@@ -244,6 +244,39 @@ class SimpMusicLyricsClient {
         response.body<BetterLyricsProviderResponse>().lyrics
     }
 
+    suspend fun searchLrcRedLyrics(
+        track: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ): Result<Pair<String, String>?> =
+        runCatching {
+            val matchResponse = lyricsService.searchLrcRedMatch(track, artist, album, durationSeconds)
+            if (matchResponse.status.value !in 200..299) {
+                throw IllegalStateException("lrc.red match failed: HTTP ${matchResponse.status.value}")
+            }
+            val hits =
+                Json.parseToJsonElement(matchResponse.bodyAsText())
+                    .jsonObject["hits"]
+                    ?.jsonArray
+                    .orEmpty()
+            val isrc =
+                hits.firstOrNull()
+                    ?.jsonObject
+                    ?.get("isrc")
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+                    ?.takeIf { it.isNotBlank() }
+                    ?: return@runCatching null
+            val songResponse = lyricsService.getLrcRedSong(isrc)
+            if (songResponse.status.value !in 200..299) {
+                throw IllegalStateException("lrc.red lyric fetch failed: HTTP ${songResponse.status.value}")
+            }
+            val song = Json.parseToJsonElement(songResponse.bodyAsText()).jsonObject
+            val ttml = song["source"]?.jsonPrimitive?.contentOrNull
+            if (ttml.isNullOrBlank()) null else ttml to isrc
+        }
+
     suspend fun searchAMArtist(
         name: String,
         limit: Int = 5,
