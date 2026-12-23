@@ -7,6 +7,7 @@ on:
       - listen-together-test
       - earix-updater-test
       - earix-final-polish-test
+      - lyrics-intelligence-phase-1
       - main
   workflow_dispatch:
 
