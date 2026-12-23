@@ -5,6 +5,7 @@ import com.maxrave.ktorext.encoding.brotli
 import com.maxrave.ktorext.getEngine
 import com.maxrave.logger.Logger
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.engine.ProxyConfig
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.HttpTimeout
@@ -29,6 +30,8 @@ import org.simpmusic.lyrics.am.AMTokenManager
 import org.simpmusic.lyrics.models.request.LyricsBody
 import org.simpmusic.lyrics.models.request.TranslatedLyricsBody
 import org.simpmusic.lyrics.models.request.VoteBody
+import org.simpmusic.lyrics.models.response.UnisonEnvelope
+import org.simpmusic.lyrics.models.response.UnisonLyricsData
 
 class SimpMusicLyrics {
     private var httpClient = createClient()
