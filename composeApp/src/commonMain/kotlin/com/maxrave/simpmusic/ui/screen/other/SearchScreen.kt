@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -151,7 +152,7 @@ import simpmusic.composeapp.generated.resources.song
 import simpmusic.composeapp.generated.resources.videos
 import simpmusic.composeapp.generated.resources.what_do_you_want_to_listen_to
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun SearchScreen(
     searchViewModel: SearchViewModel = koinInject(),
@@ -354,6 +355,7 @@ fun SearchScreen(
                             key = { it.searchLazyKey() },
                             contentType = { it.objectType() },
                         ) { item ->
+                            Box(Modifier.fillMaxWidth().animateItem()) {
                             SuggestItemRow(
                                 searchResult = item,
                                 onItemClick = { item ->
@@ -395,11 +397,13 @@ fun SearchScreen(
                                     }
                                 },
                             )
+                            }
                         }
                         items(items = searchScreenState.suggestQueries, key = { "query:$it" }) { suggestion ->
                             Row(
                                 modifier =
                                     Modifier
+                                        .animateItem()
                                         .fillMaxWidth()
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
@@ -491,6 +495,7 @@ fun SearchScreen(
                                 Row(
                                     modifier =
                                         Modifier
+                                            .animateItem()
                                             .fillMaxWidth()
                                             .clickable {
                                                 searchText = historyItem
@@ -607,7 +612,9 @@ fun SearchScreen(
                                                 ),
                                         ) {
                                             items(10) {
-                                                ShimmerSearchItem()
+                                                Box(Modifier.fillMaxWidth().animateItem()) {
+                                                    ShimmerSearchItem()
+                                                }
                                             }
                                         }
                                     }
@@ -652,6 +659,7 @@ fun SearchScreen(
                                                             key = { index, result -> "${result.searchLazyKey()}:$index" },
                                                             contentType = { _, result -> result.objectType() },
                                                         ) { _, result ->
+                                                            Box(Modifier.fillMaxWidth().animateItem()) {
                                                             when (result) {
                                                                 is SongsResult -> {
                                                                     val track = remember(result) { result.toTrack() }
@@ -783,6 +791,7 @@ fun SearchScreen(
                                                                         },
                                                                     )
                                                                 }
+                                                            }
                                                             }
                                                         }
                                                         // Space at bottom to account for bottom navigation and mini player
@@ -1039,6 +1048,7 @@ fun SuggestItemRow(
     Row(
         modifier =
             Modifier
+                .animateItem()
                 .fillMaxWidth()
                 .clickable { onItemClick(searchResult) }
                 .padding(vertical = 8.dp, horizontal = 16.dp),
