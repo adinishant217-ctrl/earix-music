@@ -263,6 +263,35 @@ class SimpMusicLyrics {
         parameter("d", durationSeconds ?: 0)
     }
 
+    /** Read-only Unison lookup. Prefer the exact YouTube video id, then fall back to metadata. */
+    suspend fun searchUnisonLyrics(
+        videoId: String,
+        song: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ): Result<UnisonLyricsData?> =
+        runCatching {
+            val response = httpClient.get("https://unison.betterlyrics.org/lyrics") {
+                header(HttpHeaders.Accept, "application/json")
+                header(HttpHeaders.UserAgent, "Earix/1.0 (https://github.com/adinishant217-ctrl/earix-music)")
+                if (videoId.isNotBlank()) {
+                    parameter("v", videoId)
+                } else {
+                    parameter("song", song)
+                    parameter("artist", artist)
+                    album?.takeIf { it.isNotBlank() }?.let { parameter("album", it) }
+                    durationSeconds?.takeIf { it > 0 }?.let { parameter("duration", it) }
+                }
+            }
+            if (response.status.value !in 200..299) {
+                throw IllegalStateException("Unison returned HTTP ${response.status.value}")
+            }
+            val envelope = response.body<UnisonEnvelope>()
+            if (!envelope.success) throw IllegalStateException("Unison did not return a lyric")
+            envelope.data?.takeIf { !it.lyrics.isNullOrBlank() }
+        }
+
     suspend fun searchAMArtist(
         name: String,
         limit: Int,
