@@ -1392,6 +1392,26 @@ class SharedViewModel(
                         async {
                             val response =
                                 runCatching {
+                                    lyricsCanvasRepository.getQQLyrics(artist, song.title, song.albumName, duration).firstOrNull()
+                                }.getOrNull()
+                            val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.QQ) }
+                            candidate to (response !is Resource.Success)
+                        },
+                    )
+                    add(
+                        async {
+                            val response =
+                                runCatching {
+                                    lyricsCanvasRepository.getKugouLyrics(artist, song.title, song.albumName, duration).firstOrNull()
+                                }.getOrNull()
+                            val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.KUGOU) }
+                            candidate to (response !is Resource.Success)
+                        },
+                    )
+                    add(
+                        async {
+                            val response =
+                                runCatching {
                                     lyricsCanvasRepository.getLrclibLyricsData(artist, song.title, duration, song.albumName).firstOrNull()
                                 }.getOrNull()
                             val candidate = response?.data?.let { LyricsCandidate(it, LyricsProvider.LRCLIB) }
@@ -2194,6 +2214,8 @@ enum class LyricsProvider {
     SPOTIFY,
     LRCLIB,
     BETTER_LYRICS,
+    QQ,
+    KUGOU,
     AI,
     OFFLINE,
 }
