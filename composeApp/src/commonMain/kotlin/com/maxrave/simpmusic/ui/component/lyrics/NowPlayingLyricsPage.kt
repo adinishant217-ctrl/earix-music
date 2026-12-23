@@ -210,6 +210,7 @@ fun NowPlayingLyricsPage(
                                 LyricsProvider.QQ -> "QQ Music"
                                 LyricsProvider.KUGOU -> "Kugou"
                                 LyricsProvider.UNISON -> "Unison"
+                                LyricsProvider.LRC_RED -> "lrc.red"
                                 LyricsProvider.AI -> ""
                             },
                         style = typo().bodySmall,
@@ -224,6 +225,16 @@ fun NowPlayingLyricsPage(
                                 modifier = Modifier.clickable { uriHandler.openUri(sourceUrl) },
                             )
                         }
+                    if (lyricsData.lyricsProvider == LyricsProvider.LRC_RED) {
+                        lyricsData.lyrics.lrcRedSourceUrl?.let { sourceUrl ->
+                            Text(
+                                text = "Lyrics from lrc.red",
+                                style = typo().bodySmall,
+                                color = EarixSilver,
+                                modifier = Modifier.clickable { uriHandler.openUri(sourceUrl) },
+                            )
+                        }
+                    }
                         lyricsData.lyrics.unisonSubmitterName?.takeIf { it.isNotBlank() }?.let { submitter ->
                             lyricsData.lyrics.unisonSubmitterUrl?.let { submitterUrl ->
                                 Text(
