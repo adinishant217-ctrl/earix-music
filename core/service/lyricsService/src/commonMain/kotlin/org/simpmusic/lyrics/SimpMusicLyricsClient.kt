@@ -250,6 +250,14 @@ class SimpMusicLyricsClient {
         response.body<BetterLyricsProviderResponse>().lyrics
     }
 
+    suspend fun searchUnisonLyrics(
+        videoId: String,
+        song: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ) = lyricsService.searchUnisonLyrics(videoId, song, artist, album, durationSeconds)
+
     suspend fun searchNeteaseLyrics(
         track: String,
         artist: String,
