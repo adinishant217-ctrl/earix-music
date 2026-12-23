@@ -555,6 +555,63 @@ internal class LyricsCanvasRepositoryImpl(
                 }
         }.flowOn(Dispatchers.IO)
 
+
+    override fun getQQLyrics(
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            val response =
+                simpMusicLyrics.searchBetterLyricsProvider(
+                    provider = "qq",
+                    q_track = track,
+                    q_artist = artist,
+                    album = album,
+                    durationSeconds = duration,
+                )
+            response.onSuccess { qrc ->
+                val parsed = parseQrcLyrics(qrc)
+                if (parsed.lyrics?.lines.isNullOrEmpty()) {
+                    emit(Resource.Error<Lyrics>("No QQ lyrics found"))
+                } else {
+                    emit(Resource.Success(parsed.toLyrics()))
+                }
+            }.onFailure { error ->
+                Logger.w("Lyrics", "QQ lyrics failed: ${error.message}")
+                emit(Resource.Error<Lyrics>(error.message ?: "QQ lyrics failed"))
+            }
+        }.flowOn(Dispatchers.IO)
+
+    override fun getKugouLyrics(
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            val response =
+                simpMusicLyrics.searchBetterLyricsProvider(
+                    provider = "kugou",
+                    q_track = track,
+                    q_artist = artist,
+                    album = album,
+                    durationSeconds = duration,
+                )
+            response.onSuccess { lrc ->
+                val parsed = parseSyncedLyrics(lrc)
+                if (parsed.lyrics?.lines.isNullOrEmpty()) {
+                    emit(Resource.Error<Lyrics>("No Kugou lyrics found"))
+                } else {
+                    emit(Resource.Success(parsed.toLyrics()))
+                }
+            }.onFailure { error ->
+                Logger.w("Lyrics", "Kugou lyrics failed: ${error.message}")
+                emit(Resource.Error<Lyrics>(error.message ?: "Kugou lyrics failed"))
+            }
+        }.flowOn(Dispatchers.IO)
+
     override fun getBetterLyrics(
         artist: String,
         track: String,
