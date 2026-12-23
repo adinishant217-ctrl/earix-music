@@ -625,27 +625,35 @@ internal class LyricsCanvasRepositoryImpl(
             simpMusicLyrics
                 .searchUnisonLyrics(videoId, track, artist, album, duration)
                 .onSuccess { result ->
-                    if (result == null || result.lyrics.isNullOrBlank()) {
+                    val unisonResult = result
+                    if (unisonResult == null) {
+                        emit(Resource.Error<Lyrics>("No Unison lyrics found"))
+                        return@onSuccess
+                    }
+                    // Cache the cross-module nullable property in a local value. Kotlin cannot
+                    // smart-cast repeated reads of a public API property from another module.
+                    val lyricsText = unisonResult.lyrics?.takeIf { it.isNotBlank() }
+                    if (lyricsText == null) {
                         emit(Resource.Error<Lyrics>("No Unison lyrics found"))
                         return@onSuccess
                     }
                     val parsed =
-                        when (result.format?.lowercase()) {
-                            "ttml" -> parseTtmlLyrics(result.lyrics)
-                            "lrc" -> parseSyncedLyrics(result.lyrics)
-                            "plain" -> org.simpmusic.lyrics.parser.parseUnsyncedLyrics(result.lyrics)
-                            else -> when (result.syncType?.lowercase()) {
-                                "richsync" -> parseTtmlLyrics(result.lyrics)
-                                "linesync" -> parseSyncedLyrics(result.lyrics)
-                                else -> org.simpmusic.lyrics.parser.parseUnsyncedLyrics(result.lyrics)
+                        when (unisonResult.format?.lowercase()) {
+                            "ttml" -> parseTtmlLyrics(lyricsText)
+                            "lrc" -> parseSyncedLyrics(lyricsText)
+                            "plain" -> org.simpmusic.lyrics.parser.parseUnsyncedLyrics(lyricsText)
+                            else -> when (unisonResult.syncType?.lowercase()) {
+                                "richsync" -> parseTtmlLyrics(lyricsText)
+                                "linesync" -> parseSyncedLyrics(lyricsText)
+                                else -> org.simpmusic.lyrics.parser.parseUnsyncedLyrics(lyricsText)
                             }
                         }.toLyrics()
                     if (parsed.lines.isNullOrEmpty()) {
                         emit(Resource.Error<Lyrics>("Unison returned unparseable lyrics"))
                         return@onSuccess
                     }
-                    val submitter = result.submitter
-                    val creditedVideoId = result.videoId?.takeIf { it.isNotBlank() } ?: videoId
+                    val submitter = unisonResult.submitter
+                    val creditedVideoId = unisonResult.videoId?.takeIf { it.isNotBlank() } ?: videoId
                     emit(
                         Resource.Success(
                             parsed.copy(
