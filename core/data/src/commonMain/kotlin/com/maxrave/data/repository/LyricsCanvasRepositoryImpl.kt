@@ -614,6 +614,53 @@ internal class LyricsCanvasRepositoryImpl(
             }
         }.flowOn(Dispatchers.IO)
 
+    override fun getUnisonLyrics(
+        videoId: String,
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            simpMusicLyrics
+                .searchUnisonLyrics(videoId, track, artist, album, duration)
+                .onSuccess { result ->
+                    if (result == null || result.lyrics.isNullOrBlank()) {
+                        emit(Resource.Error<Lyrics>("No Unison lyrics found"))
+                        return@onSuccess
+                    }
+                    val parsed =
+                        when (result.format?.lowercase()) {
+                            "ttml" -> parseTtmlLyrics(result.lyrics)
+                            "lrc" -> parseSyncedLyrics(result.lyrics)
+                            "plain" -> org.simpmusic.lyrics.parser.parseUnsyncedLyrics(result.lyrics)
+                            else -> when (result.syncType?.lowercase()) {
+                                "richsync" -> parseTtmlLyrics(result.lyrics)
+                                "linesync" -> parseSyncedLyrics(result.lyrics)
+                                else -> org.simpmusic.lyrics.parser.parseUnsyncedLyrics(result.lyrics)
+                            }
+                        }.toLyrics()
+                    if (parsed.lines.isNullOrEmpty()) {
+                        emit(Resource.Error<Lyrics>("Unison returned unparseable lyrics"))
+                        return@onSuccess
+                    }
+                    val submitter = result.submitter
+                    val creditedVideoId = result.videoId?.takeIf { it.isNotBlank() } ?: videoId
+                    emit(
+                        Resource.Success(
+                            parsed.copy(
+                                unisonSongUrl = "https://unison.betterlyrics.org/song/$creditedVideoId",
+                                unisonSubmitterName = submitter?.displayName,
+                                unisonSubmitterUrl = submitter?.keyId?.let { "https://unison.betterlyrics.org/curator/$it" },
+                            ),
+                        ),
+                    )
+                }.onFailure { error ->
+                    Logger.w("Lyrics", "Unison lyrics failed: ${error.message}")
+                    emit(Resource.Error<Lyrics>(error.message ?: "Unison lyrics failed"))
+                }
+        }.flowOn(Dispatchers.IO)
+
     override fun getBetterLyrics(
         artist: String,
         track: String,
