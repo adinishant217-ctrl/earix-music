@@ -249,7 +249,7 @@ class SimpMusicLyrics {
         album: String?,
         durationSeconds: Int?,
     ) = httpClient.get(
-        "https://lyrics-api.boidu.dev/" +
+        "https://api.betterlyrics.org/" +
             when (provider) {
                 "qq" -> "qq/getLyrics"
                 "kugou" -> "kugou/getLyrics"
