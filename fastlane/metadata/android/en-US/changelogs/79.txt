@@ -1,0 +1,9 @@
+New in Earix v1.0.21
+
+- More lyrics providers, including QQ Music, Kugou, Unison, lrc.red and NetEase Cloud Music.
+- Improved synced lyrics presentation with translucent English translation beneath the active line, without repeating translations for English lyrics.
+- New lyrics display styles and romanization options.
+- Smoother scrolling and lightweight animations across Home, Search and Library.
+- Fixed Home section overlap while preserving the original glass blur and existing animations.
+- Improved rich-synced lyric display in the expanded mini-player.
+- New installs default to Kill service on exit enabled; existing saved preferences are preserved.
