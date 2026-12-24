@@ -74,8 +74,7 @@ fun HomeScreen(
     var showRequestShareLyricsPermissions by rememberSaveable { mutableStateOf(false) }
     var showLiquidGlassShowcase by rememberSaveable { mutableStateOf(false) }
 
-    // Keep the glass treatment lightweight while scrolling; live blur over a full-screen image is expensive on phones.
-    val hazeState = rememberHazeState(blurEnabled = false)
+    val hazeState = rememberHazeState(blurEnabled = true)
 
     LaunchedEffect(scrollState) {
         // Read scroll direction in a flow instead of composing HomeScreen on every scroll frame.
