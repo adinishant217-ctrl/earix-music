@@ -1381,7 +1381,7 @@ internal class DataStoreManagerImpl(
 
     override val killServiceOnExit: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[KILL_SERVICE_ON_EXIT] ?: FALSE
+            preferences[KILL_SERVICE_ON_EXIT] ?: TRUE
         }
 
     override suspend fun setKillServiceOnExit(kill: Boolean) {
