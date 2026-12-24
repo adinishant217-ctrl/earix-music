@@ -148,9 +148,10 @@ fun YourPlaylistsSection(navController: NavController, hazeState: HazeState, lib
     val playlists = (playlistsResource as? LocalResource.Success<List<LocalPlaylistEntity>>)?.data ?: emptyList()
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
 
-    SectionHeader(stringResource(Res.string.home_your_playlists), onChevronClick = { navController.navigate(LibraryDestination) })
-    Spacer(Modifier.height(12.dp))
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+    Column {
+        SectionHeader(stringResource(Res.string.home_your_playlists), onChevronClick = { navController.navigate(LibraryDestination) })
+        Spacer(Modifier.height(12.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
         item("add_playlist") {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.homeGlassCard(hazeState, onClick = { showCreateDialog = true }), contentAlignment = Alignment.Center) {
@@ -162,6 +163,7 @@ fun YourPlaylistsSection(navController: NavController, hazeState: HazeState, lib
         }
         items(playlists, key = { it.id }) { playlist ->
             PlaylistCard(playlist, hazeState) { navController.navigate(LocalPlaylistDestination(playlist.id)) }
+        }
         }
     }
     if (showCreateDialog) {
@@ -201,9 +203,10 @@ private fun CreatePlaylistDialog(onDismiss: () -> Unit, onConfirm: (String) -> U
 @Composable
 fun YourFavoriteArtistsSection(navController: NavController, hazeState: HazeState, artistRepository: ArtistRepository = koinInject()) {
     val followedArtists by artistRepository.getFollowedArtists().collectAsStateWithLifecycle(initialValue = emptyList())
-    SectionHeader(stringResource(Res.string.home_your_favorite_artists), onChevronClick = { navController.navigate(LibraryDestination) })
-    Spacer(Modifier.height(12.dp))
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
+    Column {
+        SectionHeader(stringResource(Res.string.home_your_favorite_artists), onChevronClick = { navController.navigate(LibraryDestination) })
+        Spacer(Modifier.height(12.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(horizontal = 20.dp)) {
         item("add_artist") {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.homeGlassCard(hazeState, onClick = { navController.navigate(SearchDestination) }), contentAlignment = Alignment.Center) {
@@ -215,6 +218,7 @@ fun YourFavoriteArtistsSection(navController: NavController, hazeState: HazeStat
         }
         items(followedArtists, key = { it.channelId }) { artist ->
             ArtistCard(artist, hazeState) { navController.navigate(ArtistDestination(artist.channelId)) }
+        }
         }
     }
 }

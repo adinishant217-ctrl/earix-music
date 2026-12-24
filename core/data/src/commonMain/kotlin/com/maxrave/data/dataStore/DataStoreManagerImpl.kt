@@ -465,12 +465,13 @@ internal class DataStoreManagerImpl(
     override val translationLanguage =
         settingsDataStore.data.map { preferences ->
             val languageValue = language.first()
-            preferences[TRANSLATION_LANGUAGE] ?: if (languageValue.length >= 2) {
-                languageValue
-                    .substring(0..1)
-            } else {
-                "en"
-            }
+            preferences[TRANSLATION_LANGUAGE]
+                ?.takeIf { it.isNotBlank() }
+                ?: if (languageValue.length >= 2) {
+                    languageValue.substring(0..1)
+                } else {
+                    "en"
+                }
         }
 
     override suspend fun setTranslationLanguage(language: String) {
@@ -1380,7 +1381,7 @@ internal class DataStoreManagerImpl(
 
     override val killServiceOnExit: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[KILL_SERVICE_ON_EXIT] ?: FALSE
+            preferences[KILL_SERVICE_ON_EXIT] ?: TRUE
         }
 
     override suspend fun setKillServiceOnExit(kill: Boolean) {

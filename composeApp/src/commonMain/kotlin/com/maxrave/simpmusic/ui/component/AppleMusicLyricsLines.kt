@@ -132,7 +132,7 @@ internal val AppleMusicWrappedLineSpacing = 2.dp
 
 // White, like Apple — NOT the Classic renderer's yellow. Slightly under full opacity so the
 // translation still reads as secondary to the line it translates.
-internal val AppleMusicTranslatedColor = Color.White.copy(alpha = 0.78f)
+internal val AppleMusicTranslatedColor = Color.White.copy(alpha = 0.68f)
 
 // A shade under the translation's: on a line carrying original + reading + translation, the
 // reading is the one you stop needing once you know the song, so it recedes first.

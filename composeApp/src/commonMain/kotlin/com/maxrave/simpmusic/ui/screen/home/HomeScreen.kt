@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.screen.home
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -22,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ShareSavedLyricsDialog
 import com.maxrave.simpmusic.ui.component.liquidglass.LiquidGlassShowcase
@@ -46,7 +46,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.earix_background
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     onScrolling: (onTop: Boolean) -> Unit = {},
@@ -55,7 +55,6 @@ fun HomeScreen(
     navController: NavController,
 ) {
     val scrollState = rememberLazyListState()
-    val isScrollingUp by scrollState.isScrollingUp()
     val reloadDestination by sharedViewModel.reloadDestination.collectAsStateWithLifecycle()
 
     val openAppTime by sharedViewModel.openAppTime.collectAsStateWithLifecycle()
@@ -78,9 +77,10 @@ fun HomeScreen(
     val hazeState = rememberHazeState(blurEnabled = true)
 
     LaunchedEffect(scrollState) {
-        snapshotFlow { scrollState.firstVisibleItemIndex }
-            .collect {
-                if (it <= 1) onScrolling.invoke(true) else onScrolling.invoke(isScrollingUp)
+        // Read scroll direction in a flow instead of composing HomeScreen on every scroll frame.
+        snapshotFlow { scrollState.firstVisibleItemIndex to scrollState.lastScrolledForward }
+            .collect { (index, scrollingForward) ->
+                if (index <= 1) onScrolling(true) else onScrolling(!scrollingForward)
             }
     }
 
@@ -116,6 +116,7 @@ fun HomeScreen(
             contentScale = ContentScale.Crop
         )
         
+        // Keep section insertions and reorders visually settled without changing scroll physics.
         // UI Layer
         LazyColumn(
             state = scrollState,
@@ -124,6 +125,7 @@ fun HomeScreen(
             item {
                 Spacer(
                     Modifier
+                        .animateItem()
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .padding(top = 16.dp),
@@ -133,7 +135,7 @@ fun HomeScreen(
             // Header (Logo + Tagline + Bell)
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
@@ -179,16 +181,24 @@ fun HomeScreen(
             }
             
             item {
-                EarixGreetingHero(hazeState = hazeState)
+                Box(Modifier.fillMaxWidth().animateItem()) {
+                    EarixGreetingHero(hazeState = hazeState)
+                }
             }
             item {
-                YourPlaylistsSection(navController = navController, hazeState = hazeState)
+                Box(Modifier.fillMaxWidth().animateItem()) {
+                    YourPlaylistsSection(navController = navController, hazeState = hazeState)
+                }
             }
             item {
-                YourFavoriteArtistsSection(navController = navController, hazeState = hazeState)
+                Box(Modifier.fillMaxWidth().animateItem()) {
+                    YourFavoriteArtistsSection(navController = navController, hazeState = hazeState)
+                }
             }
             item {
-                EndOfPage()
+                Box(Modifier.fillMaxWidth().animateItem()) {
+                    EndOfPage()
+                }
             }
         }
 

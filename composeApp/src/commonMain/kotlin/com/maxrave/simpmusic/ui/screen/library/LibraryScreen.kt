@@ -3,6 +3,7 @@ package com.maxrave.simpmusic.ui.screen.library
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,7 +101,7 @@ import simpmusic.composeapp.generated.resources.no_favorite_podcasts
 import simpmusic.composeapp.generated.resources.no_playlists_added
 import simpmusic.composeapp.generated.resources.no_playlists_downloaded
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun LibraryScreen(
     innerPadding: PaddingValues,
@@ -208,6 +209,7 @@ fun LibraryScreen(
                         item {
                             Column(
                                 modifier = Modifier
+                                    .animateItem()
                                     .fillMaxWidth()
                                     .padding(horizontal = 20.dp, vertical = 16.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -291,6 +293,7 @@ fun LibraryScreen(
                         item {
                             Column(
                                 modifier = Modifier
+                                    .animateItem()
                                     .fillMaxWidth()
                                     .padding(horizontal = 20.dp),
                             ) {
@@ -376,8 +379,10 @@ fun LibraryScreen(
                         }
 
                         item {
-                            Spacer(Modifier.height(16.dp))
-                            EndOfPage()
+                            Column(Modifier.animateItem()) {
+                                Spacer(Modifier.height(16.dp))
+                                EndOfPage()
+                            }
                         }
                     }
                 }

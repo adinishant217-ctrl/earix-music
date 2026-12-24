@@ -45,6 +45,8 @@ import org.simpmusic.lyrics.am.toImageUrl
 import org.simpmusic.lyrics.models.request.LyricsBody
 import org.simpmusic.lyrics.models.request.TranslatedLyricsBody
 import org.simpmusic.lyrics.parser.parseTtmlLyrics
+import org.simpmusic.lyrics.parser.parseSyncedLyrics
+import org.simpmusic.lyrics.parser.parseQrcLyrics
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -552,6 +554,174 @@ internal class LyricsCanvasRepositoryImpl(
                 }.onFailure {
                     it.printStackTrace()
                     emit(Resource.Error<Lyrics>("Not found"))
+                }
+        }.flowOn(Dispatchers.IO)
+
+
+    override fun getQQLyrics(
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            val response =
+                simpMusicLyrics.searchBetterLyricsProvider(
+                    provider = "qq",
+                    q_track = track,
+                    q_artist = artist,
+                    album = album,
+                    durationSeconds = duration,
+                )
+            response.onSuccess { qrc ->
+                val parsed = parseQrcLyrics(qrc)
+                if (parsed.lyrics?.lines.isNullOrEmpty()) {
+                    emit(Resource.Error<Lyrics>("No QQ lyrics found"))
+                } else {
+                    emit(Resource.Success(parsed.toLyrics()))
+                }
+            }.onFailure { error ->
+                Logger.w("Lyrics", "QQ lyrics failed: ${error.message}")
+                emit(Resource.Error<Lyrics>(error.message ?: "QQ lyrics failed"))
+            }
+        }.flowOn(Dispatchers.IO)
+
+    override fun getKugouLyrics(
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            val response =
+                simpMusicLyrics.searchBetterLyricsProvider(
+                    provider = "kugou",
+                    q_track = track,
+                    q_artist = artist,
+                    album = album,
+                    durationSeconds = duration,
+                )
+            response.onSuccess { lrc ->
+                val parsed = parseSyncedLyrics(lrc)
+                if (parsed.lyrics?.lines.isNullOrEmpty()) {
+                    emit(Resource.Error<Lyrics>("No Kugou lyrics found"))
+                } else {
+                    emit(Resource.Success(parsed.toLyrics()))
+                }
+            }.onFailure { error ->
+                Logger.w("Lyrics", "Kugou lyrics failed: ${error.message}")
+                emit(Resource.Error<Lyrics>(error.message ?: "Kugou lyrics failed"))
+            }
+        }.flowOn(Dispatchers.IO)
+
+    override fun getUnisonLyrics(
+        videoId: String,
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            simpMusicLyrics
+                .searchUnisonLyrics(videoId, track, artist, album, duration)
+                .onSuccess { result ->
+                    val unisonResult = result
+                    if (unisonResult == null) {
+                        emit(Resource.Error<Lyrics>("No Unison lyrics found"))
+                        return@onSuccess
+                    }
+                    // Cache the cross-module nullable property in a local value. Kotlin cannot
+                    // smart-cast repeated reads of a public API property from another module.
+                    val lyricsText = unisonResult.lyrics?.takeIf { it.isNotBlank() }
+                    if (lyricsText == null) {
+                        emit(Resource.Error<Lyrics>("No Unison lyrics found"))
+                        return@onSuccess
+                    }
+                    val parsed =
+                        when (unisonResult.format?.lowercase()) {
+                            "ttml" -> parseTtmlLyrics(lyricsText)
+                            "lrc" -> parseSyncedLyrics(lyricsText)
+                            "plain" -> org.simpmusic.lyrics.parser.parseUnsyncedLyrics(lyricsText)
+                            else -> when (unisonResult.syncType?.lowercase()) {
+                                "richsync" -> parseTtmlLyrics(lyricsText)
+                                "linesync" -> parseSyncedLyrics(lyricsText)
+                                else -> org.simpmusic.lyrics.parser.parseUnsyncedLyrics(lyricsText)
+                            }
+                        }.toLyrics()
+                    if (parsed.lines.isNullOrEmpty()) {
+                        emit(Resource.Error<Lyrics>("Unison returned unparseable lyrics"))
+                        return@onSuccess
+                    }
+                    val submitter = unisonResult.submitter
+                    val creditedVideoId = unisonResult.videoId?.takeIf { it.isNotBlank() } ?: videoId
+                    emit(
+                        Resource.Success(
+                            parsed.copy(
+                                unisonSongUrl = "https://unison.betterlyrics.org/song/$creditedVideoId",
+                                unisonSubmitterName = submitter?.displayName,
+                                unisonSubmitterUrl = submitter?.keyId?.let { "https://unison.betterlyrics.org/curator/$it" },
+                            ),
+                        ),
+                    )
+                }.onFailure { error ->
+                    Logger.w("Lyrics", "Unison lyrics failed: ${error.message}")
+                    emit(Resource.Error<Lyrics>(error.message ?: "Unison lyrics failed"))
+                }
+        }.flowOn(Dispatchers.IO)
+
+    override fun getLrcRedLyrics(
+        artist: String,
+        track: String,
+        album: String?,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            simpMusicLyrics
+                .searchLrcRedLyrics(track, artist, album, duration)
+                .onSuccess { result ->
+                    if (result == null) {
+                        emit(Resource.Error<Lyrics>("No lrc.red lyrics found"))
+                        return@onSuccess
+                    }
+                    val (ttml, isrc) = result
+                    val parsed = parseTtmlLyrics(ttml).toLyrics()
+                    if (parsed.lines.isNullOrEmpty()) {
+                        emit(Resource.Error<Lyrics>("lrc.red returned unparseable TTML"))
+                    } else {
+                        emit(
+                            Resource.Success(
+                                parsed.copy(lrcRedSourceUrl = "https://lrc.red/s/$isrc"),
+                            ),
+                        )
+                    }
+                }.onFailure { error ->
+                    Logger.w("Lyrics", "lrc.red lyrics failed: ${error.message}")
+                    emit(Resource.Error<Lyrics>(error.message ?: "lrc.red lyrics failed"))
+                }
+        }.flowOn(Dispatchers.IO)
+
+    override fun getNeteaseLyrics(
+        artist: String,
+        track: String,
+        duration: Int?,
+    ): Flow<Resource<Lyrics>> =
+        flow {
+            simpMusicLyrics
+                .searchNeteaseLyrics(track, artist, duration)
+                .onSuccess { lrc ->
+                    if (lrc.isNullOrBlank()) {
+                        emit(Resource.Error<Lyrics>("No NetEase lyrics found"))
+                        return@onSuccess
+                    }
+                    val parsed = parseSyncedLyrics(lrc).toLyrics()
+                    if (parsed.lines.isNullOrEmpty()) {
+                        emit(Resource.Error<Lyrics>("NetEase returned unparseable lyrics"))
+                    } else {
+                        emit(Resource.Success(parsed))
+                    }
+                }.onFailure { error ->
+                    Logger.w("Lyrics", "NetEase lyrics failed: ${error.message}")
+                    emit(Resource.Error<Lyrics>(error.message ?: "NetEase lyrics failed"))
                 }
         }.flowOn(Dispatchers.IO)
 

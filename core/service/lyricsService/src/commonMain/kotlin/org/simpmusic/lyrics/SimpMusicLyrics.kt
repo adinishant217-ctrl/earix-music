@@ -5,6 +5,7 @@ import com.maxrave.ktorext.encoding.brotli
 import com.maxrave.ktorext.getEngine
 import com.maxrave.logger.Logger
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.engine.ProxyConfig
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.HttpTimeout
@@ -29,6 +30,8 @@ import org.simpmusic.lyrics.am.AMTokenManager
 import org.simpmusic.lyrics.models.request.LyricsBody
 import org.simpmusic.lyrics.models.request.TranslatedLyricsBody
 import org.simpmusic.lyrics.models.request.VoteBody
+import org.simpmusic.lyrics.models.response.EarixUnisonEnvelope
+import org.simpmusic.lyrics.models.response.EarixUnisonLyricsData
 
 class SimpMusicLyrics {
     private var httpClient = createClient()
@@ -225,6 +228,49 @@ class SimpMusicLyrics {
         parameter("duration", durationSeconds)
     }
 
+    suspend fun searchNeteaseSongs(query: String) =
+        httpClient.get("https://music.163.com/api/search/get/web") {
+            header(HttpHeaders.Accept, "application/json")
+            header(HttpHeaders.UserAgent, "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+            header("Referer", "https://music.163.com/")
+            parameter("s", query)
+            parameter("type", 1)
+            parameter("limit", 10)
+            parameter("offset", 0)
+        }
+
+    suspend fun getNeteaseLyrics(songId: Long) =
+        httpClient.get("https://music.163.com/api/song/lyric") {
+            header(HttpHeaders.Accept, "application/json")
+            header(HttpHeaders.UserAgent, "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36")
+            header("Referer", "https://music.163.com/")
+            parameter("id", songId)
+            parameter("lv", 1)
+            parameter("kv", 1)
+            parameter("tv", -1)
+        }
+
+    /** lrc.red requires an identifying User-Agent and attribution in the client UI. */
+    suspend fun searchLrcRedMatch(
+        track: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ) = httpClient.get("https://lrc.red/match.json") {
+        header(HttpHeaders.Accept, "application/json")
+        header(HttpHeaders.UserAgent, "Earix/1.0 (https://github.com/adinishant217-ctrl/earix-music; Earixhelp@proton.me)")
+        parameter("track", track)
+        parameter("artist", artist)
+        album?.takeIf { it.isNotBlank() }?.let { parameter("album", it) }
+        durationSeconds?.takeIf { it > 0 }?.let { parameter("duration", it) }
+    }
+
+    suspend fun getLrcRedSong(isrc: String) =
+        httpClient.get("https://lrc.red/s/${isrc}.song.json") {
+            header(HttpHeaders.Accept, "application/json")
+            header(HttpHeaders.UserAgent, "Earix/1.0 (https://github.com/adinishant217-ctrl/earix-music; Earixhelp@proton.me)")
+        }
+
     suspend fun searchBetterLyrics(
         q_track: String,
         q_artist: String,
@@ -237,6 +283,60 @@ class SimpMusicLyrics {
             parameter("d", it)
         }
     }
+
+    /**
+     * Provider-specific Better Lyrics endpoints. QQ returns word-timed QRC;
+     * Kugou returns line-timed LRC. Both endpoints are documented as keyless.
+     */
+    suspend fun searchBetterLyricsProvider(
+        provider: String,
+        q_track: String,
+        q_artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ) = httpClient.get(
+        "https://api.betterlyrics.org/" +
+            when (provider) {
+                "qq" -> "qq/getLyrics"
+                "kugou" -> "kugou/getLyrics"
+                else -> throw IllegalArgumentException("Unsupported lyrics provider: $provider")
+            },
+    ) {
+        buildDefaultHeaders()
+        parameter("s", q_track)
+        parameter("a", q_artist)
+        parameter("al", album.orEmpty())
+        parameter("d", durationSeconds ?: 0)
+    }
+
+    /** Read-only Unison lookup. Prefer the exact YouTube video id, then fall back to metadata. */
+    suspend fun searchUnisonLyrics(
+        videoId: String,
+        song: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Int?,
+    ): Result<EarixUnisonLyricsData?> =
+        runCatching {
+            val response = httpClient.get("https://unison.betterlyrics.org/lyrics") {
+                header(HttpHeaders.Accept, "application/json")
+                header(HttpHeaders.UserAgent, "Earix/1.0 (https://github.com/adinishant217-ctrl/earix-music)")
+                if (videoId.isNotBlank()) {
+                    parameter("v", videoId)
+                } else {
+                    parameter("song", song)
+                    parameter("artist", artist)
+                    album?.takeIf { it.isNotBlank() }?.let { parameter("album", it) }
+                    durationSeconds?.takeIf { it > 0 }?.let { parameter("duration", it) }
+                }
+            }
+            if (response.status.value !in 200..299) {
+                throw IllegalStateException("Unison returned HTTP ${response.status.value}")
+            }
+            val envelope = response.body<EarixUnisonEnvelope>()
+            if (!envelope.success) throw IllegalStateException("Unison did not return a lyric")
+            envelope.data?.takeIf { !it.lyrics.isNullOrBlank() }
+        }
 
     suspend fun searchAMArtist(
         name: String,

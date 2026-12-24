@@ -247,6 +247,10 @@ import simpmusic.composeapp.generated.resources.lyrics_offset_message
 import simpmusic.composeapp.generated.resources.lyrics_offset_value
 import simpmusic.composeapp.generated.resources.lyrics_romanization
 import simpmusic.composeapp.generated.resources.lyrics_romanization_description
+import simpmusic.composeapp.generated.resources.lyrics_style
+import simpmusic.composeapp.generated.resources.lyrics_style_classic
+import simpmusic.composeapp.generated.resources.lyrics_style_apple_music
+import simpmusic.composeapp.generated.resources.follow_app_language
 import simpmusic.composeapp.generated.resources.romanization_belarusian
 import simpmusic.composeapp.generated.resources.romanization_bulgarian
 import simpmusic.composeapp.generated.resources.romanization_chinese
@@ -456,6 +460,22 @@ fun SettingScreen(
     val themeColorSource by sharedViewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by sharedViewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
     val romanizationStored by sharedViewModel.getRomanizationLanguages().collectAsStateWithLifecycle("")
+    val lyricsStyle by sharedViewModel.getLyricsStyle().collectAsStateWithLifecycle(DataStoreManager.LYRICS_STYLE_CLASSIC)
+    val selectedRomanizationLanguages = remember(romanizationStored) { RomanizationLanguage.parse(romanizationStored) }
+    val romanizationOptions = listOf(
+        RomanizationLanguage.JAPANESE to stringResource(Res.string.romanization_japanese),
+        RomanizationLanguage.KOREAN to stringResource(Res.string.romanization_korean),
+        RomanizationLanguage.CHINESE to stringResource(Res.string.romanization_chinese),
+        RomanizationLanguage.HINDI to stringResource(Res.string.romanization_hindi),
+        RomanizationLanguage.PUNJABI to stringResource(Res.string.romanization_punjabi),
+        RomanizationLanguage.RUSSIAN to stringResource(Res.string.romanization_russian),
+        RomanizationLanguage.UKRAINIAN to stringResource(Res.string.romanization_ukrainian),
+        RomanizationLanguage.SERBIAN to stringResource(Res.string.romanization_serbian),
+        RomanizationLanguage.BULGARIAN to stringResource(Res.string.romanization_bulgarian),
+        RomanizationLanguage.BELARUSIAN to stringResource(Res.string.romanization_belarusian),
+        RomanizationLanguage.KYRGYZ to stringResource(Res.string.romanization_kyrgyz),
+        RomanizationLanguage.MACEDONIAN to stringResource(Res.string.romanization_macedonian),
+    )
     val japaneseDictionaryState by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
     var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
     val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
@@ -839,6 +859,131 @@ fun SettingScreen(
                                             },
                                         )
                                     },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                )
+                SettingItem(
+                    hazeState = hazeState,
+                    title = stringResource(Res.string.lyrics_style),
+                    subtitle = when (lyricsStyle) {
+                        DataStoreManager.LYRICS_STYLE_APPLE_MUSIC -> stringResource(Res.string.lyrics_style_apple_music)
+                        else -> stringResource(Res.string.lyrics_style_classic)
+                    },
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.lyrics_style) },
+                                selectOne = SettingAlertState.SelectData(
+                                    listSelect = listOf(
+                                        (lyricsStyle == DataStoreManager.LYRICS_STYLE_CLASSIC) to runBlocking { getString(Res.string.lyrics_style_classic) },
+                                        (lyricsStyle == DataStoreManager.LYRICS_STYLE_APPLE_MUSIC) to runBlocking { getString(Res.string.lyrics_style_apple_music) },
+                                    ),
+                                ),
+                                confirm = runBlocking { getString(Res.string.change) } to { state ->
+                                    val selected = state.selectOne?.getSelected()
+                                    sharedViewModel.setLyricsStyle(
+                                        if (selected == runBlocking { getString(Res.string.lyrics_style_apple_music) }) {
+                                            DataStoreManager.LYRICS_STYLE_APPLE_MUSIC
+                                        } else {
+                                            DataStoreManager.LYRICS_STYLE_CLASSIC
+                                        },
+                                    )
+                                },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                )
+                SettingItem(
+                    hazeState = hazeState,
+                    title = stringResource(Res.string.translation_language),
+                    subtitle = if (translationLanguage.isNullOrBlank()) {
+                        stringResource(Res.string.follow_app_language)
+                    } else {
+                        translationLanguage.orEmpty()
+                    },
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.translation_language) },
+                                message = runBlocking { getString(Res.string.translation_language_message) },
+                                textField = SettingAlertState.TextFieldData(
+                                    label = runBlocking { getString(Res.string.translation_language) },
+                                    value = translationLanguage.orEmpty(),
+                                    verifyCodeBlock = { value ->
+                                        if (value.isBlank() || value.trim().matches(Regex("^[A-Za-z]{2}$"))) {
+                                            true to null
+                                        } else {
+                                            false to runBlocking { getString(Res.string.invalid_language_code) }
+                                        }
+                                    },
+                                ),
+                                confirm = runBlocking { getString(Res.string.change) } to { state ->
+                                    viewModel.setTranslationLanguage(state.textField?.value?.trim()?.lowercase().orEmpty())
+                                },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                )
+                SettingItem(
+                    hazeState = hazeState,
+                    title = stringResource(Res.string.lyrics_romanization),
+                    subtitle = selectedRomanizationLanguages
+                        .mapNotNull { language -> romanizationOptions.firstOrNull { it.first == language }?.second }
+                        .joinToString(", ")
+                        .ifBlank { "Off" },
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.lyrics_romanization) },
+                                message = runBlocking { getString(Res.string.lyrics_romanization_description) },
+                                multipleSelect = SettingAlertState.SelectData(
+                                    listSelect = romanizationOptions.map { (language, label) ->
+                                        (language in selectedRomanizationLanguages) to label
+                                    },
+                                ),
+                                confirm = runBlocking { getString(Res.string.save) } to { state ->
+                                    val selectedLabels = state.multipleSelect?.getListSelected()?.toSet().orEmpty()
+                                    val selectedLanguages = romanizationOptions
+                                        .filter { it.second in selectedLabels }
+                                        .map { it.first }
+                                        .toSet()
+                                    sharedViewModel.setRomanizationLanguages(selectedLanguages)
+                                    if (RomanizationLanguage.JAPANESE in selectedLanguages) {
+                                        viewModel.downloadJapaneseDictionaryIfNeeded()
+                                    }
+                                },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                )
+                SettingItem(
+                    hazeState = hazeState,
+                    title = stringResource(Res.string.lyrics_offset),
+                    subtitle = stringResource(Res.string.lyrics_offset_value, lyricsOffsetMs.toString()),
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.lyrics_offset) },
+                                message = runBlocking { getString(Res.string.lyrics_offset_message) },
+                                textField = SettingAlertState.TextFieldData(
+                                    label = "Milliseconds",
+                                    value = lyricsOffsetMs.toString(),
+                                    verifyCodeBlock = { value ->
+                                        if (value.trim().toIntOrNull() != null) {
+                                            true to null
+                                        } else {
+                                            false to runBlocking { getString(Res.string.lyrics_offset_invalid) }
+                                        }
+                                    },
+                                ),
+                                confirm = runBlocking { getString(Res.string.save) } to { state ->
+                                    state.textField?.value?.trim()?.toIntOrNull()?.let(viewModel::setLyricsOffsetMs)
+                                },
                                 dismiss = runBlocking { getString(Res.string.cancel) },
                             ),
                         )
