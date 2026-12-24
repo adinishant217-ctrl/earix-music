@@ -125,6 +125,7 @@ fun HomeScreen(
             item {
                 Spacer(
                     Modifier
+                        .animateItem()
                         .fillMaxWidth()
                         .windowInsetsPadding(WindowInsets.statusBars)
                         .padding(top = 16.dp),
@@ -134,7 +135,7 @@ fun HomeScreen(
             // Header (Logo + Tagline + Bell)
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
@@ -180,16 +181,24 @@ fun HomeScreen(
             }
             
             item {
-                EarixGreetingHero(hazeState = hazeState)
+                Box(Modifier.fillMaxWidth().animateItem()) {
+                    EarixGreetingHero(hazeState = hazeState)
+                }
             }
             item {
-                YourPlaylistsSection(navController = navController, hazeState = hazeState)
+                Box(Modifier.fillMaxWidth().animateItem()) {
+                    YourPlaylistsSection(navController = navController, hazeState = hazeState)
+                }
             }
             item {
-                YourFavoriteArtistsSection(navController = navController, hazeState = hazeState)
+                Box(Modifier.fillMaxWidth().animateItem()) {
+                    YourFavoriteArtistsSection(navController = navController, hazeState = hazeState)
+                }
             }
             item {
-                EndOfPage()
+                Box(Modifier.fillMaxWidth().animateItem()) {
+                    EndOfPage()
+                }
             }
         }
 
