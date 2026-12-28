@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn metadata_normalizes_duration_and_preserves_unknown_fields() {
         let output = normalize_metadata_json(
-            r#"{"title":"  My   Song ","duration":"3:25","providerExtra":true}"#.to_owned(),
+            r#"{"title":"  My   Song ","duration":"3:25","durationSeconds":0,"providerExtra":true}"#.to_owned(),
         );
         let value: Value = serde_json::from_str(&output).unwrap();
         assert_eq!(value["title"], "My Song");
