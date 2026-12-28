@@ -26,3 +26,7 @@ bindgen = ["uniffi/cli"]
 name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
 required-features = ["bindgen"]
+
+[[bench]]
+name = "processing"
+harness = false
