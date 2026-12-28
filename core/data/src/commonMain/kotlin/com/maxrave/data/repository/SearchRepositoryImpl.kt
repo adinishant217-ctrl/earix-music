@@ -39,31 +39,10 @@ import kotlinx.serialization.json.put
  * malformed, or returns an unexpected payload, the untouched Kotlin results are returned.
  */
 private fun normalizeSongSearchResults(items: ArrayList<SongsResult>): ArrayList<SongsResult> {
-    if (items.size < 2) return items
+    // Avoid a JSON/FFI round-trip for small result pages where Kotlin is cheaper.
+    if (items.size < 32) return items
     val payload = buildJsonArray {
         items.forEach { song ->
-            add(
-                buildJsonObject {
-                    put("videoId", song.videoId)
-                    put("title", song.title.orEmpty())
-                    put("artist", song.artists.orEmpty().joinToString(" ") { it.name })
-                },
-            )
-        }
-    }.toString()
-    val normalized = RustDataProcessing.normalizeSearchResults(payload) ?: return items
-    val ids = runCatching {
-        Json.parseToJsonElement(normalized).jsonArray.mapNotNull { item ->
-            item.jsonObject["videoId"]?.jsonPrimitive?.content
-        }
-    }.getOrNull() ?: return items
-    val firstById = items.distinctBy { it.videoId }.associateBy { it.videoId }
-    val deduplicated = ids.mapNotNull(firstById::get)
-    if (deduplicated.isEmpty()) return items
-
-    // Normalize metadata as one batch to avoid one native transition per result.
-    val metadataPayload = buildJsonArray {
-        deduplicated.forEach { song ->
             add(
                 buildJsonObject {
                     put("videoId", song.videoId)
@@ -75,22 +54,22 @@ private fun normalizeSongSearchResults(items: ArrayList<SongsResult>): ArrayList
             )
         }
     }.toString()
-    val normalizedMetadata = RustDataProcessing.normalizeMetadataBatch(metadataPayload)
-        ?: return ArrayList(deduplicated)
-    val metadataById = runCatching {
-        Json.parseToJsonElement(normalizedMetadata).jsonArray.associate { item ->
-            item.jsonObject["videoId"]!!.jsonPrimitive.content to item.jsonObject
-        }
-    }.getOrNull() ?: return ArrayList(deduplicated)
+    val normalized = RustDataProcessing.normalizeSearchResults(payload) ?: return items
+    val normalizedItems = runCatching {
+        Json.parseToJsonElement(normalized).jsonArray.map { it.jsonObject }
+    }.getOrNull() ?: return items
+    val firstById = items.distinctBy { it.videoId }.associateBy { it.videoId }
+    if (normalizedItems.isEmpty()) return items
 
     return ArrayList(
-        deduplicated.map { song ->
-            val metadata = metadataById[song.videoId] ?: return@map song
-            song.copy(
-                title = metadata["title"]?.jsonPrimitive?.content ?: song.title,
-                duration = metadata["duration"]?.jsonPrimitive?.content ?: song.duration,
+        normalizedItems.mapNotNull { metadata ->
+            val id = metadata["videoId"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val original = firstById[id] ?: return@mapNotNull null
+            original.copy(
+                title = metadata["title"]?.jsonPrimitive?.content ?: original.title,
+                duration = metadata["duration"]?.jsonPrimitive?.content ?: original.duration,
                 durationSeconds = metadata["durationSeconds"]?.jsonPrimitive?.content?.toIntOrNull()
-                    ?: song.durationSeconds,
+                    ?: original.durationSeconds,
             )
         },
     )
