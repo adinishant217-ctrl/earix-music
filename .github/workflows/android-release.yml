@@ -38,6 +38,10 @@ jobs:
       - name: Install Rust Android build tools
         run: |
           cargo install cargo-ndk --locked
+          NDK_PATH="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -n "$NDK_PATH"
+          echo "ANDROID_NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_PATH" >> "$GITHUB_ENV"
 
       - name: Build host Rust library for UniFFI metadata
         working-directory: rust-core
