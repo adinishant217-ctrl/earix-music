@@ -519,7 +519,7 @@ internal class PlaylistRepositoryImpl(
                                     Resource.Success<Pair<PlaylistBrowse, String?>>(
                                         Pair(
                                             playlist.copy(
-                                                tracks = normalizePlaylistTracks(playlist.tracks + listContent),
+                                                tracks = normalizeTrackBatch(playlist.tracks + listContent),
                                                 trackCount = (playlist.trackCount + listContent.size),
                                                 shuffleEndpoint = shuffleEndpoint?.toYouTubeWatchEndpoint(),
                                                 radioEndpoint = radioEndpoint?.toYouTubeWatchEndpoint(),
