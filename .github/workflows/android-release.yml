@@ -39,7 +39,6 @@ jobs:
       - name: Install Rust Android build tools
         run: |
           cargo install cargo-ndk --locked
-          cargo install uniffi-bindgen-cli --version 0.28.3 --locked
 
       - name: Build host Rust library for UniFFI metadata
         working-directory: rust-core
@@ -48,7 +47,8 @@ jobs:
       - name: Generate Kotlin UniFFI bindings
         run: |
           mkdir -p core/data/src/androidMain/kotlin
-          uniffi-bindgen generate --library rust-core/target/release/libearix_rust_core.so \
+          cargo run --manifest-path rust-core/Cargo.toml --features bindgen --bin uniffi-bindgen -- \
+            generate --library rust-core/target/release/libearix_rust_core.so \
             --language kotlin \
             --out-dir core/data/src/androidMain/kotlin \
             --config rust-core/uniffi.toml
