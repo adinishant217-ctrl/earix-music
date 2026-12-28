@@ -13,7 +13,7 @@ or a Rust call fails.
   fallback key.
 - Filter and rank search candidates while retaining stable order for ties.
 - Normalize metadata fields and derive duration seconds without discarding unknown provider fields.
-- Normalize playlist/collection batches and remove repeated media IDs while preserving first order.
+- Normalize playlist/collection batches while preserving every entry, repeated tracks, and source order.
 
 ## Kotlin / Android integration
 
