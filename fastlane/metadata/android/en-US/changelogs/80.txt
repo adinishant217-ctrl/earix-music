@@ -1,0 +1,10 @@
+New in Earix v1.0.22
+
+- Added the Rust hybrid engine for lyrics parsing and search processing.
+- Improved playlist and album batch processing while preserving intentional repeated tracks.
+- Reduced Android memory overhead with bounded image caching and lighter database cursor allocation.
+- Improved playlist thumbnail rendering efficiency without changing its appearance.
+- Added a mini-player loading indicator while a track is buffering.
+- Improved notification unread-state indication.
+- Refined lyrics provider selection while preserving synchronized timing and playback position.
+- Preserved the existing player, artwork, visual effects, and app experience.
