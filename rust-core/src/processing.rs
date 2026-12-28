@@ -75,7 +75,12 @@ fn normalize_metadata_value(value: &mut Value) {
                 *id = id.trim().to_owned();
             }
         }
-        if !object.contains_key("durationSeconds") {
+        let should_derive_duration = object
+            .get("durationSeconds")
+            .and_then(Value::as_u64)
+            .map(|seconds| seconds == 0)
+            .unwrap_or(true);
+        if should_derive_duration {
             if let Some(seconds) = object
                 .get("duration")
                 .and_then(Value::as_str)
