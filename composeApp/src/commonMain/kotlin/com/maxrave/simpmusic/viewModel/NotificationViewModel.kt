@@ -7,6 +7,7 @@ import com.maxrave.domain.repository.CommonRepository
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -26,13 +27,14 @@ class NotificationViewModel(
 
     init {
         viewModelScope.launch {
-            commonRepository.getAllNotifications().collect { notificationEntities ->
+            combine(
+                commonRepository.getAllNotifications(),
+                dataStoreManager.getString(LAST_SEEN_NOTIFICATION_ID),
+            ) { notificationEntities, lastSeenValue ->
                 val sorted = notificationEntities?.sortedByDescending { it.time }
+                sorted to (lastSeenValue?.toLongOrNull() ?: 0L)
+            }.collect { (sorted, lastSeenId) ->
                 _listNotification.value = sorted
-                val lastSeenId =
-                    dataStoreManager.getString(LAST_SEEN_NOTIFICATION_ID)
-                        .first()
-                        ?.toLongOrNull() ?: 0L
                 _hasUnreadNotifications.value =
                     sorted?.any { it.id > lastSeenId } == true
             }
