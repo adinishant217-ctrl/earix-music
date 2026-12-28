@@ -4,7 +4,7 @@ import com.maxrave.data.db.datasource.LocalDataSource
 import com.maxrave.data.extension.getFullDataFromDB
 import com.maxrave.data.mapping.toListTrack
 import com.maxrave.data.mapping.toTrack
-import com.maxrave.data.processing.RustDataProcessing
+import com.maxrave.data.processing.normalizeTrackBatch
 import com.maxrave.data.mapping.toYouTubeWatchEndpoint
 import com.maxrave.data.parser.parseLibraryPlaylist
 import com.maxrave.data.parser.parseNextLibraryPlaylist
@@ -45,52 +45,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import kotlinx.datetime.LocalDateTime
 
 
-/**
- * Deduplicate a fetched playlist batch in Rust while retaining the original rich Track objects.
- * The Kotlin list is returned unchanged whenever the native accelerator is unavailable.
- */
-private fun normalizePlaylistTracks(tracks: List<Track>): List<Track> {
-    // Keep small batches and every intentional repeated playlist entry on the Kotlin path.
-    if (tracks.size < 32) return tracks
-    val payload = buildJsonArray {
-        tracks.forEach { track ->
-            add(
-                buildJsonObject {
-                    put("videoId", track.videoId)
-                    put("title", track.title)
-                    put("duration", track.duration.orEmpty())
-                    put("durationSeconds", track.durationSeconds ?: 0)
-                    put("artist", track.artists.orEmpty().joinToString(" ") { it.name })
-                },
-            )
-        }
-    }.toString()
-    val normalized = RustDataProcessing.normalizePlaylistBatch(payload) ?: return tracks
-    val metadata = runCatching {
-        Json.parseToJsonElement(normalized).jsonArray.map { it.jsonObject }
-    }.getOrNull() ?: return tracks
-    if (metadata.size != tracks.size) return tracks
-
-    return tracks.mapIndexed { index, track ->
-        val item = metadata[index]
-        track.copy(
-            title = item["title"]?.jsonPrimitive?.content ?: track.title,
-            duration = item["duration"]?.jsonPrimitive?.content ?: track.duration,
-            durationSeconds = item["durationSeconds"]?.jsonPrimitive?.content?.toIntOrNull()
-                ?: track.durationSeconds,
-        )
-    }
-}
 
 internal class PlaylistRepositoryImpl(
     private val dataStoreManager: DataStoreManager,
@@ -466,7 +423,7 @@ internal class PlaylistRepositoryImpl(
                             emit(
                                 Resource.Success<PlaylistBrowse>(
                                     playlist.copy(
-                                        tracks = normalizePlaylistTracks(playlist.tracks + listContent),
+                                        tracks = normalizeTrackBatch(playlist.tracks + listContent),
                                         trackCount = (playlist.trackCount + listContent.size),
                                     ),
                                 ),
