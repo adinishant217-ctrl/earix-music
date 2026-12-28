@@ -60,6 +60,7 @@ import kotlinx.datetime.LocalDateTime
  * The Kotlin list is returned unchanged whenever the native accelerator is unavailable.
  */
 private fun normalizePlaylistTracks(tracks: List<Track>): List<Track> {
+    // Keep small batches and every intentional repeated playlist entry on the Kotlin path.
     if (tracks.size < 32) return tracks
     val payload = buildJsonArray {
         tracks.forEach { track ->
@@ -67,19 +68,28 @@ private fun normalizePlaylistTracks(tracks: List<Track>): List<Track> {
                 buildJsonObject {
                     put("videoId", track.videoId)
                     put("title", track.title)
+                    put("duration", track.duration.orEmpty())
+                    put("durationSeconds", track.durationSeconds ?: 0)
                     put("artist", track.artists.orEmpty().joinToString(" ") { it.name })
                 },
             )
         }
     }.toString()
     val normalized = RustDataProcessing.normalizePlaylistBatch(payload) ?: return tracks
-    val ids = runCatching {
-        Json.parseToJsonElement(normalized).jsonArray.mapNotNull { item ->
-            item.jsonObject["videoId"]?.jsonPrimitive?.content
-        }
+    val metadata = runCatching {
+        Json.parseToJsonElement(normalized).jsonArray.map { it.jsonObject }
     }.getOrNull() ?: return tracks
-    val firstById = tracks.distinctBy { it.videoId }.associateBy { it.videoId }
-    return ids.mapNotNull(firstById::get)
+    if (metadata.size != tracks.size) return tracks
+
+    return tracks.mapIndexed { index, track ->
+        val item = metadata[index]
+        track.copy(
+            title = item["title"]?.jsonPrimitive?.content ?: track.title,
+            duration = item["duration"]?.jsonPrimitive?.content ?: track.duration,
+            durationSeconds = item["durationSeconds"]?.jsonPrimitive?.content?.toIntOrNull()
+                ?: track.durationSeconds,
+        )
+    }
 }
 
 internal class PlaylistRepositoryImpl(
