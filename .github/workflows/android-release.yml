@@ -55,7 +55,13 @@ jobs:
             generate --library target/release/libearix_rust_core.so \
             --language kotlin \
             --out-dir ../core/common/src/androidMain/kotlin \
-            --config uniffi.toml
+          --config uniffi.toml
+
+      - name: Show generated UniFFI Kotlin package
+        working-directory: rust-core
+        run: |
+          find ../core/common/src/androidMain/kotlin -type f -name '*.kt' -print
+          grep -R '^package ' ../core/common/src/androidMain/kotlin || true
 
       - name: Build Rust Android native libraries
         working-directory: rust-core
