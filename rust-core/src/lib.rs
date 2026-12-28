@@ -189,11 +189,47 @@ fn parse_enhanced_words(content: &str) -> Vec<LyricWord> {
     words
 }
 
+/// JSON adapter for Kotlin callers that need to keep platform-neutral lyric models.
+#[uniffi::export]
+pub fn parse_lrc_json(input: String) -> String {
+    let lines = parse_lrc(input);
+    serde_json::Value::Array(
+        lines
+            .into_iter()
+            .map(|line| {
+                serde_json::json!({
+                    "startMs": line.start_ms,
+                    "endMs": line.end_ms,
+                    "text": line.text,
+                    "words": line.words.into_iter().map(|word| {
+                        serde_json::json!({
+                            "startMs": word.start_ms,
+                            "endMs": word.end_ms,
+                            "text": word.text,
+                        })
+                    }).collect::<Vec<_>>(),
+                })
+            })
+            .collect(),
+    )
+    .to_string()
+}
+
 uniffi::setup_scaffolding!();
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+
+    #[test]
+    fn exports_standard_lrc_as_platform_neutral_json() {
+        let output = parse_lrc_json("[00:01.20]Line one".to_owned());
+        let value: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(value[0]["startMs"], 1_200);
+        assert_eq!(value[0]["text"], "Line one");
+        assert!(value[0]["words"].as_array().unwrap().is_empty());
+    }
 
     #[test]
     fn parses_standard_lrc_without_fabricating_word_timings() {
