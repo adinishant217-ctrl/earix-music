@@ -1,8 +1,7 @@
 //! Pure, allocation-conscious data processing used by the hybrid migration.
-//! Inputs and outputs are JSON strings so the UniFFI surface stays stable while the
-//! Kotlin domain models remain the source of truth.
+//! JSON keeps the UniFFI surface stable while Kotlin domain models remain authoritative.
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::collections::HashSet;
 
 fn compact(value: &str) -> String {
@@ -10,37 +9,53 @@ fn compact(value: &str) -> String {
 }
 
 fn text_field<'a>(value: &'a Value, keys: &[&str]) -> Option<&'a str> {
-    keys.iter().find_map(|key| value.get(*key).and_then(Value::as_str))
+    keys.iter()
+        .find_map(|key| value.get(*key).and_then(Value::as_str))
 }
 
 fn stable_id(value: &Value) -> Option<String> {
-    text_field(value, &["videoId", "video_id", "browseId", "browse_id", "id"])
-        .map(str::trim)
-        .filter(|id| !id.is_empty())
-        .map(str::to_owned)
+    text_field(
+        value,
+        &["videoId", "video_id", "browseId", "browse_id", "id"],
+    )
+    .map(str::trim)
+    .filter(|id| !id.is_empty())
+    .map(str::to_owned)
 }
 
 fn fallback_key(value: &Value) -> String {
     let title = text_field(value, &["title", "name"]).unwrap_or_default();
     let artist = text_field(value, &["artist", "author"]).unwrap_or_default();
-    format!("{}|{}", compact(title).to_lowercase(), compact(artist).to_lowercase())
+    format!(
+        "{}|{}",
+        compact(title).to_lowercase(),
+        compact(artist).to_lowercase()
+    )
 }
 
 fn deduplicate(items: Vec<Value>) -> Vec<Value> {
     let mut seen = HashSet::with_capacity(items.len());
-    items.into_iter().filter(|item| {
-        let key = stable_id(item).unwrap_or_else(|| fallback_key(item));
-        !key.trim_matches('|').is_empty() && seen.insert(key)
-    }).collect()
+    items
+        .into_iter()
+        .filter(|item| {
+            let key = stable_id(item).unwrap_or_else(|| fallback_key(item));
+            !key.trim_matches('|').is_empty() && seen.insert(key)
+        })
+        .collect()
 }
 
 fn normalized_string_fields(value: &mut Value) {
     match value {
         Value::Object(map) => {
             for (key, child) in map.iter_mut() {
-                if matches!(key.as_str(), "title" | "name" | "artist" | "author" | "album" | "description") {
+                if matches!(
+                    key.as_str(),
+                    "title" | "name" | "artist" | "author" | "album" | "description"
+                ) {
                     if let Some(text) = child.as_str() {
                         *child = Value::String(compact(text));
+                    } else {
+                        normalized_string_fields(child);
                     }
                 } else {
                     normalized_string_fields(child);
@@ -65,10 +80,12 @@ pub fn normalize_search_results(input: String) -> String {
     };
     let items = match parsed {
         Value::Array(items) => items,
-        Value::Object(mut object) => match object.remove("items").or_else(|| object.remove("results")) {
-            Some(Value::Array(items)) => items,
-            _ => return json_error("expected_array_or_items"),
-        },
+        Value::Object(mut object) => {
+            match object.remove("items").or_else(|| object.remove("results")) {
+                Some(Value::Array(items)) => items,
+                _ => return json_error("expected_array_or_items"),
+            }
+        }
         _ => return json_error("expected_array_or_items"),
     };
     let mut items = deduplicate(items);
@@ -89,20 +106,41 @@ pub fn filter_sort_search_results(input: String, query: String, limit: u32) -> S
         None => return json_error("expected_array"),
     };
     let query = compact(&query).to_lowercase();
-    let mut scored: Vec<(usize, u8, Value)> = items.into_iter().enumerate().filter_map(|(index, item)| {
-        let title = text_field(&item, &["title", "name"]).unwrap_or_default().to_lowercase();
-        let artist = text_field(&item, &["artist", "author"]).unwrap_or_default().to_lowercase();
-        let haystack = format!("{title} {artist}");
-        if !query.is_empty() && !haystack.contains(&query) { return None; }
-        let score = if !query.is_empty() && title.starts_with(&query) { 0 } else if !query.is_empty() && title.contains(&query) { 1 } else { 2 };
-        Some((index, score, item))
-    }).collect();
+    let mut scored: Vec<(usize, u8, Value)> = items
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, item)| {
+            let title = text_field(&item, &["title", "name"])
+                .unwrap_or_default()
+                .to_lowercase();
+            let artist = text_field(&item, &["artist", "author"])
+                .unwrap_or_default()
+                .to_lowercase();
+            let haystack = format!("{title} {artist}");
+            if !query.is_empty() && !haystack.contains(&query) {
+                return None;
+            }
+            let score = if !query.is_empty() && title.starts_with(&query) {
+                0
+            } else if !query.is_empty() && title.contains(&query) {
+                1
+            } else {
+                2
+            };
+            Some((index, score, item))
+        })
+        .collect();
     scored.sort_by_key(|(index, score, _)| (*score, *index));
-    let mut result: Vec<Value> = scored.into_iter().map(|(_, _, mut item)| {
-        normalized_string_fields(&mut item);
-        item
-    }).collect();
-    if limit > 0 { result.truncate(limit as usize); }
+    let mut result: Vec<Value> = scored
+        .into_iter()
+        .map(|(_, _, mut item)| {
+            normalized_string_fields(&mut item);
+            item
+        })
+        .collect();
+    if limit > 0 {
+        result.truncate(limit as usize);
+    }
     Value::Array(result).to_string()
 }
 
@@ -113,7 +151,9 @@ pub fn normalize_metadata_json(input: String) -> String {
         Ok(value) => value,
         Err(_) => return json_error("invalid_json"),
     };
-    let Some(object) = value.as_object_mut() else { return json_error("expected_object"); };
+    if value.as_object().is_none() {
+        return json_error("expected_object");
+    }
     normalized_string_fields(&mut value);
     let object = value.as_object_mut().expect("object checked above");
     for key in ["videoId", "video_id", "id"] {
@@ -122,7 +162,11 @@ pub fn normalize_metadata_json(input: String) -> String {
         }
     }
     if !object.contains_key("durationSeconds") {
-        if let Some(seconds) = object.get("duration").and_then(Value::as_str).and_then(parse_duration) {
+        if let Some(seconds) = object
+            .get("duration")
+            .and_then(Value::as_str)
+            .and_then(parse_duration)
+        {
             object.insert("durationSeconds".to_owned(), Value::from(seconds));
         }
     }
@@ -132,12 +176,30 @@ pub fn normalize_metadata_json(input: String) -> String {
 fn parse_duration(value: &str) -> Option<u64> {
     let mut parts = value.trim().split(':').rev();
     let seconds = parts.next()?.parse::<u64>().ok()?;
-    let minutes = parts.next().map(str::parse::<u64>).transpose().ok()?.unwrap_or(0);
-    let hours = parts.next().map(str::parse::<u64>).transpose().ok()?.unwrap_or(0);
-    if parts.next().is_some() || seconds >= 60 && value.contains(':') || minutes >= 60 && value.matches(':').count() > 1 {
+    let minutes = parts
+        .next()
+        .map(str::parse::<u64>)
+        .transpose()
+        .ok()?
+        .unwrap_or(0);
+    let hours = parts
+        .next()
+        .map(str::parse::<u64>)
+        .transpose()
+        .ok()?
+        .unwrap_or(0);
+    if parts.next().is_some()
+        || seconds >= 60 && value.contains(':')
+        || minutes >= 60 && value.matches(':').count() > 1
+    {
         return None;
     }
-    Some(hours.saturating_mul(3600).saturating_add(minutes.saturating_mul(60)).saturating_add(seconds))
+    Some(
+        hours
+            .saturating_mul(3600)
+            .saturating_add(minutes.saturating_mul(60))
+            .saturating_add(seconds),
+    )
 }
 
 /// Deduplicate playlist/collection batches by stable media ID, preserving first occurrence.
@@ -162,7 +224,9 @@ mod tests {
 
     #[test]
     fn search_results_are_normalized_and_deduplicated() {
-        let output = normalize_search_results(r#"[{"videoId":"a","title":"  Song   Name "},{"videoId":"a","title":"duplicate"},{"videoId":"b","title":"Other"}]"#.to_owned());
+        let output = normalize_search_results(
+            r#"[{"videoId":"a","title":"  Song   Name "},{"videoId":"a","title":"duplicate"},{"videoId":"b","title":"Other"}]"#.to_owned(),
+        );
         let value: Value = serde_json::from_str(&output).unwrap();
         assert_eq!(value.as_array().unwrap().len(), 2);
         assert_eq!(value[0]["title"], "Song Name");
@@ -170,7 +234,11 @@ mod tests {
 
     #[test]
     fn search_filter_is_stable_and_limits_results() {
-        let output = filter_sort_search_results(r#"[{"title":"Other"},{"title":"Song B"},{"title":"Song A"}]"#.to_owned(), "song".to_owned(), 1);
+        let output = filter_sort_search_results(
+            r#"[{"title":"Other"},{"title":"Song B"},{"title":"Song A"}]"#.to_owned(),
+            "song".to_owned(),
+            1,
+        );
         let value: Value = serde_json::from_str(&output).unwrap();
         assert_eq!(value.as_array().unwrap().len(), 1);
         assert_eq!(value[0]["title"], "Song B");
@@ -178,7 +246,9 @@ mod tests {
 
     #[test]
     fn metadata_normalizes_duration_and_preserves_unknown_fields() {
-        let output = normalize_metadata_json(r#"{"title":"  My   Song ","duration":"3:25","providerExtra":true}"#.to_owned());
+        let output = normalize_metadata_json(
+            r#"{"title":"  My   Song ","duration":"3:25","providerExtra":true}"#.to_owned(),
+        );
         let value: Value = serde_json::from_str(&output).unwrap();
         assert_eq!(value["title"], "My Song");
         assert_eq!(value["durationSeconds"], 205);
@@ -187,7 +257,9 @@ mod tests {
 
     #[test]
     fn playlist_batches_keep_first_duplicate() {
-        let output = normalize_playlist_batch(r#"[{"videoId":"x","title":" First "},{"videoId":"x","title":"Second"}]"#.to_owned());
+        let output = normalize_playlist_batch(
+            r#"[{"videoId":"x","title":" First "},{"videoId":"x","title":"Second"}]"#.to_owned(),
+        );
         let value: Value = serde_json::from_str(&output).unwrap();
         assert_eq!(value.as_array().unwrap().len(), 1);
         assert_eq!(value[0]["title"], "First");
