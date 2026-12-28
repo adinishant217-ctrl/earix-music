@@ -67,6 +67,26 @@ fn normalized_string_fields(value: &mut Value) {
     }
 }
 
+fn normalize_metadata_value(value: &mut Value) {
+    normalized_string_fields(value);
+    if let Some(object) = value.as_object_mut() {
+        for key in ["videoId", "video_id", "id"] {
+            if let Some(Value::String(id)) = object.get_mut(key) {
+                *id = id.trim().to_owned();
+            }
+        }
+        if !object.contains_key("durationSeconds") {
+            if let Some(seconds) = object
+                .get("duration")
+                .and_then(Value::as_str)
+                .and_then(parse_duration)
+            {
+                object.insert("durationSeconds".to_owned(), Value::from(seconds));
+            }
+        }
+    }
+}
+
 fn json_error(message: &str) -> String {
     serde_json::json!({ "error": message }).to_string()
 }
@@ -89,7 +109,7 @@ pub fn normalize_search_results(input: String) -> String {
         _ => return json_error("expected_array_or_items"),
     };
     let mut items = deduplicate(items);
-    items.iter_mut().for_each(normalized_string_fields);
+    items.iter_mut().for_each(normalize_metadata_value);
     Value::Array(items).to_string()
 }
 
@@ -134,7 +154,7 @@ pub fn filter_sort_search_results(input: String, query: String, limit: u32) -> S
     let mut result: Vec<Value> = scored
         .into_iter()
         .map(|(_, _, mut item)| {
-            normalized_string_fields(&mut item);
+            normalize_metadata_value(&mut item);
             item
         })
         .collect();
@@ -154,22 +174,7 @@ pub fn normalize_metadata_json(input: String) -> String {
     if value.as_object().is_none() {
         return json_error("expected_object");
     }
-    normalized_string_fields(&mut value);
-    let object = value.as_object_mut().expect("object checked above");
-    for key in ["videoId", "video_id", "id"] {
-        if let Some(Value::String(id)) = object.get_mut(key) {
-            *id = id.trim().to_owned();
-        }
-    }
-    if !object.contains_key("durationSeconds") {
-        if let Some(seconds) = object
-            .get("duration")
-            .and_then(Value::as_str)
-            .and_then(parse_duration)
-        {
-            object.insert("durationSeconds".to_owned(), Value::from(seconds));
-        }
-    }
+    normalize_metadata_value(&mut value);
     value.to_string()
 }
 
@@ -210,28 +215,7 @@ pub fn normalize_metadata_batch(input: String) -> String {
         Ok(_) => return json_error("expected_array"),
         Err(_) => return json_error("invalid_json"),
     };
-    for value in &mut items {
-        if value.as_object().is_none() {
-            continue;
-        }
-        normalized_string_fields(value);
-        if let Some(object) = value.as_object_mut() {
-            for key in ["videoId", "video_id", "id"] {
-                if let Some(Value::String(id)) = object.get_mut(key) {
-                    *id = id.trim().to_owned();
-                }
-            }
-            if !object.contains_key("durationSeconds") {
-                if let Some(seconds) = object
-                    .get("duration")
-                    .and_then(Value::as_str)
-                    .and_then(parse_duration)
-                {
-                    object.insert("durationSeconds".to_owned(), Value::from(seconds));
-                }
-            }
-        }
-    }
+    items.iter_mut().for_each(normalize_metadata_value);
     Value::Array(items).to_string()
 }
 
