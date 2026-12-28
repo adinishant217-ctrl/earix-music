@@ -231,12 +231,12 @@ pub fn normalize_playlist_batch(input: String) -> String {
         Ok(value) => value,
         Err(_) => return json_error("invalid_json"),
     };
-    let items = match parsed.as_array() {
+    let mut items = match parsed.as_array() {
         Some(items) => items.clone(),
         None => return json_error("expected_array"),
     };
-    let mut items = deduplicate(items);
-    items.iter_mut().for_each(normalized_string_fields);
+    // Repeated tracks are valid in user playlists; preserve every entry and its position.
+    items.iter_mut().for_each(normalize_metadata_value);
     Value::Array(items).to_string()
 }
 
@@ -290,12 +290,13 @@ mod tests {
     }
 
     #[test]
-    fn playlist_batches_keep_first_duplicate() {
+    fn playlist_batches_preserve_repeated_tracks_and_order() {
         let output = normalize_playlist_batch(
             r#"[{"videoId":"x","title":" First "},{"videoId":"x","title":"Second"}]"#.to_owned(),
         );
         let value: Value = serde_json::from_str(&output).unwrap();
-        assert_eq!(value.as_array().unwrap().len(), 1);
+        assert_eq!(value.as_array().unwrap().len(), 2);
         assert_eq!(value[0]["title"], "First");
+        assert_eq!(value[1]["title"], "Second");
     }
 }
