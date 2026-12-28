@@ -7,6 +7,9 @@ internal actual object RustDataProcessing {
     actual fun normalizeSearchResults(input: String): String? =
         RustEngine.normalizeSearchResults(input)
 
+    actual fun filterSortSearchResults(input: String, query: String, limit: UInt): String? =
+        RustEngine.filterSortSearchResults(input, query, limit)
+
     actual fun normalizeMetadata(input: String): String? =
         RustEngine.normalizeMetadata(input)
 
