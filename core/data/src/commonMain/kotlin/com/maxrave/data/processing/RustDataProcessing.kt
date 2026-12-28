@@ -7,5 +7,6 @@ package com.maxrave.data.processing
 internal expect object RustDataProcessing {
     fun normalizeSearchResults(input: String): String?
     fun normalizeMetadata(input: String): String?
+    fun normalizeMetadataBatch(input: String): String?
     fun normalizePlaylistBatch(input: String): String?
 }
