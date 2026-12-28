@@ -275,6 +275,11 @@ private val DimRomanizedCurrentColor = Color.White.copy(alpha = 0.7f)
 private val DimRomanizedColor = Color.LightGray.copy(alpha = 0.3f)
 private val DimRichPendingColor = Color.LightGray.copy(alpha = 0.6f)
 
+/** True when a lyric contains Devanagari characters. Rich-sync word splitting can separate
+ * combining vowel marks and conjuncts from their base glyphs, so these lines must stay intact. */
+private fun containsDevanagari(text: String): Boolean =
+    text.any { it in '\\u0900'..'\\u097F' }
+
 /** True when a provider returned the original lyric again instead of an English translation. */
 private fun isDuplicateLyricTranslation(original: String, translated: String?): Boolean {
     if (translated.isNullOrBlank()) return true
@@ -685,6 +690,23 @@ fun LyricsView(
 
                     val renderLine: @Composable () -> Unit = {
                         when {
+                            // Devanagari must be rendered as a complete line. Splitting Hindi into
+                            // independently animated rich-sync words can detach matras/combining
+                            // marks and produce dotted-circle artifacts. Keep the provider's line
+                            // timestamps for line-by-line sync, but never animate Hindi glyph pieces.
+                            lyricsData.lyrics.syncType == "RICH_SYNCED" && containsDevanagari(words) -> {
+                                LyricsLineItem(
+                                    originalWords = words.stripRichSyncTimestamps(),
+                                    translatedWords = translatedWords,
+                                    isBold = index <= currentLineIndex,
+                                    isCurrent = index == currentLineIndex,
+                                    romanizedWords = romanizedWords,
+                                    modifier = Modifier.clickable {
+                                        onLineClick(line.startTimeMs.toFloat() * 100 / timeLine.value.total)
+                                    },
+                                )
+                            }
+
                             // Rich sync: parse and use RichSyncLyricsLineItem
                             lyricsData.lyrics.syncType == "RICH_SYNCED" -> {
                                 val parsedLine =
