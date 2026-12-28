@@ -41,3 +41,6 @@ jobs:
 
       - name: Run unit tests
         run: cargo test --manifest-path rust-core/Cargo.toml
+
+      - name: Run processing benchmark smoke test
+        run: cargo bench --manifest-path rust-core/Cargo.toml --bench processing
