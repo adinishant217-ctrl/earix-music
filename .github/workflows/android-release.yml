@@ -8,7 +8,7 @@ on:
       - earix-updater-test
       - earix-final-polish-test
       - lyrics-intelligence-phase-1
-      - smart-lyrics-selection
+      - smart-lyrics-selection # Build a test APK for smart lyrics selection
       - main
   workflow_dispatch:
 
