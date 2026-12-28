@@ -1,12 +1,16 @@
-# Earix Rust Core — Phase 1
+# Earix Rust Core — Hybrid migration core
 
-This crate is the first isolated Rust component in the hybrid migration.
+This crate contains the isolated Rust processing core for the hybrid migration. The Android/Kotlin adapter must call it only after native availability is verified and must retain the existing Kotlin implementation as a fallback.
 
 ## Current scope
 
 - Parse standard LRC line-synced lyrics.
 - Parse Enhanced LRC word timestamps only when the source actually provides them.
 - Return flat, sorted lyric records suitable for a Kotlin/UniFFI adapter.
+- Normalize and deduplicate search results while preserving provider order.
+- Filter and rank local search candidates with stable tie ordering.
+- Normalize metadata JSON while retaining unknown provider fields.
+- Normalize playlist/collection batches with stable duplicate removal.
 - Keep parsing independent of Android, Compose, Media3, networking and playback.
 
 ## Explicitly out of scope
