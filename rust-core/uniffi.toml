@@ -1,3 +1,3 @@
 [bindings.kotlin]
-package_name = "com.maxrave.common.rust.generated"
+package_name = "com.maxrave.common.rust"
 cdylib_name = "earix_rust_core"
