@@ -4,5 +4,6 @@ package com.maxrave.data.processing
 internal actual object RustDataProcessing {
     actual fun normalizeSearchResults(input: String): String? = null
     actual fun normalizeMetadata(input: String): String? = null
+    actual fun normalizeMetadataBatch(input: String): String? = null
     actual fun normalizePlaylistBatch(input: String): String? = null
 }
