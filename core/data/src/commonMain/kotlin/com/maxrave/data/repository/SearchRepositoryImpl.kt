@@ -40,7 +40,7 @@ import kotlinx.serialization.json.put
  */
 private fun normalizeSongSearchResults(items: ArrayList<SongsResult>, query: String): ArrayList<SongsResult> {
     // Avoid a JSON/FFI round-trip for small result pages where Kotlin is cheaper.
-    if (items.size < 32) return items
+    if (items.size < 32) return ArrayList(items.distinctBy { it.videoId })
     val payload = buildJsonArray {
         items.forEach { song ->
             add(
