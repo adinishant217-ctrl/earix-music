@@ -1,30 +1,38 @@
-# Earix Rust Core — Hybrid migration core
+# Earix Hybrid Rust Core
 
-This crate contains the isolated Rust processing core for the hybrid migration. The Android/Kotlin adapter must call it only after native availability is verified and must retain the existing Kotlin implementation as a fallback.
+This crate is the isolated Rust processing engine for the Earix hybrid migration. Kotlin remains
+the application/domain layer and is always the fallback when the Android native library is absent
+or a Rust call fails.
 
-## Current scope
+## Implemented Rust operations
 
-- Parse standard LRC line-synced lyrics.
-- Parse Enhanced LRC word timestamps only when the source actually provides them.
-- Return flat, sorted lyric records suitable for a Kotlin/UniFFI adapter.
-- Normalize and deduplicate search results while preserving provider order.
-- Filter and rank local search candidates with stable tie ordering.
-- Normalize metadata JSON while retaining unknown provider fields.
-- Normalize playlist/collection batches with stable duplicate removal.
-- Keep parsing independent of Android, Compose, Media3, networking and playback.
+- Parse standard LRC into sorted line records; Enhanced LRC word timings are emitted only when
+  timestamps are present in the source.
+- Export parsed lyric lines as platform-neutral JSON for the existing Kotlin lyrics model.
+- Normalize and stably deduplicate search results by provider ID, with a normalized title/artist
+  fallback key.
+- Filter and rank search candidates while retaining stable order for ties.
+- Normalize metadata fields and derive duration seconds without discarding unknown provider fields.
+- Normalize playlist/collection batches and remove repeated media IDs while preserving first order.
 
-## Explicitly out of scope
+## Kotlin / Android integration
 
-This phase does not change or control:
+- UniFFI generates Kotlin bindings for the shared `core/common` module.
+- Android native libraries are built for `arm64-v8a`, `armeabi-v7a`, and `x86_64`.
+- The existing Kotlin lyrics parser remains the fallback. Enhanced/word-synced lyrics continue
+  through the existing Kotlin rich-sync parser.
+- Search and playlist adapters use Rust only for larger batches; small batches stay on Kotlin to
+  avoid unnecessary JSON/FFI overhead.
+- iOS and Desktop currently use Kotlin fallbacks until their Rust binaries are packaged.
 
-- ExoPlayer / Media3 or the playback service.
-- Audio focus, sessions, notifications or Bluetooth controls.
-- Queue, next/previous, seek, stream URL resolution or refresh.
-- Listen Together.
-- Existing Kotlin lyrics providers, cache or UI.
-- Existing Kotlin parsing fallback.
+## Protected boundaries
 
-The app must continue using the current Kotlin path unless a later integration step explicitly enables the Rust parser and verifies a Kotlin fallback for every error or unavailable native library.
+Rust does not perform networking, YouTube stream extraction, Media3/ExoPlayer control, playback
+service work, audio focus, queue mutation, Bluetooth/session work, or Listen Together. Compose UI,
+lyrics timing/display, and playback remain Kotlin-owned.
+
+The existing Room/SQLite database remains the durable cache. Rust does not introduce a duplicate
+database or a second persistent cache.
 
 ## Validation
 
@@ -33,6 +41,9 @@ Run:
 ```sh
 cargo fmt --manifest-path rust-core/Cargo.toml -- --check
 cargo test --manifest-path rust-core/Cargo.toml
+cargo bench --manifest-path rust-core/Cargo.toml --bench processing
 ```
 
-The Android UniFFI binding and ABI packaging are intentionally a later step. They must be added without changing Media3 or playback-service code.
+The benchmark reports repeatable processing timings for 1,000-item batches. It is a measurement
+smoke test, not a claim that Rust is faster on every device; native acceleration stays behind
+batch-size thresholds and Kotlin fallback.
