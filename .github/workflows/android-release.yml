@@ -160,6 +160,16 @@ jobs:
             -PEARIX_KEY_ALIAS="${{ secrets.KEY_ALIAS }}" \
             -PEARIX_KEY_PASSWORD="${{ secrets.KEY_PASSWORD }}"
 
+      - name: Verify Rust native libraries are packaged in the test APK
+        if: github.ref != 'refs/heads/main'
+        run: |
+          APK="androidApp/build/outputs/apk/debug/androidApp-debug.apk"
+          test -s "$APK"
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l "$APK" | grep -q "lib/$ABI/libearix_rust_core.so"
+          done
+          echo "Verified Rust native libraries for all configured Android ABIs."
+
       - name: Upload test APK artifact
         if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
