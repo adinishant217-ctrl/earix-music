@@ -38,7 +38,7 @@ import kotlinx.serialization.json.put
  * Rust performs stable ID-based duplicate removal on Android. If the native library is missing,
  * malformed, or returns an unexpected payload, the untouched Kotlin results are returned.
  */
-private fun normalizeSongSearchResults(items: ArrayList<SongsResult>): ArrayList<SongsResult> {
+private fun normalizeSongSearchResults(items: ArrayList<SongsResult>, query: String): ArrayList<SongsResult> {
     // Avoid a JSON/FFI round-trip for small result pages where Kotlin is cheaper.
     if (items.size < 32) return items
     val payload = buildJsonArray {
@@ -58,11 +58,18 @@ private fun normalizeSongSearchResults(items: ArrayList<SongsResult>): ArrayList
     val normalizedItems = runCatching {
         Json.parseToJsonElement(normalized).jsonArray.map { it.jsonObject }
     }.getOrNull() ?: return items
-    val firstById = items.distinctBy { it.videoId }.associateBy { it.videoId }
     if (normalizedItems.isEmpty()) return items
 
+    // YouTube's provider order remains the fallback. Rust ranks only matching large batches.
+    val rankedItems = RustDataProcessing.filterSortSearchResults(normalized, query, 0u)
+        ?.let { output ->
+            runCatching { Json.parseToJsonElement(output).jsonArray.map { it.jsonObject } }.getOrNull()
+        }
+        ?.takeIf { it.isNotEmpty() } ?: normalizedItems
+    val firstById = items.distinctBy { it.videoId }.associateBy { it.videoId }
+
     return ArrayList(
-        normalizedItems.mapNotNull { metadata ->
+        rankedItems.mapNotNull { metadata ->
             val id = metadata["videoId"]?.jsonPrimitive?.content ?: return@mapNotNull null
             val original = firstById[id] ?: return@mapNotNull null
             original.copy(
@@ -122,7 +129,7 @@ internal class SearchRepositoryImpl(
                                 }
                         }
 
-                        emit(Resource.Success<ArrayList<SongsResult>>(normalizeSongSearchResults(listSongs)))
+                        emit(Resource.Success<ArrayList<SongsResult>>(normalizeSongSearchResults(listSongs, query)))
                     }.onFailure { e ->
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<SongsResult>>(e.message.toString()))
