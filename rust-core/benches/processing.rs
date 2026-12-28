@@ -33,9 +33,24 @@ fn measure(label: &str, input: &str, iterations: usize, operation: impl Fn(Strin
 
 fn main() {
     let input = payload(1_000);
-    measure("search normalize/deduplicate", &input, 50, normalize_search_results);
-    measure("metadata batch normalize", &input, 50, normalize_metadata_batch);
-    measure("playlist batch deduplicate", &input, 50, normalize_playlist_batch);
+    measure(
+        "search normalize/deduplicate",
+        &input,
+        50,
+        normalize_search_results,
+    );
+    measure(
+        "metadata batch normalize",
+        &input,
+        50,
+        normalize_metadata_batch,
+    );
+    measure(
+        "playlist batch deduplicate",
+        &input,
+        50,
+        normalize_playlist_batch,
+    );
 
     let started = Instant::now();
     for _ in 0..50 {
