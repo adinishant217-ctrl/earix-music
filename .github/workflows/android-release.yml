@@ -49,13 +49,14 @@ jobs:
         run: cargo build --release
 
       - name: Generate Kotlin UniFFI bindings
+        working-directory: rust-core
         run: |
-          mkdir -p core/common/src/androidMain/kotlin
-          cargo run --manifest-path rust-core/Cargo.toml --features bindgen --bin uniffi-bindgen -- \
-            generate --library rust-core/target/release/libearix_rust_core.so \
+          mkdir -p ../core/common/src/androidMain/kotlin
+          cargo run --features bindgen --bin uniffi-bindgen -- \
+            generate --library target/release/libearix_rust_core.so \
             --language kotlin \
-            --out-dir core/common/src/androidMain/kotlin \
-            --config rust-core/uniffi.toml
+            --out-dir ../core/common/src/androidMain/kotlin \
+            --config uniffi.toml
 
       - name: Build Rust Android native libraries
         working-directory: rust-core
