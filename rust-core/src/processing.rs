@@ -202,7 +202,6 @@ fn parse_duration(value: &str) -> Option<u64> {
     )
 }
 
-
 /// Normalize a batch of metadata objects in one FFI call, preserving unknown provider fields.
 #[uniffi::export]
 pub fn normalize_metadata_batch(input: String) -> String {
@@ -288,7 +287,6 @@ mod tests {
         assert_eq!(value["durationSeconds"], 205);
         assert_eq!(value["providerExtra"], true);
     }
-
 
     #[test]
     fn metadata_batch_normalizes_multiple_items_in_one_pass() {
