@@ -8,8 +8,8 @@ use uniffi::Record;
 
 mod processing;
 pub use processing::{
-    filter_sort_search_results, normalize_metadata_batch, normalize_metadata_json, normalize_playlist_batch,
-    normalize_search_results,
+    filter_sort_search_results, normalize_metadata_batch, normalize_metadata_json,
+    normalize_playlist_batch, normalize_search_results,
 };
 
 #[derive(Record, Clone, Debug, PartialEq, Eq)]
