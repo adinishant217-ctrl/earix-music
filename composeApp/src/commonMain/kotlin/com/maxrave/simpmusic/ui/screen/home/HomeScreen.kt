@@ -31,6 +31,7 @@ import com.maxrave.simpmusic.ui.icon.Notifications
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.NotificationDestination
 import com.maxrave.simpmusic.viewModel.HomeViewModel
+import com.maxrave.simpmusic.viewModel.NotificationViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.update.UpdateCheckResult
 import com.maxrave.simpmusic.update.UpdateResultDialog
@@ -52,10 +53,12 @@ fun HomeScreen(
     onScrolling: (onTop: Boolean) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel(),
     sharedViewModel: SharedViewModel = koinInject(),
+    notificationViewModel: NotificationViewModel = koinViewModel(),
     navController: NavController,
 ) {
     val scrollState = rememberLazyListState()
     val reloadDestination by sharedViewModel.reloadDestination.collectAsStateWithLifecycle()
+    val hasUnreadNotifications by notificationViewModel.hasUnreadNotifications.collectAsStateWithLifecycle()
 
     val openAppTime by sharedViewModel.openAppTime.collectAsStateWithLifecycle()
     val shareLyricsPermissions by sharedViewModel.shareSavedLyrics.collectAsStateWithLifecycle()
@@ -167,15 +170,17 @@ fun HomeScreen(
                             tint = Color.White,
                             modifier = Modifier.size(22.dp)
                         )
-                        // Purple Notification Dot
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 10.dp, end = 10.dp)
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFA855F7))
-                        )
+                        // Show the dot only while there are notifications the user has not opened.
+                        if (hasUnreadNotifications) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 10.dp, end = 10.dp)
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFA855F7))
+                            )
+                        }
                     }
                 }
             }
