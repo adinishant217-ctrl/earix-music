@@ -58,7 +58,42 @@ private fun normalizeSongSearchResults(items: ArrayList<SongsResult>): ArrayList
         }
     }.getOrNull() ?: return items
     val firstById = items.distinctBy { it.videoId }.associateBy { it.videoId }
-    return ArrayList(ids.mapNotNull(firstById::get))
+    val deduplicated = ids.mapNotNull(firstById::get)
+    if (deduplicated.isEmpty()) return items
+
+    // Normalize metadata as one batch to avoid one native transition per result.
+    val metadataPayload = buildJsonArray {
+        deduplicated.forEach { song ->
+            add(
+                buildJsonObject {
+                    put("videoId", song.videoId)
+                    put("title", song.title.orEmpty())
+                    put("duration", song.duration.orEmpty())
+                    put("durationSeconds", song.durationSeconds ?: 0)
+                    put("artist", song.artists.orEmpty().joinToString(" ") { it.name })
+                },
+            )
+        }
+    }.toString()
+    val normalizedMetadata = RustDataProcessing.normalizeMetadataBatch(metadataPayload)
+        ?: return ArrayList(deduplicated)
+    val metadataById = runCatching {
+        Json.parseToJsonElement(normalizedMetadata).jsonArray.associate { item ->
+            item.jsonObject["videoId"]!!.jsonPrimitive.content to item.jsonObject
+        }
+    }.getOrNull() ?: return ArrayList(deduplicated)
+
+    return ArrayList(
+        deduplicated.map { song ->
+            val metadata = metadataById[song.videoId] ?: return@map song
+            song.copy(
+                title = metadata["title"]?.jsonPrimitive?.content ?: song.title,
+                duration = metadata["duration"]?.jsonPrimitive?.content ?: song.duration,
+                durationSeconds = metadata["durationSeconds"]?.jsonPrimitive?.content?.toIntOrNull()
+                    ?: song.durationSeconds,
+            )
+        },
+    )
 }
 
 internal class SearchRepositoryImpl(
