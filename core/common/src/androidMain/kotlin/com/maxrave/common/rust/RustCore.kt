@@ -6,22 +6,22 @@ package com.maxrave.common.rust
  */
 actual object RustCore {
     actual fun parseLrcJson(input: String): String? =
-        runCatching { com.maxrave.common.rust.generated.parseLrcJson(input) }.getOrNull()
+        runCatching { com.maxrave.common.rust.parseLrcJson(input) }.getOrNull()
 
     actual fun normalizeSearchResults(input: String): String? =
-        runCatching { com.maxrave.common.rust.generated.normalizeSearchResults(input) }.getOrNull()
+        runCatching { com.maxrave.common.rust.normalizeSearchResults(input) }.getOrNull()
 
     actual fun filterSortSearchResults(input: String, query: String, limit: UInt): String? =
         runCatching {
-            com.maxrave.common.rust.generated.filterSortSearchResults(input, query, limit)
+            com.maxrave.common.rust.filterSortSearchResults(input, query, limit)
         }.getOrNull()
 
     actual fun normalizeMetadata(input: String): String? =
-        runCatching { com.maxrave.common.rust.generated.normalizeMetadataJson(input) }.getOrNull()
+        runCatching { com.maxrave.common.rust.normalizeMetadataJson(input) }.getOrNull()
 
     actual fun normalizeMetadataBatch(input: String): String? =
-        runCatching { com.maxrave.common.rust.generated.normalizeMetadataBatch(input) }.getOrNull()
+        runCatching { com.maxrave.common.rust.normalizeMetadataBatch(input) }.getOrNull()
 
     actual fun normalizePlaylistBatch(input: String): String? =
-        runCatching { com.maxrave.common.rust.generated.normalizePlaylistBatch(input) }.getOrNull()
+        runCatching { com.maxrave.common.rust.normalizePlaylistBatch(input) }.getOrNull()
 }
