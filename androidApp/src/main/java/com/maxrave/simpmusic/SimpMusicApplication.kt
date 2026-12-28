@@ -52,7 +52,8 @@ class SimpMusicApplication :
         super.onCreate()
         configLastfm(BuildKonfig.lastfmApiKey, BuildKonfig.lastfmSecret)
         startKoin {
-            androidLogger(level = Level.DEBUG)
+            // Avoid verbose DI logging on normal app launches; errors and warnings remain visible.
+            androidLogger(level = Level.INFO)
             androidContext(this@SimpMusicApplication)
             loadAllModules(
                 AppIdentity(
@@ -92,11 +93,16 @@ class SimpMusicApplication :
             .restartActivity(MainActivity::class.java) // default: null // default: null
             .apply()
 
-        @SuppressLint("DiscouragedPrivateApi")
-        val field: Field = CursorWindow::class.java.getDeclaredField("sCursorWindowSize")
-        field.isAccessible = true
-        val expectSize = 100 * 1024 * 1024
-        field.set(null, expectSize)
+        // The previous 100 MiB CursorWindow allowance was excessive for low-memory phones.
+        // Keep a reasonable ceiling for larger database rows without reserving a huge window.
+        runCatching {
+            @SuppressLint("DiscouragedPrivateApi")
+            val field: Field = CursorWindow::class.java.getDeclaredField("sCursorWindowSize")
+            field.isAccessible = true
+            field.set(null, 16 * 1024 * 1024)
+        }.onFailure {
+            Logger.w("Memory", "Unable to apply CursorWindow size limit")
+        }
 
         AppContext.apply {
             set(applicationContext)
