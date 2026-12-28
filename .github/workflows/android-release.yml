@@ -31,6 +31,34 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Install Rust Android build tools
+        run: |
+          cargo install cargo-ndk --locked
+          cargo install uniffi-bindgen-cli --version 0.28.3 --locked
+
+      - name: Build host Rust library for UniFFI metadata
+        working-directory: rust-core
+        run: cargo build --release
+
+      - name: Generate Kotlin UniFFI bindings
+        run: |
+          mkdir -p core/data/src/androidMain/kotlin
+          uniffi-bindgen generate --library rust-core/target/release/libearix_rust_core.so \
+            --language kotlin \
+            --out-dir core/data/src/androidMain/kotlin \
+            --config rust-core/uniffi.toml
+
+      - name: Build Rust Android native libraries
+        working-directory: rust-core
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 \
+            -o ../core/data/src/androidMain/jniLibs build --release
+
       - name: Decode release keystore
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > androidApp/earix-release.jks
