@@ -221,7 +221,6 @@ uniffi::setup_scaffolding!();
 mod tests {
     use super::*;
 
-
     #[test]
     fn exports_standard_lrc_as_platform_neutral_json() {
         let output = parse_lrc_json("[00:01.20]Line one".to_owned());
