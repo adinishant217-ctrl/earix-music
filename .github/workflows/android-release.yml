@@ -8,6 +8,7 @@ on:
       - earix-updater-test
       - earix-final-polish-test
       - lyrics-intelligence-phase-1
+      - smart-lyrics-selection
       - main
   workflow_dispatch:
 
