@@ -10,6 +10,9 @@ internal actual object RustDataProcessing {
     actual fun normalizeMetadata(input: String): String? =
         RustEngine.normalizeMetadata(input)
 
+    actual fun normalizeMetadataBatch(input: String): String? =
+        RustEngine.normalizeMetadataBatch(input)
+
     actual fun normalizePlaylistBatch(input: String): String? =
         RustEngine.normalizePlaylistBatch(input)
 }
