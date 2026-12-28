@@ -4,6 +4,7 @@ import com.maxrave.data.db.datasource.LocalDataSource
 import com.maxrave.data.extension.getFullDataFromDB
 import com.maxrave.data.mapping.toListTrack
 import com.maxrave.data.mapping.toTrack
+import com.maxrave.data.processing.normalizeTrackBatch
 import com.maxrave.data.mapping.toYouTubeWatchEndpoint
 import com.maxrave.data.parser.parseLibraryPlaylist
 import com.maxrave.data.parser.parseNextLibraryPlaylist
@@ -45,6 +46,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
+
+
 
 internal class PlaylistRepositoryImpl(
     private val dataStoreManager: DataStoreManager,
@@ -420,10 +423,7 @@ internal class PlaylistRepositoryImpl(
                             emit(
                                 Resource.Success<PlaylistBrowse>(
                                     playlist.copy(
-                                        tracks =
-                                            playlist.tracks.toMutableList().apply {
-                                                addAll(listContent)
-                                            },
+                                        tracks = normalizeTrackBatch(playlist.tracks + listContent),
                                         trackCount = (playlist.trackCount + listContent.size),
                                     ),
                                 ),
@@ -519,10 +519,7 @@ internal class PlaylistRepositoryImpl(
                                     Resource.Success<Pair<PlaylistBrowse, String?>>(
                                         Pair(
                                             playlist.copy(
-                                                tracks =
-                                                    playlist.tracks.toMutableList().apply {
-                                                        addAll(listContent)
-                                                    },
+                                                tracks = normalizeTrackBatch(playlist.tracks + listContent),
                                                 trackCount = (playlist.trackCount + listContent.size),
                                                 shuffleEndpoint = shuffleEndpoint?.toYouTubeWatchEndpoint(),
                                                 radioEndpoint = radioEndpoint?.toYouTubeWatchEndpoint(),

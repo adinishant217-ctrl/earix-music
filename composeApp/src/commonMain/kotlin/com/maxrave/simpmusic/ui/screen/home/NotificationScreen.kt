@@ -106,6 +106,8 @@ fun NotificationScreen(
     val uriHandler = LocalUriHandler.current
     var recentRelease by remember { mutableStateOf<UpdateInfo?>(null) }
     LaunchedEffect(Unit) {
+        // Opening the inbox marks the notifications currently present as read.
+        viewModel.markNotificationsRead()
         val latest = fetchLatestRelease()
         recentRelease = latest?.takeIf { isReleaseWithin24Hours(it.publishedAt) }
     }

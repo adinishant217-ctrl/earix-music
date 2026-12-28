@@ -8,6 +8,7 @@ import com.maxrave.data.parser.search.parseSearchArtist
 import com.maxrave.data.parser.search.parseSearchPlaylist
 import com.maxrave.data.parser.search.parseSearchSong
 import com.maxrave.data.parser.search.parseSearchVideo
+import com.maxrave.data.processing.RustDataProcessing
 import com.maxrave.domain.data.entities.SearchHistory
 import com.maxrave.domain.data.model.searchResult.SearchSuggestions
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
@@ -24,6 +25,62 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+
+/**
+ * Rust performs stable ID-based duplicate removal on Android. If the native library is missing,
+ * malformed, or returns an unexpected payload, the untouched Kotlin results are returned.
+ */
+private fun normalizeSongSearchResults(items: ArrayList<SongsResult>, query: String): ArrayList<SongsResult> {
+    // Avoid a JSON/FFI round-trip for small result pages where Kotlin is cheaper.
+    if (items.size < 32) return ArrayList(items.distinctBy { it.videoId })
+    val payload = buildJsonArray {
+        items.forEach { song ->
+            add(
+                buildJsonObject {
+                    put("videoId", song.videoId)
+                    put("title", song.title.orEmpty())
+                    put("duration", song.duration.orEmpty())
+                    put("durationSeconds", song.durationSeconds ?: 0)
+                    put("artist", song.artists.orEmpty().joinToString(" ") { it.name })
+                },
+            )
+        }
+    }.toString()
+    val normalized = RustDataProcessing.normalizeSearchResults(payload) ?: return items
+    val normalizedItems = runCatching {
+        Json.parseToJsonElement(normalized).jsonArray.map { it.jsonObject }
+    }.getOrNull() ?: return items
+    if (normalizedItems.isEmpty()) return items
+
+    // YouTube's provider order remains the fallback. Rust ranks only matching large batches.
+    val rankedItems = RustDataProcessing.filterSortSearchResults(normalized, query, 0u)
+        ?.let { output ->
+            runCatching { Json.parseToJsonElement(output).jsonArray.map { it.jsonObject } }.getOrNull()
+        }
+        ?.takeIf { it.isNotEmpty() } ?: normalizedItems
+    val firstById = items.distinctBy { it.videoId }.associateBy { it.videoId }
+
+    return ArrayList(
+        rankedItems.mapNotNull { metadata ->
+            val id = metadata["videoId"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val original = firstById[id] ?: return@mapNotNull null
+            original.copy(
+                title = metadata["title"]?.jsonPrimitive?.content ?: original.title,
+                duration = metadata["duration"]?.jsonPrimitive?.content ?: original.duration,
+                durationSeconds = metadata["durationSeconds"]?.jsonPrimitive?.content?.toIntOrNull()
+                    ?: original.durationSeconds,
+            )
+        },
+    )
+}
 
 internal class SearchRepositoryImpl(
     private val localDataSource: LocalDataSource,
@@ -72,7 +129,7 @@ internal class SearchRepositoryImpl(
                                 }
                         }
 
-                        emit(Resource.Success<ArrayList<SongsResult>>(listSongs))
+                        emit(Resource.Success<ArrayList<SongsResult>>(normalizeSongSearchResults(listSongs, query)))
                     }.onFailure { e ->
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<SongsResult>>(e.message.toString()))

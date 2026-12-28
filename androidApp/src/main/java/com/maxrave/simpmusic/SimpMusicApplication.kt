@@ -12,6 +12,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.crossfade
@@ -51,7 +52,8 @@ class SimpMusicApplication :
         super.onCreate()
         configLastfm(BuildKonfig.lastfmApiKey, BuildKonfig.lastfmSecret)
         startKoin {
-            androidLogger(level = Level.DEBUG)
+            // Avoid verbose DI logging on normal app launches; errors and warnings remain visible.
+            androidLogger(level = Level.INFO)
             androidContext(this@SimpMusicApplication)
             loadAllModules(
                 AppIdentity(
@@ -88,14 +90,19 @@ class SimpMusicApplication :
             .logErrorOnRestart(false) // default: true
             .trackActivities(true) // default: false
             .minTimeBetweenCrashesMs(2000) // default: 3000 //default: bug image
-            .restartActivity(MainActivity::class.java) // default: null (your app's launch activity)
+            .restartActivity(MainActivity::class.java) // default: null // default: null
             .apply()
 
-        @SuppressLint("DiscouragedPrivateApi")
-        val field: Field = CursorWindow::class.java.getDeclaredField("sCursorWindowSize")
-        field.isAccessible = true
-        val expectSize = 100 * 1024 * 1024
-        field.set(null, expectSize)
+        // The previous 100 MiB CursorWindow allowance was excessive for low-memory phones.
+        // Keep a reasonable ceiling for larger database rows without reserving a huge window.
+        runCatching {
+            @SuppressLint("DiscouragedPrivateApi")
+            val field: Field = CursorWindow::class.java.getDeclaredField("sCursorWindowSize")
+            field.isAccessible = true
+            field.set(null, 16 * 1024 * 1024)
+        }.onFailure {
+            Logger.w("Memory", "Unable to apply CursorWindow size limit")
+        }
 
         AppContext.apply {
             set(applicationContext)
@@ -119,7 +126,16 @@ class SimpMusicApplication :
                         },
                     ),
                 )
-            }.diskCachePolicy(CachePolicy.ENABLED)
+            }
+            // Keep artwork and existing crossfade behaviour, but cap decoded images held in RAM.
+            // A percentage scales with the device's memory class instead of reserving a fixed
+            // amount, leaving more headroom for Compose, playback and other apps on 4 GB phones.
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(context, percent = 0.15)
+                    .build()
+            }
+            .diskCachePolicy(CachePolicy.ENABLED)
             .networkCachePolicy(CachePolicy.ENABLED)
             .diskCache(
                 DiskCache

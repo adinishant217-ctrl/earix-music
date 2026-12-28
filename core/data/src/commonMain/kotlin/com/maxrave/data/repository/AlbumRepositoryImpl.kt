@@ -4,6 +4,7 @@ import com.maxrave.data.db.datasource.LocalDataSource
 import com.maxrave.data.extension.getFullDataFromDB
 import com.maxrave.data.mapping.toAlbumsResult
 import com.maxrave.data.parser.parseAlbumData
+import com.maxrave.data.processing.normalizeTrackBatch
 import com.maxrave.domain.data.entities.AlbumEntity
 import com.maxrave.domain.data.entities.FollowedArtistSingleAndAlbum
 import com.maxrave.domain.data.model.browse.album.AlbumBrowse
@@ -107,7 +108,8 @@ internal class AlbumRepositoryImpl(
                 youTube
                     .album(browseId, withSongs = true)
                     .onSuccess { result ->
-                        emit(Resource.Success(parseAlbumData(result)))
+                        val album = parseAlbumData(result)
+                        emit(Resource.Success(album.copy(tracks = normalizeTrackBatch(album.tracks))))
                     }.onFailure { e ->
                         Logger.d(TAG, "getAlbumData -> error: ${e.message}")
                         emit(Resource.Error(e.message.toString()))

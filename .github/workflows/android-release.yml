@@ -9,6 +9,8 @@ on:
       - earix-final-polish-test
       - lyrics-intelligence-phase-1
       - smart-lyrics-selection
+      - hybrid-rust-phase-1
+      - android-performance-4gb-test
       - main
   workflow_dispatch:
 
@@ -29,6 +31,61 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Install Rust Android build tools
+        run: |
+          cargo install cargo-ndk --locked
+          NDK_PATH="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -n "$NDK_PATH"
+          echo "ANDROID_NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_PATH" >> "$GITHUB_ENV"
+
+      - name: Build host Rust library for UniFFI metadata
+        working-directory: rust-core
+        # The release profile strips symbols by default. Keep the UniFFI metadata section
+        # intact in this host-only library so bindgen can discover exported components.
+        run: CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
+
+      - name: Generate Kotlin UniFFI bindings
+        working-directory: rust-core
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIBRARY="target/release/libearix_rust_core.so"
+          OUTPUT="../core/common/src/androidMain/kotlin"
+          test -s "$LIBRARY"
+          mkdir -p "$OUTPUT"
+          cargo run --features bindgen --bin uniffi-bindgen -- \
+            generate --library "$LIBRARY" \
+            --language kotlin \
+            --out-dir "$OUTPUT" \
+            --config uniffi.toml
+
+          # Fail here, rather than later in Kotlin compilation, if the metadata was not found.
+          if ! grep -R -q 'parseLrcJson' "$OUTPUT" --include='*.kt' ||
+             ! grep -R -q 'normalizePlaylistBatch' "$OUTPUT" --include='*.kt'; then
+            echo "::error::UniFFI did not generate the expected Earix Kotlin bindings."
+            find "$OUTPUT" -type f -name '*.kt' -print
+            exit 1
+          fi
+
+      - name: Show generated UniFFI Kotlin package
+        working-directory: rust-core
+        run: |
+          set -euo pipefail
+          find ../core/common/src/androidMain/kotlin -type f -name '*.kt' -print
+          grep -R '^package ' ../core/common/src/androidMain/kotlin --include='*.kt'
+
+      - name: Build Rust Android native libraries
+        working-directory: rust-core
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 \
+            -o ../core/common/src/androidMain/jniLibs build --release
 
       - name: Decode release keystore
         run: |
@@ -126,6 +183,16 @@ jobs:
             -PEARIX_KEYSTORE_PASSWORD="${{ secrets.KEYSTORE_PASSWORD }}" \
             -PEARIX_KEY_ALIAS="${{ secrets.KEY_ALIAS }}" \
             -PEARIX_KEY_PASSWORD="${{ secrets.KEY_PASSWORD }}"
+
+      - name: Verify Rust native libraries are packaged in the test APK
+        if: github.ref != 'refs/heads/main'
+        run: |
+          APK="androidApp/build/outputs/apk/debug/androidApp-debug.apk"
+          test -s "$APK"
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l "$APK" | grep -q "lib/$ABI/libearix_rust_core.so"
+          done
+          echo "Verified Rust native libraries for all configured Android ABIs."
 
       - name: Upload test APK artifact
         if: github.ref != 'refs/heads/main'

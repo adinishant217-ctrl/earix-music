@@ -1,9 +1,43 @@
 package org.simpmusic.lyrics.parser
 
 import com.maxrave.domain.extension.decodeHtmlEntities
+import com.maxrave.common.rust.RustCore
 import org.simpmusic.lyrics.domain.Lyrics
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * Use Rust for ordinary line-synced input on Android. Enhanced/word-timed input stays on the
+ * established Kotlin rich-sync path so lyric timing and presentation remain unchanged.
+ */
+private fun parseStandardLrcWithRust(data: String): Lyrics? {
+    val json = RustCore.parseLrcJson(data) ?: return null
+    val entries = runCatching { Json.parseToJsonElement(json).jsonArray }.getOrNull() ?: return null
+    if (entries.isEmpty()) return null
+
+    val lines = entries.mapNotNull { entry ->
+        val item = entry.jsonObject
+        val words = runCatching { item["words"]?.jsonArray }.getOrNull() ?: return null
+        if (words.isNotEmpty()) return null
+        val start = item["startMs"]?.jsonPrimitive?.content ?: return null
+        val text = item["text"]?.jsonPrimitive?.content ?: return null
+        Lyrics.LyricsX.Line(
+            endTimeMs = "0",
+            startTimeMs = start,
+            syllables = listOf(),
+            words = decodeHtmlEntities(text),
+        )
+    }
+    if (lines.isEmpty()) return null
+    return Lyrics(
+        lyrics = Lyrics.LyricsX(lines = lines, syncType = "LINE_SYNCED"),
+    )
+}
 
 fun parseSyncedLyrics(data: String): Lyrics {
+    parseStandardLrcWithRust(data)?.let { return it }
     val regex = Regex("\\[(\\d{2}):(\\d{2})\\.(\\d{2,3})\\](.+)")
     // Strip leading/trailing blank lines (publishers often end with "\n", which would
     // otherwise produce a final empty split). Interior lines are untouched.

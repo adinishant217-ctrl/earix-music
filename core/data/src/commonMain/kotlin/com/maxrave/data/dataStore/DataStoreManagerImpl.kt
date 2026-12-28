@@ -965,7 +965,7 @@ internal class DataStoreManagerImpl(
 
     override val lyricsStyle =
         settingsDataStore.data.map { preferences ->
-            preferences[LYRICS_STYLE] ?: DataStoreManager.LYRICS_STYLE_CLASSIC
+            preferences[LYRICS_STYLE] ?: DataStoreManager.LYRICS_STYLE_APPLE_MUSIC
         }
 
     override suspend fun setLyricsStyle(style: String) {

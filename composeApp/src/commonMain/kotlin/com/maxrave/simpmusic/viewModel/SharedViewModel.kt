@@ -1498,7 +1498,8 @@ class SharedViewModel(
                 .mapNotNull { it.first }
                 .filter { !it.lyrics.lines.isNullOrEmpty() }
                 .maxWithOrNull(
-                    compareBy<LyricsCandidate> { lyricsSyncQuality(it.lyrics) }
+                    compareBy<LyricsCandidate> { lyricsScriptPreference(it.lyrics) }
+                        .thenBy { lyricsSyncQuality(it.lyrics) }
                         .thenBy { if (it.provider == preferred) 1 else 0 },
                 )
 
@@ -1521,13 +1522,58 @@ class SharedViewModel(
         }
     }
 
-    private fun lyricsSyncQuality(lyrics: Lyrics): Int =
-        when (lyrics.syncType?.uppercase()) {
-            "RICH_SYNCED", "WORD_SYNCED", "SYLLABLE_SYNCED" -> 3
-            "LINE_SYNCED", "SYNCED" -> 2
-            "UNSYNCED", "PLAIN" -> 1
+    /**
+     * Prefer Latin-script lyrics when a provider offers them (including Romanized Hindi).
+     * If none exist, prefer Devanagari Hindi lyrics over an unknown/empty script.
+     */
+    private fun lyricsScriptPreference(lyrics: Lyrics): Int {
+        var latinLetters = 0
+        var devanagariLetters = 0
+        lyrics.lines.orEmpty().forEach { line ->
+            line.words.forEach { character ->
+                if (character.isLetter()) {
+                    when (character.code) {
+                        in 0x0900..0x097F -> devanagariLetters++
+                        in 0x0041..0x024F -> latinLetters++
+                    }
+                }
+            }
+        }
+        return when {
+            latinLetters > 0 && latinLetters > devanagariLetters -> 2
+            devanagariLetters > 0 -> 1
             else -> 0
         }
+    }
+
+    /**
+     * English/Romanized lyrics prefer word-level timing; Devanagari Hindi prefers line timing.
+     * This only ranks provider results. It never rewrites timestamps or playback state.
+     */
+    private fun lyricsSyncQuality(lyrics: Lyrics): Int {
+        val isDevanagari =
+            lyrics.lines.orEmpty().sumOf { line ->
+                line.words.count { it.code in 0x0900..0x097F }
+            } >
+                lyrics.lines.orEmpty().sumOf { line ->
+                    line.words.count { it.code in 0x0041..0x024F }
+                }
+        return if (isDevanagari) {
+            when (lyrics.syncType?.uppercase()) {
+                "LINE_SYNCED", "SYNCED" -> 3
+                "RICH_SYNCED", "WORD_SYNCED", "SYLLABLE_SYNCED" -> 2
+                "UNSYNCED", "PLAIN" -> 1
+                else -> 0
+            }
+        } else {
+            when (lyrics.syncType?.uppercase()) {
+                "RICH_SYNCED", "WORD_SYNCED", "SYLLABLE_SYNCED" -> 3
+                "LINE_SYNCED", "SYNCED" -> 2
+                "UNSYNCED", "PLAIN" -> 1
+                else -> 0
+            }
+        }
+    }
 
     private data class LyricsCandidate(
         val lyrics: Lyrics,
