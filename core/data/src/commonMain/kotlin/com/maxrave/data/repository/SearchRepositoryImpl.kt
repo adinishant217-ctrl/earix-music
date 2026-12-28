@@ -8,6 +8,7 @@ import com.maxrave.data.parser.search.parseSearchArtist
 import com.maxrave.data.parser.search.parseSearchPlaylist
 import com.maxrave.data.parser.search.parseSearchSong
 import com.maxrave.data.parser.search.parseSearchVideo
+import com.maxrave.data.processing.RustDataProcessing
 import com.maxrave.domain.data.entities.SearchHistory
 import com.maxrave.domain.data.model.searchResult.SearchSuggestions
 import com.maxrave.domain.data.model.searchResult.albums.AlbumsResult
@@ -24,6 +25,41 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+
+/**
+ * Rust performs stable ID-based duplicate removal on Android. If the native library is missing,
+ * malformed, or returns an unexpected payload, the untouched Kotlin results are returned.
+ */
+private fun normalizeSongSearchResults(items: ArrayList<SongsResult>): ArrayList<SongsResult> {
+    if (items.size < 2) return items
+    val payload = buildJsonArray {
+        items.forEach { song ->
+            add(
+                buildJsonObject {
+                    put("videoId", song.videoId)
+                    put("title", song.title.orEmpty())
+                    put("artist", song.artists.orEmpty().joinToString(" ") { it.name })
+                },
+            )
+        }
+    }.toString()
+    val normalized = RustDataProcessing.normalizeSearchResults(payload) ?: return items
+    val ids = runCatching {
+        Json.parseToJsonElement(normalized).jsonArray.mapNotNull { item ->
+            item.jsonObject["videoId"]?.jsonPrimitive?.content
+        }
+    }.getOrNull() ?: return items
+    val firstById = items.distinctBy { it.videoId }.associateBy { it.videoId }
+    return ArrayList(ids.mapNotNull(firstById::get))
+}
 
 internal class SearchRepositoryImpl(
     private val localDataSource: LocalDataSource,
@@ -72,7 +108,7 @@ internal class SearchRepositoryImpl(
                                 }
                         }
 
-                        emit(Resource.Success<ArrayList<SongsResult>>(listSongs))
+                        emit(Resource.Success<ArrayList<SongsResult>>(normalizeSongSearchResults(listSongs)))
                     }.onFailure { e ->
                         Logger.d("Search", "Error: ${e.message}")
                         emit(Resource.Error<ArrayList<SongsResult>>(e.message.toString()))
