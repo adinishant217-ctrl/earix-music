@@ -191,9 +191,7 @@ mod tests {
 
     #[test]
     fn parses_standard_lrc_without_fabricating_word_timings() {
-        let lines = parse_lrc(
-            "[00:01.20]First line\n[00:03.450]Second line".to_owned(),
-        );
+        let lines = parse_lrc("[00:01.20]First line\\n[00:03.450]Second line".to_owned());
         assert_eq!(lines.len(), 2);
         assert_eq!(lines[0].start_ms, 1_200);
         assert_eq!(lines[0].end_ms, 3_450);
@@ -205,9 +203,7 @@ mod tests {
 
     #[test]
     fn parses_enhanced_lrc_word_timestamps() {
-        let lines = parse_lrc(
-            "[00:12.34]<00:12.34>Hel<00:12.60>lo <00:12.90>world".to_owned(),
-        );
+        let lines = parse_lrc("[00:12.34]<00:12.34>Hel<00:12.60>lo <00:12.90>world".to_owned());
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].text, "Hello world");
         assert_eq!(lines[0].words.len(), 3);
@@ -220,9 +216,7 @@ mod tests {
 
     #[test]
     fn supports_multiple_line_timestamps_and_sorts_results() {
-        let lines = parse_lrc(
-            "[00:05.00][00:07.00]Repeated\n[00:02.00]Earlier".to_owned(),
-        );
+        let lines = parse_lrc("[00:05.00][00:07.00]Repeated\\n[00:02.00]Earlier".to_owned());
         assert_eq!(
             lines.iter().map(|line| line.start_ms).collect::<Vec<_>>(),
             vec![2_000, 5_000, 7_000]
@@ -232,9 +226,7 @@ mod tests {
 
     #[test]
     fn ignores_metadata_and_malformed_timestamps() {
-        let lines = parse_lrc(
-            "[ar:Artist]\n[ti:Title]\n[xx:bad]ignored\n[00:01.00]Valid".to_owned(),
-        );
+        let lines =\n            parse_lrc("[ar:Artist]\\n[ti:Title]\\n[xx:bad]ignored\\n[00:01.00]Valid".to_owned());
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].text, "Valid");
     }
