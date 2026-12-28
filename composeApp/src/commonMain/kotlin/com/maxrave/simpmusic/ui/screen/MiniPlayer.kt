@@ -27,6 +27,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -340,14 +341,22 @@ fun MiniPlayer(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painterResource(
-                            if (isPlaying) Res.drawable.ic_pause
-                            else Res.drawable.ic_play
-                        ),
-                        if (isPlaying) "Pause" else "Play",
-                        Modifier.size(25.dp)
-                    )
+                    if (timeline.loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(23.dp),
+                            color = Color.White,
+                            strokeWidth = 2.5.dp,
+                        )
+                    } else {
+                        Image(
+                            painterResource(
+                                if (isPlaying) Res.drawable.ic_pause
+                                else Res.drawable.ic_play
+                            ),
+                            if (isPlaying) "Pause" else "Play",
+                            Modifier.size(25.dp)
+                        )
+                    }
                 }
 
                 Spacer(Modifier.width(30.dp))
