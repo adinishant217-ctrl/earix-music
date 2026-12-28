@@ -118,7 +118,6 @@ kotlin {
                 implementation(libs.koin.android)
                 implementation(projects.media3)
                 implementation(libs.room.ktx)
-                implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
             }
         }
 
