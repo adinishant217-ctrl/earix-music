@@ -46,23 +46,39 @@ jobs:
 
       - name: Build host Rust library for UniFFI metadata
         working-directory: rust-core
-        run: cargo build --release
+        # The release profile strips symbols by default. Keep the UniFFI metadata section
+        # intact in this host-only library so bindgen can discover exported components.
+        run: CARGO_PROFILE_RELEASE_STRIP=none cargo build --release
 
       - name: Generate Kotlin UniFFI bindings
         working-directory: rust-core
+        shell: bash
         run: |
-          mkdir -p ../core/common/src/androidMain/kotlin
+          set -euo pipefail
+          LIBRARY="target/release/libearix_rust_core.so"
+          OUTPUT="../core/common/src/androidMain/kotlin"
+          test -s "$LIBRARY"
+          mkdir -p "$OUTPUT"
           cargo run --features bindgen --bin uniffi-bindgen -- \
-            generate --library target/release/libearix_rust_core.so \
+            generate --library "$LIBRARY" \
             --language kotlin \
-            --out-dir ../core/common/src/androidMain/kotlin \
-          --config uniffi.toml
+            --out-dir "$OUTPUT" \
+            --config uniffi.toml
+
+          # Fail here, rather than later in Kotlin compilation, if the metadata was not found.
+          if ! grep -R -q 'parseLrcJson' "$OUTPUT" --include='*.kt' ||
+             ! grep -R -q 'normalizePlaylistBatch' "$OUTPUT" --include='*.kt'; then
+            echo "::error::UniFFI did not generate the expected Earix Kotlin bindings."
+            find "$OUTPUT" -type f -name '*.kt' -print
+            exit 1
+          fi
 
       - name: Show generated UniFFI Kotlin package
         working-directory: rust-core
         run: |
+          set -euo pipefail
           find ../core/common/src/androidMain/kotlin -type f -name '*.kt' -print
-          grep -R '^package ' ../core/common/src/androidMain/kotlin || true
+          grep -R '^package ' ../core/common/src/androidMain/kotlin --include='*.kt'
 
       - name: Build Rust Android native libraries
         working-directory: rust-core
