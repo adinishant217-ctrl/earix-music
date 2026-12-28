@@ -10,6 +10,7 @@ on:
       - lyrics-intelligence-phase-1
       - smart-lyrics-selection
       - hybrid-rust-phase-1
+      - android-performance-4gb-test
       - main
   workflow_dispatch:
 
