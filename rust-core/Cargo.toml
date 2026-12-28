@@ -18,3 +18,11 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+[features]
+bindgen = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
