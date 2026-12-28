@@ -118,6 +118,7 @@ kotlin {
                 implementation(libs.koin.android)
                 implementation(projects.media3)
                 implementation(libs.room.ktx)
+                implementation(libs.jna)
             }
         }
 
