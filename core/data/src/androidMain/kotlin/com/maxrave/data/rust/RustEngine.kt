@@ -18,6 +18,9 @@ internal object RustEngine {
     fun normalizeMetadata(input: String): String? =
         runCatching { com.maxrave.data.rust.normalizeMetadataJson(input) }.getOrNull()
 
+    fun normalizeMetadataBatch(input: String): String? =
+        runCatching { com.maxrave.data.rust.normalizeMetadataBatch(input) }.getOrNull()
+
     fun normalizePlaylistBatch(input: String): String? =
         runCatching { com.maxrave.data.rust.normalizePlaylistBatch(input) }.getOrNull()
 
