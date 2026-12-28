@@ -1,9 +1,15 @@
 package org.simpmusic.lyrics.parser
 
 import com.maxrave.domain.extension.decodeHtmlEntities
+import com.maxrave.common.rust.RustCore
 import org.simpmusic.lyrics.domain.Lyrics
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 fun parseSyncedLyrics(data: String): Lyrics {
+    parseStandardLrcWithRust(data)?.let { return it }
     val regex = Regex("\\[(\\d{2}):(\\d{2})\\.(\\d{2,3})\\](.+)")
     // Strip leading/trailing blank lines (publishers often end with "\n", which would
     // otherwise produce a final empty split). Interior lines are untouched.
