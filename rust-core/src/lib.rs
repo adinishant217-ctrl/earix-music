@@ -226,7 +226,8 @@ mod tests {
 
     #[test]
     fn ignores_metadata_and_malformed_timestamps() {
-        let lines = parse_lrc("[ar:Artist]\n[ti:Title]\n[xx:bad]ignored\n[00:01.00]Valid".to_owned());
+        let lines =
+            parse_lrc("[ar:Artist]\n[ti:Title]\n[xx:bad]ignored\n[00:01.00]Valid".to_owned());
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].text, "Valid");
     }
