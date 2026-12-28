@@ -60,7 +60,7 @@ import kotlinx.datetime.LocalDateTime
  * The Kotlin list is returned unchanged whenever the native accelerator is unavailable.
  */
 private fun normalizePlaylistTracks(tracks: List<Track>): List<Track> {
-    if (tracks.size < 2) return tracks
+    if (tracks.size < 32) return tracks
     val payload = buildJsonArray {
         tracks.forEach { track ->
             add(
